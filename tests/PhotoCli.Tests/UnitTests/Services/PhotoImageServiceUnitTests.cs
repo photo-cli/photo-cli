@@ -1,8 +1,19 @@
 using System.IO.Abstractions;
+using System.Text;
+using MetadataExtractor.Formats.Exif;
+using MetadataExtractor.Formats.FileType;
+using MetadataExtractor.Formats.Icc;
+using MetadataExtractor.Formats.Jfif;
+using MetadataExtractor.Formats.Jpeg;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Formats.Jpeg;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
+using SixLabors.ImageSharp.Metadata.Profiles.Iptc;
+using SixLabors.ImageSharp.Metadata.Profiles.Xmp;
 using SixLabors.ImageSharp.PixelFormats;
+using ImageMetadataReader = MetadataExtractor.ImageMetadataReader;
+using MagickFormat = ImageMagick.MagickFormat;
+using MagickImage = ImageMagick.MagickImage;
 
 namespace PhotoCli.Tests.UnitTests.Services;
 
@@ -263,4 +274,118 @@ public class PhotoImageServiceUnitTests
 
 		result.Status.Should().Be(PhotoImageStatus.UnsupportedFormat);
 	}
+
+	#region Metadata
+
+	// Rendered copies are served where the location of a photo may be hidden (view_* tools, web renditions): they must not carry GPS, camera or author metadata.
+
+	private const string SecretCity = "Secret City";
+
+	/// <summary>
+	/// The only metadata a rendered JPEG may carry: its structure, and the color profile.
+	/// </summary>
+	private static readonly Type[] ImageStructureDirectories =
+		[typeof(JpegDirectory), typeof(JfifDirectory), typeof(HuffmanTablesDirectory), typeof(FileTypeDirectory), typeof(IccDirectory)];
+
+	public static TheoryData<string, bool> PhotosWithGpsCoordinate => new()
+	{
+		{ TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath, false },
+		{ TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath, true },
+		{ TestImagesPathHelper.HasGpsCoordinate.FilePath, false },
+		{ TestImagesPathHelper.HasGpsCoordinate.FilePath, true },
+		{ TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath, false },
+		{ TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath, true },
+	};
+
+	[Theory]
+	[MemberData(nameof(PhotosWithGpsCoordinate))]
+	public async Task Render_GivenPhotoWithGpsCoordinate_ShouldReturnJpegWithoutMetadata(string filePath, bool cropSquare)
+	{
+		var bytes = await File.ReadAllBytesAsync(filePath);
+		ReadDirectories(bytes).OfType<GpsDirectory>().Should().ContainSingle().Which.TryGetGeoLocation(out _).Should().BeTrue("the test photo has a location");
+		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = cropSquare ? await sut.LoadAndCropSquare(relativePath, 120, JpegQuality) : await sut.LoadAndResize(relativePath, 320, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		ShouldCarryNoMetadata(result.Bytes!);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Render_GivenJpegWithGpsInExifXmpAndIptc_ShouldDropEveryProfile(bool cropSquare)
+	{
+		using var image = new Image<Rgba32>(400, 300);
+		image.Metadata.ExifProfile = new ExifProfile();
+		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitudeRef, "N");
+		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitude, [new SixLabors.ImageSharp.Rational(47, 1), new SixLabors.ImageSharp.Rational(30, 1), new SixLabors.ImageSharp.Rational(8, 1)]);
+		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLongitudeRef, "E");
+		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLongitude, [new SixLabors.ImageSharp.Rational(19, 1), new SixLabors.ImageSharp.Rational(2, 1), new SixLabors.ImageSharp.Rational(5, 1)]);
+		image.Metadata.ExifProfile.SetValue(ExifTag.Make, "Camera Maker");
+		image.Metadata.XmpProfile = new XmpProfile(XmpWithGpsLatitude());
+		image.Metadata.IptcProfile = new IptcProfile();
+		image.Metadata.IptcProfile.SetValue(IptcTag.City, SecretCity);
+		using var memoryStream = new MemoryStream();
+		await image.SaveAsJpegAsync(memoryStream);
+		var bytes = memoryStream.ToArray();
+		ReadDirectories(bytes).Select(d => d.GetType()).Should().Contain([typeof(GpsDirectory), typeof(MetadataExtractor.Formats.Xmp.XmpDirectory), typeof(MetadataExtractor.Formats.Iptc.IptcDirectory)]);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = cropSquare ? await sut.LoadAndCropSquare(relativePath, 120, JpegQuality) : await sut.LoadAndResize(relativePath, 320, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		ShouldCarryNoMetadata(result.Bytes!);
+		var text = Encoding.ASCII.GetString(result.Bytes!);
+		text.Should().NotContain("GPSLatitude").And.NotContain(SecretCity).And.NotContain("Camera Maker");
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Render_GivenTiffWithExifXmpAndIptc_ShouldStripEveryProfileWithImageMagick(bool cropSquare)
+	{
+		// TIFF goes to ImageMagick, which drops metadata with Strip().
+		using var magickImage = new MagickImage(await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath));
+		magickImage.SetProfile(new ImageMagick.XmpProfile(XmpWithGpsLatitude()));
+		var iptcProfile = new ImageMagick.IptcProfile();
+		iptcProfile.SetValue(ImageMagick.IptcTag.City, SecretCity);
+		magickImage.SetProfile(iptcProfile);
+		var bytes = magickImage.ToByteArray(MagickFormat.Tiff);
+		ReadDirectories(bytes).Select(d => d.GetType()).Should()
+			.Contain([typeof(ExifIfd0Directory), typeof(MetadataExtractor.Formats.Xmp.XmpDirectory), typeof(MetadataExtractor.Formats.Iptc.IptcDirectory)]);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = cropSquare ? await sut.LoadAndCropSquare(relativePath, 120, JpegQuality) : await sut.LoadAndResize(relativePath, 320, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		ShouldCarryNoMetadata(result.Bytes!);
+		var text = Encoding.ASCII.GetString(result.Bytes!);
+		text.Should().NotContain("GPSLatitude").And.NotContain(SecretCity).And.NotContain("Apple");
+	}
+
+	private static byte[] XmpWithGpsLatitude() => Encoding.UTF8.GetBytes(
+		"<x:xmpmeta xmlns:x=\"adobe:ns:meta/\"><rdf:RDF xmlns:rdf=\"http://www.w3.org/1999/02/22-rdf-syntax-ns#\">" +
+		"<rdf:Description rdf:about=\"\" xmlns:exif=\"http://ns.adobe.com/exif/1.0/\" exif:GPSLatitude=\"47,30.1N\" exif:GPSLongitude=\"19,2.1E\"/>" +
+		"</rdf:RDF></x:xmpmeta>");
+
+	private static IReadOnlyList<MetadataExtractor.Directory> ReadDirectories(byte[] bytes)
+	{
+		using var stream = new MemoryStream(bytes);
+		return ImageMetadataReader.ReadMetadata(stream);
+	}
+
+	private static void ShouldCarryNoMetadata(byte[] jpeg)
+	{
+		ReadDirectories(jpeg).Select(d => d.GetType()).Should().OnlyContain(type => ImageStructureDirectories.Contains(type));
+		var imageInfo = Image.Identify(jpeg);
+		imageInfo.Metadata.ExifProfile.Should().BeNull();
+		imageInfo.Metadata.XmpProfile.Should().BeNull();
+		imageInfo.Metadata.IptcProfile.Should().BeNull();
+	}
+
+	#endregion
 }
