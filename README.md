@@ -783,7 +783,7 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `search_photos`             | Search photos by date range, location text, or limit. Returns paths, dates, and location info.      |
 | `get_photo`                 | Get full metadata for a specific photo by its archive file path.                                    |
 | `list_albums`               | List all albums with id, name, type, creation date, and configuration.                              |
-| `get_statistics`            | Get photo counts grouped by year, month, country, city, or camera model.                            |
+| `get_statistics`            | Get photo counts grouped by year, month, or address level (address1–address4, from country down).   |
 | `find_near_location`        | Find photos taken near a GPS coordinate within a given radius (Haversine formula).                  |
 | `list_photos_by_album_id`   | List photos belonging to an album by its numeric ID. Returns paths, dates, and location info.       |
 | `list_photos_by_album_name` | List photos belonging to an album by its name. Returns paths, dates, and location info.             |
@@ -799,7 +799,9 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `view_photos_by_album_id`   | Show photos in an album (by numeric ID) inline in the chat (downscaled). Capped at `maxCount`.       |
 | `view_photos_by_album_name` | Show photos in an album (by name) inline in the chat (downscaled). Capped at `maxCount`.             |
 
-The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview.
+The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview (at most 200 photos at once; on other platforms they report that opening isn't supported). HEIC/HEIF photos are decoded through ImageMagick, and inline copies carry no location or camera metadata. The dotnet tool (and Homebrew) bundles ImageMagick for Apple silicon macOS, Linux x64 and arm64, and Windows x64; the standalone executables and Docker images bundle it for their own platform. Elsewhere the `view_*` tools report HEIC photos as unsupported. Photos over 200 megapixels aren't rendered.
+
+Every tool checks its arguments: a date that isn't ISO 8601, a latitude or longitude out of range, or a radius that isn't positive returns an error instead of a broader query. `search_photos` and `find_near_location` return at most 500 results, and the `list_photos_*` tools list at most 500 photos in date order, saying when more matched. The list, view and open tools read only the photos they return from the database, not every photo that matches.
 
 ### Setup
 
@@ -891,6 +893,8 @@ photo-cli help mcp
 |--------------------------|-------|---------------------------------------------------------------------------------------------------------|
 | `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to current directory. |
 | `--custom-database-path` | `-j`  | Custom file system path directly to the SQLite database file, bypassing the default location within the archive folder. |
+
+The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), when another program such as a running `photo-cli archive` keeps it locked (`ArchiveDatabaseLocked`: try again when it ends), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
 
 ## Agent Skill
 
@@ -3192,6 +3196,15 @@ User can customize & set these options via `settings` command.
 - Third-party reverse geocode API keys.
 - Change [maximum concurrent connection limit](https://docs.microsoft.com/en-us/dotnet/api/System.Net.ServicePointManager.DefaultConnectionLimit?view=net-6.0) to connect third-party reverse geocode provider.
 
+Saved settings are kept in your user folder, so they survive upgrades:
+
+| Platform      | Settings file                                                                     |
+|---------------|-----------------------------------------------------------------------------------|
+| macOS & Linux | `~/.config/photo-cli/appsettings.json` (`$XDG_CONFIG_HOME/photo-cli` when it is set) |
+| Windows       | `%APPDATA%\photo-cli\appsettings.json`                                             |
+
+Set the `PHOTO_CLI_SETTINGS_FILE` environment variable to use another file, for example a mounted volume in a container. Until a setting is saved, the defaults shipped with photo-cli apply; resetting deletes the saved file.
+
 ### Listing All Settings
 
 ```
@@ -3252,7 +3265,7 @@ photo-cli settings --key YearFormat --value y
 ```
 
 ```
-No output when successful.
+Settings have been saved to /Users/you/.config/photo-cli/appsettings.json
 ```
 
 ### Resetting All Values To Defaults
@@ -3262,7 +3275,7 @@ photo-cli settings --reset
 ```
 
 ```
-No output when successful
+Settings have been reset
 ```
 
 ## Exit Codes
@@ -3273,7 +3286,7 @@ Process exit codes listed below;
 |-------------------------------------------------|-------|-------------------------------------------------------------------------------------------------|
 | Success                                         | 0     | Command completed successfully.                                                                 |
 | ParseArgsFailed                                 | 1     | Command-line arguments could not be parsed.                                                     |
-| AppSettingsInvalidFile                          | 2     | The `appsettings.json` configuration file failed validation.                                    |
+| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) failed validation.                                       |
 | UnexpectedError                                 | 3     | An unhandled exception occurred during execution.                                               |
 | ApiKeyStoreValidationFailed                     | 10    | The reverse geocoding API key store configuration is invalid.                                   |
 | AddressOptionsValidationFailed                  | 11    | The options provided to the `address` command failed validation.                                |
@@ -3283,6 +3296,7 @@ Process exit codes listed below;
 | ArchiveOptionsValidationFailed                  | 15    | The options provided to the `archive` command failed validation.                                |
 | McpOptionsValidationFailed                      | 16    | The options provided to the `mcp` command failed validation.                                    |
 | SkillOptionsValidationFailed                    | 17    | The options provided to the `skill` command failed validation.                                  |
+| ListOptionsValidationFailed                     | 18    | The options provided to the `list` command failed validation.                                   |
 | InputFolderNotExists                            | 20    | The specified input folder does not exist.                                                      |
 | NoPhotoFoundOnDirectory                         | 21    | No photo files were found in the specified input folder.                                        |
 | OutputFolderIsNotEmpty                          | 22    | The specified output folder already contains files or subdirectories.                           |
@@ -3312,6 +3326,8 @@ Process exit codes listed below;
 | NoArchiveDatabaseFound                          | 60    | The archive database file was not found at the expected location.                               |
 | NoPhotoFoundToList                              | 61    | No photos matched the specified query filters.                                                  |
 | AlbumNotFoundByName                             | 62    | No album with the specified name was found in the database.                                     |
+| ArchiveDatabaseIncompatible                     | 63    | The `mcp` server can't read the archive database: it isn't a photo-cli archive, or a newer or older version wrote it. |
+| ArchiveDatabaseLocked                           | 64    | The `mcp` server can't read the archive database now: another program, such as a running `archive`, keeps it locked. |
 
 ## Contributing
 
@@ -3329,10 +3345,10 @@ See the [changelog](CHANGELOG.md).
 
 Many thanks to these open source libraries. This work can not be done without these beautiful libraries and their contributors.
 
+- [AwesomeAssertions](https://github.com/AwesomeAssertions/AwesomeAssertions/)
 - [CommandLineParser](https://github.com/commandlineparser/commandline/)
 - [coverlet](https://github.com/coverlet-coverage/coverlet/)
 - [CsvHelper](https://github.com/JoshClose/CsvHelper/)
-- [FluentAssertions](https://github.com/fluentassertions/fluentassertions/)
 - [FluentValidation](https://github.com/FluentValidation/FluentValidation/)
 - [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet/)
 - [Moq](https://github.com/moq/moq4/)

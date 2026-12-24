@@ -1,0 +1,715 @@
+public class PhotoCli.Archive.McpTools.ArchiveLocalMcpTools
+	public ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher processLauncher, IArchivePathResolver archivePathResolver)
+	public Task<string> OpenPhotosByAlbumId(int albumId)
+	public Task<string> OpenPhotosByAlbumName(string albumName)
+	public Task<string> OpenPhotosByDateRange(string? startDate = null, string? endDate = null)
+	public Task<string> OpenPhotosByExactDate(int? year = null, byte? month = null, byte? day = null)
+public class PhotoCli.Archive.McpTools.ArchiveQueryMcpTools
+	public ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photoImageService)
+	public Task<string> FindNearLocation(double latitude, double longitude, double radiusKm = 10, int limit = 20)
+	public Task<string> GetPhoto(string filePath)
+	public Task<string> GetStatistics(string groupBy = "year")
+	public Task<string> ListAlbums()
+	public Task<string> ListPhotosByAlbumId(int albumId)
+	public Task<string> ListPhotosByAlbumName(string albumName)
+	public Task<string> ListPhotosByDateRange(string? startDate = null, string? endDate = null)
+	public Task<string> ListPhotosByExactDate(int? year = null, byte? month = null, byte? day = null)
+	public Task<string> SearchPhotos(string? startDate = null, string? endDate = null, string? location = null, int limit = 50)
+	public Task<CallToolResult> ViewPhoto(string filePath, int? maxDimension = null, CancellationToken cancellationToken = default)
+	public Task<CallToolResult> ViewPhotosByAlbumId(int albumId, int maxCount = 6, int? maxDimension = null, CancellationToken cancellationToken = default)
+	public Task<CallToolResult> ViewPhotosByAlbumName(string albumName, int maxCount = 6, int? maxDimension = null, CancellationToken cancellationToken = default)
+	public Task<CallToolResult> ViewPhotosByDateRange(string? startDate = null, string? endDate = null, int maxCount = 6, int? maxDimension = null, CancellationToken cancellationToken = default)
+	public Task<CallToolResult> ViewPhotosByExactDate(int? year = null, byte? month = null, byte? day = null, int maxCount = 6, int? maxDimension = null, CancellationToken cancellationToken = default)
+public record PhotoCli.Archive.Models.AlbumConfiguration : IEquatable<AlbumConfiguration>
+	protected AlbumConfiguration(AlbumConfiguration original)
+	public AlbumConfiguration(List<long>? PhotoIds = null, AlbumDateRange? DateRange = null, AlbumReverseGeocode? ReverseGeocode = null)
+	public AlbumDateRange? DateRange { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public List<long>? PhotoIds { get; init; }
+	public AlbumReverseGeocode? ReverseGeocode { get; init; }
+	public void Deconstruct(out List<long>? PhotoIds, out AlbumDateRange? DateRange, out AlbumReverseGeocode? ReverseGeocode)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumConfiguration? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumConfiguration? left, AlbumConfiguration? right)
+	public static bool op_Inequality(AlbumConfiguration? left, AlbumConfiguration? right)
+public record PhotoCli.Archive.Models.AlbumDateRange : IEquatable<AlbumDateRange>
+	protected AlbumDateRange(AlbumDateRange original)
+	public AlbumDateRange(DateTime Start, DateTime End)
+	public DateTime End { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public DateTime Start { get; init; }
+	public void Deconstruct(out DateTime Start, out DateTime End)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumDateRange? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumDateRange? left, AlbumDateRange? right)
+	public static bool op_Inequality(AlbumDateRange? left, AlbumDateRange? right)
+public record PhotoCli.Archive.Models.AlbumEntity : IEquatable<AlbumEntity>
+	protected AlbumEntity(AlbumEntity original)
+	public AlbumEntity(string Name, AlbumType Type, DateTime CreatedAt)
+	public required string Configuration { get; set; }
+	public DateTime CreatedAt { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public ICollection<AlbumHistoryEntity>? History { get; set; }
+	public int Id { get; }
+	public bool IsDeleted { get; set; }
+	public DateTime? ModifiedAt { get; set; }
+	public string Name { get; init; }
+	public AlbumType Type { get; init; }
+	public void Deconstruct(out string Name, out AlbumType Type, out DateTime CreatedAt)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumEntity? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumEntity? left, AlbumEntity? right)
+	public static bool op_Inequality(AlbumEntity? left, AlbumEntity? right)
+public record PhotoCli.Archive.Models.AlbumHistoryEntity : IEquatable<AlbumHistoryEntity>
+	protected AlbumHistoryEntity(AlbumHistoryEntity original)
+	public AlbumHistoryEntity(string Configuration, DateTime SnapshotAt)
+	public virtual AlbumEntity? Album { get; set; }
+	public string Configuration { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public long Id { get; }
+	public DateTime SnapshotAt { get; init; }
+	public void Deconstruct(out string Configuration, out DateTime SnapshotAt)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumHistoryEntity? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumHistoryEntity? left, AlbumHistoryEntity? right)
+	public static bool op_Inequality(AlbumHistoryEntity? left, AlbumHistoryEntity? right)
+public record PhotoCli.Archive.Models.AlbumPhotoResult : IEquatable<AlbumPhotoResult>
+	protected AlbumPhotoResult(AlbumPhotoResult original)
+	public AlbumPhotoResult(AlbumPhotoResultStatus Status, List<PhotoEntity> Photos)
+	protected virtual Type EqualityContract { get; }
+	public List<PhotoEntity> Photos { get; init; }
+	public AlbumPhotoResultStatus Status { get; init; }
+	public void Deconstruct(out AlbumPhotoResultStatus Status, out List<PhotoEntity> Photos)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumPhotoResult? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumPhotoResult? left, AlbumPhotoResult? right)
+	public static bool op_Inequality(AlbumPhotoResult? left, AlbumPhotoResult? right)
+public enum PhotoCli.Archive.Models.AlbumPhotoResultStatus : int
+	Successful = 0
+	AlbumNotFound = 1
+	ExistingConfigurationNotInCorrectFormat = 2
+public enum PhotoCli.Archive.Models.AlbumResult : byte
+	Successful = 0
+	NoPhotosToAddInAlbum = 1
+	AlbumExists = 2
+	DataInconsistency = 3
+	AlbumNotFound = 4
+	ExistingConfigurationNotInCorrectFormat = 5
+public record PhotoCli.Archive.Models.AlbumReverseGeocode : IEquatable<AlbumReverseGeocode>
+	protected AlbumReverseGeocode(AlbumReverseGeocode original)
+	public AlbumReverseGeocode(string? ReverseGeocodeFormatted = null, string? Address1 = null, string? Address2 = null, string? Address3 = null, string? Address4 = null, string? Address5 = null, string? Address6 = null, string? Address7 = null, string? Address8 = null)
+	public string? Address1 { get; init; }
+	public string? Address2 { get; init; }
+	public string? Address3 { get; init; }
+	public string? Address4 { get; init; }
+	public string? Address5 { get; init; }
+	public string? Address6 { get; init; }
+	public string? Address7 { get; init; }
+	public string? Address8 { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public string? ReverseGeocodeFormatted { get; init; }
+	public void Deconstruct(out string? ReverseGeocodeFormatted, out string? Address1, out string? Address2, out string? Address3, out string? Address4, out string? Address5, out string? Address6, out string? Address7, out string? Address8)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(AlbumReverseGeocode? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(AlbumReverseGeocode? left, AlbumReverseGeocode? right)
+	public static bool op_Inequality(AlbumReverseGeocode? left, AlbumReverseGeocode? right)
+public enum PhotoCli.Archive.Models.AlbumType : byte
+	Unset = 0
+	UserDefined = 1
+	ReverseGeocode = 2
+public class PhotoCli.Archive.Models.ArchiveDbContext : DbContext
+	public ArchiveDbContext(DbContextOptions<ArchiveDbContext> options)
+	public virtual DbSet<AlbumHistoryEntity> AlbumHistories { get; }
+	public virtual DbSet<AlbumEntity> Albums { get; }
+	public virtual DbSet<PhotoEntity> Photos { get; }
+	public virtual DbSet<ReverseGeocodeCacheEntity> ReverseGeocodeCache { get; }
+	protected override void OnModelCreating(ModelBuilder modelBuilder)
+public class PhotoCli.Archive.Models.ArchiveDbContextDesignTime : IDesignTimeDbContextFactory<ArchiveDbContext>
+	public ArchiveDbContextDesignTime()
+	public ArchiveDbContext CreateDbContext(string[] args)
+public record PhotoCli.Archive.Models.ArchiveResult : IEquatable<ArchiveResult>
+	protected ArchiveResult(ArchiveResult original)
+	public ArchiveResult(bool Success, List<PhotoEntity> Photos)
+	protected virtual Type EqualityContract { get; }
+	public List<PhotoEntity> Photos { get; init; }
+	public bool Success { get; init; }
+	public void Deconstruct(out bool Success, out List<PhotoEntity> Photos)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ArchiveResult? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ArchiveResult? left, ArchiveResult? right)
+	public static bool op_Inequality(ArchiveResult? left, ArchiveResult? right)
+public static class PhotoCli.Archive.Models.ArchiveSchema
+	public const string LatestMigrationId = "20250227215321_album-reverse-geocode-cache"
+	public static Task<ArchiveSchemaCheckResult> Check(ArchiveDbContext context, CancellationToken cancellationToken = default)
+	public static ArchiveSchemaCheckResult Compare(IReadOnlyCollection<string> knownMigrationIds, IReadOnlyCollection<string> appliedMigrationIds)
+public record PhotoCli.Archive.Models.ArchiveSchemaCheckResult : IEquatable<ArchiveSchemaCheckResult>
+	protected ArchiveSchemaCheckResult(ArchiveSchemaCheckResult original)
+	public ArchiveSchemaCheckResult(ArchiveSchemaStatus Status, string? LatestAppliedMigrationId, IReadOnlyList<string> UnknownMigrationIds, IReadOnlyList<string> PendingMigrationIds)
+	protected virtual Type EqualityContract { get; }
+	public bool IsCompatible { get; }
+	public string? LatestAppliedMigrationId { get; init; }
+	public string Message { get; }
+	public IReadOnlyList<string> PendingMigrationIds { get; init; }
+	public ArchiveSchemaStatus Status { get; init; }
+	public IReadOnlyList<string> UnknownMigrationIds { get; init; }
+	public void Deconstruct(out ArchiveSchemaStatus Status, out string? LatestAppliedMigrationId, out IReadOnlyList<string> UnknownMigrationIds, out IReadOnlyList<string> PendingMigrationIds)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ArchiveSchemaCheckResult? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ArchiveSchemaCheckResult? left, ArchiveSchemaCheckResult? right)
+	public static bool op_Inequality(ArchiveSchemaCheckResult? left, ArchiveSchemaCheckResult? right)
+public enum PhotoCli.Archive.Models.ArchiveSchemaStatus : int
+	Compatible = 0
+	DatabaseNotFound = 1
+	NotAnArchive = 2
+	OlderThanSupported = 3
+	NewerThanSupported = 4
+	Unreadable = 5
+public record PhotoCli.Archive.Models.Coordinate : IEquatable<Coordinate>
+	protected Coordinate(Coordinate original)
+	public Coordinate(double Latitude, double Longitude)
+	protected virtual Type EqualityContract { get; }
+	public double Latitude { get; init; }
+	public double Longitude { get; init; }
+	public void Deconstruct(out double Latitude, out double Longitude)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(Coordinate? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(Coordinate? left, Coordinate? right)
+	public static bool op_Inequality(Coordinate? left, Coordinate? right)
+public abstract record PhotoCli.Archive.Models.DisplayableRecord : IEquatable<DisplayableRecord>
+	protected DisplayableRecord()
+	protected DisplayableRecord(DisplayableRecord original)
+	protected virtual Type EqualityContract { get; }
+	public override bool Equals(object? obj)
+	public virtual bool Equals(DisplayableRecord? other)
+	public (string, TValue) GetDisplayNameAndValue<T, TValue>(Expression<Func<T, TValue>> expression)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(DisplayableRecord? left, DisplayableRecord? right)
+	public static bool op_Inequality(DisplayableRecord? left, DisplayableRecord? right)
+public enum PhotoCli.Archive.Models.Enums.FolderAppendLocationType : byte
+	Unset = 0
+	Prefix = 1
+	Suffix = 2
+public enum PhotoCli.Archive.Models.Enums.ReverseGeocodeProvider : byte
+	Disabled = 0
+	BigDataCloud = 1
+	OpenStreetMapFoundation = 2
+	GoogleMaps = 3
+	LocationIq = 5
+public record PhotoCli.Archive.Models.ExifData : IEquatable<ExifData>
+	protected ExifData(ExifData original)
+	public ExifData(DateTime? takenDate, Coordinate? coordinate, string reverseGeocodeSeparator)
+	public Coordinate? Coordinate { get; }
+	protected virtual Type EqualityContract { get; }
+	public string? ReverseGeocodeFormatted { get; }
+	public IEnumerable<string>? ReverseGeocodes { get; set; }
+	public DateTime? TakenDate { get; }
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ExifData? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ExifData? left, ExifData? right)
+	public static bool op_Inequality(ExifData? left, ExifData? right)
+public record PhotoCli.Archive.Models.FileIoErrorInfo : IEquatable<FileIoErrorInfo>
+	protected FileIoErrorInfo(FileIoErrorInfo original)
+	public FileIoErrorInfo()
+	protected virtual Type EqualityContract { get; }
+	public required string ExceptionMessage { get; init; }
+	public required string ExceptionType { get; init; }
+	public required string FilePath { get; init; }
+	public override bool Equals(object? obj)
+	public virtual bool Equals(FileIoErrorInfo? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(FileIoErrorInfo? left, FileIoErrorInfo? right)
+	public static bool op_Inequality(FileIoErrorInfo? left, FileIoErrorInfo? right)
+public record PhotoCli.Archive.Models.Photo : IEquatable<Photo>
+	protected Photo(Photo original)
+	public Photo(IFileInfo photoFile, IFileInfo[]? companionFiles = null)
+	public IReadOnlyCollection<PhotoFile>? CompanionFiles { get; init; }
+	public Coordinate? Coordinate { get; }
+	protected virtual Type EqualityContract { get; }
+	public ExifData? ExifData { get; }
+	public bool HasCoordinate { get; }
+	public bool HasExifData { get; }
+	public bool HasReverseGeocode { get; }
+	public bool HasTakenDateTime { get; }
+	public string? NewName { get; }
+	public PhotoFile PhotoFile { get; init; }
+	public int ReverseGeocodeCount { get; }
+	public string? ReverseGeocodeFormatted { get; }
+	public List<string>? ReverseGeocodes { get; }
+	public DateTime? TakenDateTime { get; }
+	public string? TargetRelativePath { get; }
+	public override bool Equals(object? obj)
+	public virtual bool Equals(Photo? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public void SetExifData(ExifData exifData)
+	public void SetNewName(string newName)
+	public void SetTarget(string outputFolder)
+	public void SetTargetRelativePath(string targetRelativePath)
+	public override string ToString()
+	public static bool op_Equality(Photo? left, Photo? right)
+	public static bool op_Inequality(Photo? left, Photo? right)
+public record PhotoCli.Archive.Models.PhotoEntity : IEquatable<PhotoEntity>
+	protected PhotoEntity(PhotoEntity original)
+	public PhotoEntity(string Path, DateTime CreatedAt, DateTime? DateTaken = null, string? ReverseGeocodeFormatted = "", double? Latitude = null, double? Longitude = null, int? Year = null, int? Month = null, int? Day = null, int? Hour = null, int? Minute = null, int? Seconds = null, string? Address1 = "", string? Address2 = "", string? Address3 = "", string? Address4 = "", string? Address5 = "", string? Address6 = "", string? Address7 = "", string? Address8 = "", string? Sha1Hash = "")
+	public string? Address1 { get; init; }
+	public string? Address2 { get; init; }
+	public string? Address3 { get; init; }
+	public string? Address4 { get; init; }
+	public string? Address5 { get; init; }
+	public string? Address6 { get; init; }
+	public string? Address7 { get; init; }
+	public string? Address8 { get; init; }
+	public DateTime CreatedAt { get; init; }
+	public DateTime? DateTaken { get; init; }
+	public int? Day { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public int? Hour { get; init; }
+	public long Id { get; set; }
+	public bool IsDeleted { get; set; }
+	public double? Latitude { get; init; }
+	public double? Longitude { get; init; }
+	public int? Minute { get; init; }
+	public DateTime? ModifiedAt { get; set; }
+	public int? Month { get; init; }
+	public string Path { get; init; }
+	public string? ReverseGeocodeFormatted { get; init; }
+	public int? Seconds { get; init; }
+	public string? Sha1Hash { get; init; }
+	public int? Year { get; init; }
+	public void Deconstruct(out string Path, out DateTime CreatedAt, out DateTime? DateTaken, out string? ReverseGeocodeFormatted, out double? Latitude, out double? Longitude, out int? Year, out int? Month, out int? Day, out int? Hour, out int? Minute, out int? Seconds, out string? Address1, out string? Address2, out string? Address3, out string? Address4, out string? Address5, out string? Address6, out string? Address7, out string? Address8, out string? Sha1Hash)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(PhotoEntity? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(PhotoEntity? left, PhotoEntity? right)
+	public static bool op_Inequality(PhotoEntity? left, PhotoEntity? right)
+public record PhotoCli.Archive.Models.PhotoFile : IEquatable<PhotoFile>
+	protected PhotoFile(PhotoFile original)
+	public PhotoFile(IFileInfo source)
+	protected virtual Type EqualityContract { get; }
+	public string Extension { get; }
+	public string FileName { get; }
+	public string? Sha1Hash { get; set; }
+	public string SourceFullPath { get; }
+	public string SourcePath { get; }
+	public string? TargetFullPath { get; }
+	public string? TargetRelativePath { get; }
+	public override bool Equals(object? obj)
+	public virtual bool Equals(PhotoFile? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public void SetTarget(string targetRelativePath, string outputFolder, string? newName)
+	public override string ToString()
+	public static bool op_Equality(PhotoFile? left, PhotoFile? right)
+	public static bool op_Inequality(PhotoFile? left, PhotoFile? right)
+public record PhotoCli.Archive.Models.PhotoImageResult : IEquatable<PhotoImageResult>
+	protected PhotoImageResult(PhotoImageResult original)
+	public PhotoImageResult(PhotoImageStatus Status, byte[]? Bytes = null, string? MimeType = null, string? ErrorMessage = null)
+	public byte[]? Bytes { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public string? ErrorMessage { get; init; }
+	public string? MimeType { get; init; }
+	public PhotoImageStatus Status { get; init; }
+	public void Deconstruct(out PhotoImageStatus Status, out byte[]? Bytes, out string? MimeType, out string? ErrorMessage)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(PhotoImageResult? other)
+	public static PhotoImageResult Failure(PhotoImageStatus status, string errorMessage)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public static PhotoImageResult Success(byte[] bytes, string mimeType)
+	public override string ToString()
+	public static bool op_Equality(PhotoImageResult? left, PhotoImageResult? right)
+	public static bool op_Inequality(PhotoImageResult? left, PhotoImageResult? right)
+public enum PhotoCli.Archive.Models.PhotoImageStatus : int
+	Successful = 0
+	ArchivePathMissing = 1
+	FileNotFound = 2
+	UnsupportedFormat = 3
+	LoadFailed = 4
+	OutsideArchive = 5
+public record PhotoCli.Archive.Models.PhotoNearLocationResult : IEquatable<PhotoNearLocationResult>
+	protected PhotoNearLocationResult(PhotoNearLocationResult original)
+	public PhotoNearLocationResult(string Path, DateTime? DateTaken, string? ReverseGeocodeFormatted, double DistanceKm)
+	public DateTime? DateTaken { get; init; }
+	public double DistanceKm { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public string Path { get; init; }
+	public string? ReverseGeocodeFormatted { get; init; }
+	public void Deconstruct(out string Path, out DateTime? DateTaken, out string? ReverseGeocodeFormatted, out double DistanceKm)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(PhotoNearLocationResult? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(PhotoNearLocationResult? left, PhotoNearLocationResult? right)
+	public static bool op_Inequality(PhotoNearLocationResult? left, PhotoNearLocationResult? right)
+public record PhotoCli.Archive.Models.PhotoStatisticsRow : IEquatable<PhotoStatisticsRow>
+	protected PhotoStatisticsRow(PhotoStatisticsRow original)
+	public PhotoStatisticsRow(int? Year, int? Month, string? Location, int Count)
+	public int Count { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public string? Location { get; init; }
+	public int? Month { get; init; }
+	public int? Year { get; init; }
+	public void Deconstruct(out int? Year, out int? Month, out string? Location, out int Count)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(PhotoStatisticsRow? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(PhotoStatisticsRow? left, PhotoStatisticsRow? right)
+	public static bool op_Inequality(PhotoStatisticsRow? left, PhotoStatisticsRow? right)
+public record PhotoCli.Archive.Models.ReverseGeocode.ReverseGeocodeRequest : IEquatable<ReverseGeocodeRequest>
+	protected ReverseGeocodeRequest(ReverseGeocodeRequest original)
+	public ReverseGeocodeRequest(Coordinate Coordinate, string? Language = null)
+	public Coordinate Coordinate { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public string? Language { get; init; }
+	public void Deconstruct(out Coordinate Coordinate, out string? Language)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ReverseGeocodeRequest? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ReverseGeocodeRequest? left, ReverseGeocodeRequest? right)
+	public static bool op_Inequality(ReverseGeocodeRequest? left, ReverseGeocodeRequest? right)
+public record PhotoCli.Archive.Models.ReverseGeocodeCacheEntity : IEquatable<ReverseGeocodeCacheEntity>
+	protected ReverseGeocodeCacheEntity(ReverseGeocodeCacheEntity original)
+	public ReverseGeocodeCacheEntity(ReverseGeocodeProvider Provider, double Latitude, double Longitude, byte[] Response, byte Precision, string? Language, DateTime CreatedAt)
+	public DateTime CreatedAt { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public long Id { get; }
+	public string? Language { get; init; }
+	public double Latitude { get; init; }
+	public double Longitude { get; init; }
+	public byte Precision { get; init; }
+	public ReverseGeocodeProvider Provider { get; init; }
+	public byte[] Response { get; init; }
+	public void Deconstruct(out ReverseGeocodeProvider Provider, out double Latitude, out double Longitude, out byte[] Response, out byte Precision, out string? Language, out DateTime CreatedAt)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ReverseGeocodeCacheEntity? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ReverseGeocodeCacheEntity? left, ReverseGeocodeCacheEntity? right)
+	public static bool op_Inequality(ReverseGeocodeCacheEntity? left, ReverseGeocodeCacheEntity? right)
+public record PhotoCli.Archive.Models.Statistics : DisplayableRecord, IEquatable<Statistics>
+	protected Statistics(Statistics original)
+	public Statistics()
+	public int AutoAddressAlbumCreated { get; set; }
+	public int CompanionFilesCopied { get; set; }
+	public int CompanionFilesExisted { get; set; }
+	public int CompanionFilesFound { get; set; }
+	public int DirectoriesCreated { get; set; }
+	protected override Type EqualityContract { get; }
+	public List<FileIoErrorInfo> FileIoErrors { get; }
+	public int HasCoordinateCount { get; }
+	public int InternalError { get; set; }
+	public int InvalidFormatError { get; set; }
+	public int PhotoThatHasCoordinateButNoTakenDate { get; set; }
+	public int PhotoThatHasTakenDateAndCoordinate { get; set; }
+	public int PhotoThatHasTakenDateButNoCoordinate { get; set; }
+	public int PhotoThatNoCoordinateAndNoTakenDate { get; set; }
+	public int PhotosCopied { get; set; }
+	public int PhotosExisted { get; set; }
+	public int PhotosFound { get; set; }
+	public int PhotosSame { get; set; }
+	public int ReserveGeocodeFromDatabase { get; set; }
+	public int ReserveGeocodeFromMemory { get; set; }
+	public int ReserveGeocodeRequestSent { get; set; }
+	public int SourceCompanionFileDeleted { get; set; }
+	public int SourceEmptyDirectoryDeleted { get; set; }
+	public int SourcePhotoFileDeleted { get; set; }
+	public int UserDefinedAlbumCreated { get; set; }
+	public int UserDefinedAlbumUpdated { get; set; }
+	public override bool Equals(object? obj)
+	public sealed override bool Equals(DisplayableRecord? other)
+	public virtual bool Equals(Statistics? other)
+	public override int GetHashCode()
+	protected override bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(Statistics? left, Statistics? right)
+	public static bool op_Inequality(Statistics? left, Statistics? right)
+public record PhotoCli.Archive.Options.ArchiveDatabaseOptions : IEquatable<ArchiveDatabaseOptions>
+	protected ArchiveDatabaseOptions(ArchiveDatabaseOptions original)
+	public ArchiveDatabaseOptions(string Path, string? CustomDatabasePath = null)
+	public string? CustomDatabasePath { get; init; }
+	public string DatabaseFilePath { get; }
+	protected virtual Type EqualityContract { get; }
+	public string Path { get; init; }
+	public void Deconstruct(out string Path, out string? CustomDatabasePath)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ArchiveDatabaseOptions? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public override string ToString()
+	public static bool op_Equality(ArchiveDatabaseOptions? left, ArchiveDatabaseOptions? right)
+	public static bool op_Inequality(ArchiveDatabaseOptions? left, ArchiveDatabaseOptions? right)
+public class PhotoCli.Archive.Options.ToolOptions
+	public ToolOptions(ToolOptionsRaw options)
+	public const string AddressSeparatorDefault = "-"
+	public const string ArchivePhotoTakenDateHashSeparatorDefault = "-"
+	public static readonly string[] CompanionExtensionsDefault
+	public const byte ConnectionLimitDefault = 4
+	public const byte CoordinatePrecisionDefault = 4
+	public const string DateFormatWithDayDefault = "yyyy.MM.dd"
+	public const string DateFormatWithMonthDefault = "yyyy.MM"
+	public const string DateTimeFormatWithMinutesDefault = "yyyy.MM.dd_HH.mm"
+	public const string DateTimeFormatWithSecondsDefault = "yyyy.MM.dd_HH.mm.ss"
+	public const string DayFormatDefault = "dd"
+	public const string DayRangeSeparatorDefault = "-"
+	public const string DryRunCsvReportFileNameDefault = "photo-cli-dry-run.csv"
+	public const string FolderAppendSeparatorDefault = "-"
+	public const bool LogCategoryNameOutputDefault = false
+	public static readonly Dictionary<string, string> LogLevelDefault
+	public const string MacOsArgumentPrefixDefault = "-a Preview"
+	public const string MacOsCommandDefault = "open"
+	public const string MonthFormatDefault = "MM"
+	public const string NoAddressAndPhotoTakenDateFolderNameDefault = "no-address-and-no-photo-taken-date"
+	public const string NoAddressFolderNameDefault = "no-address"
+	public const string NoPhotoTakenDateFolderNameDefault = "no-photo-taken-date"
+	public const string PhotoFormatInvalidFolderNameDefault = "invalid-photo-format"
+	public const string PhotoOrganizerReportCsvDefault = "photo-cli-report.csv"
+	public const string SameNameNumberSeparatorDefault = "-"
+	public static readonly string[] SupportedExtensionsDefault
+	public const string YearFormatDefault = "yyyy"
+	public string AddressSeparator { get; set; }
+	public string? ArchiveDatabasePath { get; set; }
+	public string? ArchivePath { get; set; }
+	public string ArchivePhotoTakenDateHashSeparator { get; set; }
+	public string? BigDataCloudApiKey { get; set; }
+	public string[] CompanionExtensions { get; set; }
+	public byte ConnectionLimit { get; set; }
+	public byte CoordinatePrecision { get; set; }
+	public string CsvReportFileName { get; set; }
+	public string DateFormatWithDay { get; set; }
+	public string DateFormatWithMonth { get; set; }
+	public string DateTimeFormatWithMinutes { get; set; }
+	public string DateTimeFormatWithSeconds { get; set; }
+	public string DayFormat { get; set; }
+	public string DayRangeSeparator { get; set; }
+	public string DryRunCsvReportFileName { get; set; }
+	public string FolderAppendSeparator { get; set; }
+	public string? GoogleMapsApiKey { get; set; }
+	public string? LocationIqApiKey { get; set; }
+	public bool LogCategoryNameOutput { get; set; }
+	public Dictionary<string, string>? LogLevel { get; set; }
+	public string MacOsArgumentPrefix { get; set; }
+	public string MacOsCommand { get; set; }
+	public string MonthFormat { get; set; }
+	public string NoAddressAndPhotoTakenDateFolderName { get; set; }
+	public string NoAddressFolderName { get; set; }
+	public string NoPhotoTakenDateFolderName { get; set; }
+	public string PhotoFormatInvalidFolderName { get; set; }
+	public string SameNameNumberSeparator { get; set; }
+	public string[] SupportedExtensions { get; set; }
+	public string YearFormat { get; set; }
+	public static ToolOptions Default()
+public class PhotoCli.Archive.Options.ToolOptionsRaw
+	public ToolOptionsRaw()
+	public string? AddressSeparator { get; set; }
+	public string? ArchiveDatabasePath { get; set; }
+	public string? ArchivePath { get; set; }
+	public string? ArchivePhotoTakenDateHashSeparator { get; set; }
+	public string? BigDataCloudApiKey { get; set; }
+	public string[]? CompanionExtensions { get; set; }
+	public byte? ConnectionLimit { get; set; }
+	public byte? CoordinatePrecision { get; set; }
+	public string? CsvReportFileName { get; set; }
+	public string? DateFormatWithDay { get; set; }
+	public string? DateFormatWithMonth { get; set; }
+	public string? DateTimeFormatWithMinutes { get; set; }
+	public string? DateTimeFormatWithSeconds { get; set; }
+	public string? DayFormat { get; set; }
+	public string? DayRangeSeparator { get; set; }
+	public string? DryRunCsvReportFileName { get; set; }
+	public short? ExpectedDayRange { get; set; }
+	public string? FolderAppendSeparator { get; set; }
+	public string? GoogleMapsApiKey { get; set; }
+	public string? LocationIqApiKey { get; set; }
+	public bool? LogCategoryNameOutput { get; set; }
+	public Dictionary<string, string>? LogLevel { get; set; }
+	public string? MacOsArgumentPrefix { get; set; }
+	public string? MacOsCommand { get; set; }
+	public string? MonthFormat { get; set; }
+	public string? NoAddressAndPhotoTakenDateFolderName { get; set; }
+	public string? NoAddressFolderName { get; set; }
+	public string? NoPhotoTakenDateFolderName { get; set; }
+	public string? PhotoFormatInvalidFolderName { get; set; }
+	public string? SameNameNumberSeparator { get; set; }
+	public string[]? SupportedExtensions { get; set; }
+	public string? YearFormat { get; set; }
+public interface PhotoCli.Archive.Services.Contracts.IArchiveDbContextProvider
+	public ArchiveDbContext CreateOrGetInstance()
+public interface PhotoCli.Archive.Services.Contracts.IArchivePathResolver
+	public bool HasArchiveRoot { get; }
+	public string? Resolve(string relativePath)
+public interface PhotoCli.Archive.Services.Contracts.IConsoleWriter
+	public void InProgressItemComplete(string name, string? additionalInformation = null)
+	public void InitializeSpectreContext(StatusContext specterStatusContext)
+	public void ProgressFinish(string name, string? additionalInformation = "")
+	public void ProgressStart(string name, int? totalCount = null)
+	public void RawWriteLine(string value)
+	public void Write(string message)
+	public void WriteError(string message)
+	public void WriteJson(string message)
+	public void WriteSuccess(string message)
+	public void WriteTable(Table table)
+public interface PhotoCli.Archive.Services.Contracts.IDbService
+	public Task<ArchiveResult> Archive(IEnumerable<Photo> photos, bool isDryRun = false)
+	public Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit)
+	public Task<AlbumEntity?> GetAlbumById(int albumId)
+	public Task<AlbumEntity?> GetAlbumByName(string name)
+	public Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId, int? limit = null)
+	public Task<AlbumPhotoResult> GetAlbumPhotosByName(string name, int? limit = null)
+	public Task<List<AlbumEntity>> GetAllAlbums()
+	public Task<PhotoEntity?> GetPhotoByPath(string filePath)
+	public Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy)
+	public Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day, int? limit = null)
+	public Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end, int? limit = null)
+	public Task<TResponse> GetReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, ReverseGeocodeProvider provider)
+	public Task<AlbumResult> NewDateRangeAlbum(string name, AlbumDateRange dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> NewIndividualAlbum(string name, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> SaveReverseGeocodeAlbums(List<PhotoEntity> photos, bool isDryRun = false)
+	public Task SaveReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, TResponse response, ReverseGeocodeProvider provider)
+	public Task<List<PhotoEntity>> SearchPhotos(DateTime? start, DateTime? end, string? location, int limit)
+	public Task<int> TotalAlbumCount()
+	public Task<long> TotalPhotoCount()
+	public Task<long> TotalReverseGeocodeCacheCount()
+	public Task<AlbumResult> UpdateDateRangeAlbum(int albumId, AlbumDateRange dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> UpdateIndividualAlbum(int albumId, List<PhotoEntity> photos, bool isDryRun = false)
+public interface PhotoCli.Archive.Services.Contracts.IPhotoImageService
+	public Task<PhotoImageResult> LoadAndCropSquare(string relativePath, int size, int jpegQuality, CancellationToken cancellationToken = default)
+	public Task<PhotoImageResult> LoadAndResize(string relativePath, int maxDimension, int jpegQuality, CancellationToken cancellationToken = default)
+public interface PhotoCli.Archive.Services.Contracts.IProcessLauncher
+	public Task Launch(IEnumerable<string> filePaths)
+public class PhotoCli.Archive.Services.Implementations.ArchivePathResolver : IArchivePathResolver
+	public ArchivePathResolver(IFileSystem fileSystem, ArchiveDatabaseOptions archiveDatabaseOptions)
+	public bool HasArchiveRoot { get; }
+	public string? Resolve(string relativePath)
+public class PhotoCli.Archive.Services.Implementations.DbService : IDbService
+	public DbService(IArchiveDbContextProvider archiveDbContextProviderProvider, ToolOptions toolOptions, Statistics statistics, IConsoleWriter consoleWriter, ILogger<DbService> logger)
+	public Task<ArchiveResult> Archive(IEnumerable<Photo> photos, bool isDryRun = false)
+	public Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit)
+	public Task<AlbumEntity?> GetAlbumById(int albumId)
+	public Task<AlbumEntity?> GetAlbumByName(string name)
+	public Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId, int? limit = null)
+	public Task<AlbumPhotoResult> GetAlbumPhotosByName(string name, int? limit = null)
+	public Task<List<AlbumEntity>> GetAllAlbums()
+	public Task<PhotoEntity?> GetPhotoByPath(string filePath)
+	public Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy)
+	public Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day, int? limit = null)
+	public Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end, int? limit = null)
+	public Task<TResponse> GetReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, ReverseGeocodeProvider provider)
+	public Task<AlbumResult> NewDateRangeAlbum(string name, AlbumDateRange dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> NewIndividualAlbum(string name, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> SaveReverseGeocodeAlbums(List<PhotoEntity> photos, bool isDryRun = false)
+	public Task SaveReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, TResponse response, ReverseGeocodeProvider provider)
+	public Task<List<PhotoEntity>> SearchPhotos(DateTime? start, DateTime? end, string? location, int limit)
+	public Task<int> TotalAlbumCount()
+	public Task<long> TotalPhotoCount()
+	public Task<long> TotalReverseGeocodeCacheCount()
+	public Task<AlbumResult> UpdateDateRangeAlbum(int albumId, AlbumDateRange? dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
+	public Task<AlbumResult> UpdateIndividualAlbum(int albumId, List<PhotoEntity> photos, bool isDryRun = false)
+public class PhotoCli.Archive.Services.Implementations.McpArchiveDbContextProvider : IArchiveDbContextProvider
+	public McpArchiveDbContextProvider(ArchiveDbContext context)
+	public ArchiveDbContext CreateOrGetInstance()
+public class PhotoCli.Archive.Services.Implementations.NullConsoleWriter : IConsoleWriter
+	public NullConsoleWriter()
+	public void InProgressItemComplete(string name, string? additionalInformation = null)
+	public void InitializeSpectreContext(StatusContext specterStatusContext)
+	public void ProgressFinish(string name, string? additionalInformation = "")
+	public void ProgressStart(string name, int? totalCount = null)
+	public void RawWriteLine(string value)
+	public void Write(string message)
+	public void WriteError(string message)
+	public void WriteJson(string message)
+	public void WriteSuccess(string message)
+	public void WriteTable(Table table)
+public class PhotoCli.Archive.Services.Implementations.PhotoImageService : IPhotoImageService
+	public PhotoImageService(IFileSystem fileSystem, IArchivePathResolver archivePathResolver, ILogger<PhotoImageService> logger)
+	public Task<PhotoImageResult> LoadAndCropSquare(string relativePath, int size, int jpegQuality, CancellationToken cancellationToken = default)
+	public Task<PhotoImageResult> LoadAndResize(string relativePath, int maxDimension, int jpegQuality, CancellationToken cancellationToken = default)
+public class PhotoCli.Archive.Services.Implementations.ProcessLauncher : IProcessLauncher
+	public ProcessLauncher(ToolOptions toolOptions, ILogger<ProcessLauncher> logger)
+	public Task Launch(IEnumerable<string> filePaths)
+public static class PhotoCli.Archive.Utils.Constants
+	public const string AppSettingsFileName = "appsettings.json"
+	public const string ArchiveSQLiteDatabaseFileName = "photo-cli.sqlite3"
+	public const string ClaudeConfigDirectoryEnvironmentKey = "CLAUDE_CONFIG_DIR"
+	public const string ClaudeDirectoryName = ".claude"
+	public const string CsvExtensionRegex = "^.*\.(csv|CSV)$"
+	public const string PhotoExtensionRegex = "^.*\.(jpg|JPG|jpeg|JPEG|heic|HEIC|hif|HIF)$"
+	public const string SkillName = "photocli"
+	public const string SkillsResourcePrefix = "Skills/"
+	public const string VerifyFileHashFileName = "sha1.lst"
+public static class PhotoCli.Archive.Utils.DateTimeHelper
+	public static DateTime GetEarliestDateTime(DateTime[] dateTimes)
+	public static DateTime GetLatestDateTime(DateTime[] dateTimes)
+public static class PhotoCli.Archive.Utils.Extensions.ServiceCollectionExtensions
+	public static IServiceCollection AddArchiveLocalServices(this IServiceCollection services)
+	public static IServiceCollection AddArchiveReadServices(this IServiceCollection services, ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, ToolOptions? toolOptions = null, bool immutable = false)
+	public static string ArchiveConnectionString(ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, bool immutable = false)
+public static class PhotoCli.Archive.Utils.Extensions.StringExtensions
+	public static bool IsMissing(this string? value)
+	public static bool IsPresent(this string? value)
+	public static string RemoveFirst(this string text, string search)
+	public static string ReplaceFirst(this string text, string search, string replace)
+public static class PhotoCli.Archive.Utils.GeoMath
+	public static (double MinLatitude, double MaxLatitude, double MinLongitude, double MaxLongitude) BoundingBox(double latitude, double longitude, double radiusKm)
+	public static double HaversineKm(double lat1, double lon1, double lat2, double lon2)
+public static class PhotoCli.Archive.Utils.PathHelper
+	public static string AppendToTheBottomDirectory(FolderAppendLocationType folderAppendLocationType, string directoryPath, string toAppend, string folderAppendSeparator)
+	public static string FilePathWithoutExtension(string filePath)
+	public static (string, string) GetFileNameExtensionSeparately(string fullFilePath)
+	public static string NormalizePath(string value)
+	public static char PathSeparator()
+	public static string TrimFolderSeparators(string value)
+public class PhotoCli.Archive.Utils.PhotoCliException : Exception
+	public PhotoCliException()
+	public PhotoCliException(string message)
+	public PhotoCliException(string message, Exception innerException)
+public static class PhotoCli.Archive.Utils.SecretGenerator
+	public static string Base64UrlToken(int byteLength)
+	public static string Code(string alphabet, int length)
+	public static bool FixedTimeEquals(string? candidate, string secret)
+public static class PhotoCli.Archive.Utils.StaticOptions
+	public static readonly JsonSerializerOptions AlbumConfigurationJsonSerializerOptions
+	public static readonly JsonSerializerOptions AnsiConsoleLoggerOptions
+	public static readonly JsonSerializerOptions JsonSerializerOptions
+	public static readonly JsonSerializerOptions McpToolOptions

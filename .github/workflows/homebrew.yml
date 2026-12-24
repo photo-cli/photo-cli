@@ -7,11 +7,33 @@ on:
       - completed
 jobs:
   build:
+    # Only after a successful stable release, and only for the version it released: the latest version on NuGet can be a preview or a failed release.
+    if: github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - name: Wait for 10 minutes
-        run: sleep 600
+      - name: Set VERSION variable from the released tag
+        env:
+          TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          version="${TAG#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a stable release tag"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Download the released package from NuGet
+        run: |
+          # NuGet takes a few minutes to index a new package.
+          for attempt in $(seq 1 40); do
+            if curl -sSfL -o photo-cli.nupkg "https://api.nuget.org/v3-flatcontainer/photo-cli/${VERSION}/photo-cli.${VERSION}.nupkg"; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::photo-cli ${VERSION} is not on NuGet after 20 minutes"
+          exit 1
 
       - name: Checkout Homebrew Repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -23,17 +45,15 @@ jobs:
 
       - name: Homebrew Formula Update
         run: |
-          version=$(curl https://api.nuget.org/v3-flatcontainer/photo-cli/index.json | jq -r '.versions | last')
-          echo $version
-          curl -o photo-cli.nupkg https://api.nuget.org/v3-flatcontainer/photo-cli/$version/photo-cli.$version.nupkg
+          echo $VERSION
           sha256=$(sha256sum photo-cli.nupkg | awk '{print $1}')
           echo $sha256
           cd homebrew-repo
           sed -i "s/^\(\s*sha256\s*\"\)[^\"]*\"/\1$sha256\"/" photo-cli.rb
-          sed -i "s#^\(\s*url\s*\"\)[^\"]*\"#\1https://nuget.org/api/v2/package/photo-cli/$version\"#" photo-cli.rb
+          sed -i "s#^\(\s*url\s*\"\)[^\"]*\"#\1https://nuget.org/api/v2/package/photo-cli/$VERSION\"#" photo-cli.rb
           git config user.name "GitHub Actions Bot"
           git config user.email "actions@github.com"
           git add photo-cli.rb
-          git commit -m "build: $version"
+          git commit -m "build: $VERSION"
           git status
           git push -u origin main
