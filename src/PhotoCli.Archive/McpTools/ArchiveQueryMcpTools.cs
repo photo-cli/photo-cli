@@ -22,7 +22,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	public async Task<string> SearchPhotos(
 		[Description("Start date filter in ISO 8601 format (e.g. 2023-01-01). Optional.")] string? startDate = null,
 		[Description("End date filter in ISO 8601 format (e.g. 2023-12-31). Optional.")] string? endDate = null,
-		[Description("Text to search in the reverse geocode address (e.g. 'Paris', 'France'). Case-insensitive. Optional.")] string? location = null,
+		[Description("Text to search in the reverse geocode address (e.g. 'Paris', 'France'), matched literally. Ignores the case of ASCII letters only. Optional.")] string? location = null,
 		[Description("Maximum number of results to return, 1 to 500. Default is 50.")] int limit = 50)
 	{
 		if (!McpToolFormatting.TryParseDateRange(startDate, endDate, out var start, out var end, out var error))

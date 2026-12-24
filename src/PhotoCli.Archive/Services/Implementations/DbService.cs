@@ -391,14 +391,29 @@ public class DbService : IDbService
 
 	public Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end)
 	{
-		var query = _archiveDbContext.Photos.Where(p => !p.IsDeleted);
-
-		if (start.HasValue)
-			query = query.Where(w => w.DateTaken >= start);
-		if (end.HasValue)
-			query = query.Where(w => w.DateTaken <= end.Value.AddDays(1).AddTicks(-1));
-
+		var query = TakenBetween(_archiveDbContext.Photos.Where(p => !p.IsDeleted), start, end);
 		return query.ToListAsync();
+	}
+
+	/// <summary>
+	/// Photos taken from <paramref name="start"/> to <paramref name="end"/>, both inclusive; a missing bound leaves that side open. An end date without a time of
+	/// day covers that whole day, an end with a time of day is the last instant included.
+	/// </summary>
+	private static IQueryable<PhotoEntity> TakenBetween(IQueryable<PhotoEntity> query, DateTime? start, DateTime? end)
+	{
+		if (start.HasValue)
+			query = query.Where(p => p.DateTaken >= start);
+
+		if (end.HasValue)
+		{
+			// The last representable day has no next day to count back from.
+			var lastIncluded = end.Value.TimeOfDay != TimeSpan.Zero ? end.Value
+				: end.Value.Date == DateTime.MaxValue.Date ? DateTime.MaxValue
+				: end.Value.AddDays(1).AddTicks(-1);
+			query = query.Where(p => p.DateTaken <= lastIncluded);
+		}
+
+		return query;
 	}
 
 	private async Task<List<PhotoEntity>> GetPhotoByDynamicKeyValue(string propertyName, string value)
@@ -502,22 +517,30 @@ public class DbService : IDbService
 
 	public async Task<List<PhotoEntity>> SearchPhotos(DateTime? start, DateTime? end, string? location, int limit)
 	{
-		var query = _archiveDbContext.Photos.Where(p => !p.IsDeleted);
+		// SQLite reads a negative LIMIT as no limit.
+		if (limit <= 0)
+			return [];
 
-		if (start.HasValue)
-			query = query.Where(p => p.DateTaken >= start);
-
-		if (end.HasValue)
-			query = query.Where(p => p.DateTaken <= end.Value.AddDays(1).AddTicks(-1));
+		var query = TakenBetween(_archiveDbContext.Photos.Where(p => !p.IsDeleted), start, end);
 
 		if (!string.IsNullOrWhiteSpace(location))
-			query = query.Where(p => p.ReverseGeocodeFormatted != null && EF.Functions.Like(p.ReverseGeocodeFormatted, $"%{location}%"));
+		{
+			// The text is matched literally (its LIKE wildcards are escaped). SQLite's LIKE ignores the case of ASCII letters only.
+			var pattern = $"%{EscapeLikePattern(location)}%";
+			query = query.Where(p => p.ReverseGeocodeFormatted != null && EF.Functions.Like(p.ReverseGeocodeFormatted, pattern, LikeEscapeCharacter));
+		}
 
 		return await query
 			.OrderByDescending(p => p.DateTaken)
+			.ThenByDescending(p => p.Id)
 			.Take(limit)
 			.ToListAsync();
 	}
+
+	private const string LikeEscapeCharacter = "\\";
+
+	private static string EscapeLikePattern(string text) =>
+		text.Replace(LikeEscapeCharacter, LikeEscapeCharacter + LikeEscapeCharacter).Replace("%", LikeEscapeCharacter + "%").Replace("_", LikeEscapeCharacter + "_");
 
 	public async Task<PhotoEntity?> GetPhotoByPath(string filePath)
 	{
