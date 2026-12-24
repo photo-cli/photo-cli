@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 
 namespace PhotoCli.Archive.Services.Implementations;
 
@@ -289,12 +290,12 @@ public class DbService : IDbService
 
 	public Task<AlbumEntity?> GetAlbumByName(string name)
 	{
-		return _archiveDbContext.Albums.SingleOrDefaultAsync(s => s.Name == name);
+		return _archiveDbContext.Albums.SingleOrDefaultAsync(s => s.Name == name && !s.IsDeleted);
 	}
 
 	public Task<AlbumEntity?> GetAlbumById(int albumId)
 	{
-		return _archiveDbContext.Albums.SingleOrDefaultAsync(s => s.Id == albumId);
+		return _archiveDbContext.Albums.SingleOrDefaultAsync(s => s.Id == albumId && !s.IsDeleted);
 	}
 
 	public Task<List<AlbumEntity>> GetAllAlbums()
@@ -349,31 +350,52 @@ public class DbService : IDbService
 			return new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, []);
 		}
 
-		var photos = new List<PhotoEntity>();
+		var albumPhotoFilter = AlbumPhotoFilter(configuration);
+		if (albumPhotoFilter == null)
+			return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, []);
+
+		var photos = await InDateOrder(_archiveDbContext.Photos.Where(p => !p.IsDeleted).Where(albumPhotoFilter)).ToListAsync();
+		return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
+	}
+
+	/// <summary>
+	/// Filter of the photos of an album: those in its photo ids, in its date range (both instants included) or at one of its addresses. The parts are joined with OR
+	/// in one query, so a photo matching several parts is read once. Null when the configuration has no part.
+	/// </summary>
+	private static Expression<Func<PhotoEntity, bool>>? AlbumPhotoFilter(AlbumConfiguration configuration)
+	{
+		var parts = new List<Expression<Func<PhotoEntity, bool>>>();
 		if (configuration.PhotoIds != null)
 		{
-			var photosById = await _archiveDbContext.Photos.Where(p => configuration.PhotoIds.Contains(p.Id)).ToListAsync();
-			photos.AddRange(photosById);
+			var photoIds = configuration.PhotoIds;
+			parts.Add(p => photoIds.Contains(p.Id));
 		}
 
 		if (configuration.DateRange != null)
 		{
-			var photosByDateRange = await _archiveDbContext.Photos.Where(p => p.DateTaken >= configuration.DateRange.Start && p.DateTaken <= configuration.DateRange.End).ToListAsync();
-			photos.AddRange(photosByDateRange);
+			var (start, end) = (configuration.DateRange.Start, configuration.DateRange.End);
+			parts.Add(p => p.DateTaken >= start && p.DateTaken <= end);
 		}
 
 		if (configuration.ReverseGeocode != null)
 		{
-			var reserveGeocodeValuesByProperty = GetNonNullAlbumReverseGeocodeKeyValues(configuration.ReverseGeocode);
-			foreach (var (propertyName, valueToFilter) in reserveGeocodeValuesByProperty)
-			{
-				var photosByAddress = await GetPhotoByDynamicKeyValue(propertyName, valueToFilter);
-				photos.AddRange(photosByAddress);
-			}
+			foreach (var (propertyName, value) in GetNonNullAlbumReverseGeocodeKeyValues(configuration.ReverseGeocode))
+				parts.Add(p => EF.Property<string?>(p, propertyName) == value);
 		}
 
-		return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
+		if (parts.Count == 0)
+			return null;
+
+		var photo = parts[0].Parameters[0];
+		var anyPart = parts.Skip(1).Aggregate(parts[0].Body, (body, part) => Expression.OrElse(body, ReplacingExpressionVisitor.Replace(part.Parameters[0], photo, part.Body)));
+		return Expression.Lambda<Func<PhotoEntity, bool>>(anyPart, photo);
 	}
+
+	/// <summary>
+	/// Photos in the order they were taken, photos without a taken date by the date they were archived, and by id for equal dates so the order is stable.
+	/// </summary>
+	private static IQueryable<PhotoEntity> InDateOrder(IQueryable<PhotoEntity> query) =>
+		query.OrderBy(p => p.DateTaken ?? p.CreatedAt).ThenBy(p => p.Id);
 
 	public Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day)
 	{
@@ -414,13 +436,6 @@ public class DbService : IDbService
 		}
 
 		return query;
-	}
-
-	private async Task<List<PhotoEntity>> GetPhotoByDynamicKeyValue(string propertyName, string value)
-	{
-		var query = $"SELECT * FROM Photos WHERE {propertyName} = {{0}} AND IsDeleted = 0;";
-		var filtered = await _archiveDbContext.Photos.FromSqlRaw(query, value).ToListAsync();
-		return filtered;
 	}
 
 	private async Task<AlbumResult> SaveAlbum(string name, object configurationObject, bool isDryRun)
