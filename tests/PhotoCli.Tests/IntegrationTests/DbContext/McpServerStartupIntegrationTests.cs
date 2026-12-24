@@ -67,6 +67,21 @@ public class McpServerStartupIntegrationTests : IDisposable
 	}
 
 	[Fact]
+	public async Task CheckArchiveDatabase_GivenTruncatedArchive_ShouldReturnArchiveDatabaseIncompatibleInsteadOfThrowing()
+	{
+		CopyArchiveFixture(_folder);
+		await using (var file = File.OpenWrite(Path.Combine(_folder, Constants.ArchiveSQLiteDatabaseFileName)))
+		{
+			file.SetLength(file.Length / 4);
+		}
+
+		var (exitCode, _) = await McpServerStartup.CheckArchiveDatabase(new ArchiveDatabaseOptions(_folder), _fileSystem, _error);
+
+		exitCode.Should().Be(ExitCode.ArchiveDatabaseIncompatible);
+		_error.ToString().Should().Contain("can't be read");
+	}
+
+	[Fact]
 	public async Task CheckArchiveDatabase_GivenArchiveOfNewerVersion_ShouldReturnArchiveDatabaseIncompatible()
 	{
 		CopyArchiveFixture(_folder);

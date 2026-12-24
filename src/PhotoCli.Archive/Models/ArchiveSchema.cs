@@ -18,7 +18,8 @@ public static class ArchiveSchema
 
 	/// <summary>
 	/// Reads <c>__EFMigrationsHistory</c> of the archive database and compares it with the migrations this version of PhotoCli.Archive knows.
-	/// Doesn't write to the database, so it works with a read-only connection.
+	/// Doesn't write to the database, so it works with a read-only connection. A database that can't be opened or read is a status, not an exception;
+	/// only a canceled <paramref name="cancellationToken"/> throws.
 	/// </summary>
 	public static async Task<ArchiveSchemaCheckResult> Check(ArchiveDbContext context, CancellationToken cancellationToken = default)
 	{
@@ -42,6 +43,12 @@ public static class ArchiveSchema
 		catch (SqliteException ex) when (ex.SqliteErrorCode is 26 /* SQLITE_NOTADB */)
 		{
 			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.NotAnArchive, null, [], knownMigrationIds);
+		}
+		// Any other SQLite error: damaged pages (SQLITE_CORRUPT), a truncated copy or another I/O error (SQLITE_IOERR) and others. The check reports it instead of
+		// throwing, so a damaged archive is a status for the caller (an application starting up, a setup form) rather than an exception.
+		catch (SqliteException)
+		{
+			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.Unreadable, null, [], knownMigrationIds);
 		}
 
 		return Compare(knownMigrationIds, appliedMigrationIds);
@@ -93,6 +100,9 @@ public enum ArchiveSchemaStatus
 
 	/// <summary>The database has migrations this version doesn't know: it was written by a newer photo-cli.</summary>
 	NewerThanSupported,
+
+	/// <summary>The file is a SQLite database that can't be read: damaged pages, a truncated copy, an I/O error.</summary>
+	Unreadable,
 }
 
 /// <param name="Status">Outcome of the check.</param>
@@ -112,6 +122,7 @@ public record ArchiveSchemaCheckResult(ArchiveSchemaStatus Status, string? Lates
 			$"Archive database was created by an older photo-cli version ({LatestAppliedMigrationId ?? "none"}). Run `photo-cli archive` with the current photo-cli version to upgrade it.",
 		ArchiveSchemaStatus.NewerThanSupported =>
 			$"Archive database was created by a newer photo-cli version ({string.Join(", ", UnknownMigrationIds)}). Update this application to read it.",
+		ArchiveSchemaStatus.Unreadable => "Archive database file can't be read, it may be damaged (for example by an interrupted copy or sync): restore it from a backup.",
 		_ => Status.ToString(),
 	};
 }

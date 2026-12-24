@@ -187,6 +187,7 @@ public enum PhotoCli.Archive.Models.ArchiveSchemaStatus : int
 	NotAnArchive = 2
 	OlderThanSupported = 3
 	NewerThanSupported = 4
+	Unreadable = 5
 public record PhotoCli.Archive.Models.Coordinate : IEquatable<Coordinate>
 	protected Coordinate(Coordinate original)
 	public Coordinate(double Latitude, double Longitude)

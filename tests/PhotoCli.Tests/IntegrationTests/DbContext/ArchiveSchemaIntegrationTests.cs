@@ -109,6 +109,115 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Check_GivenCorruptedDatabasePages_ShouldBeUnreadableInsteadOfThrowing()
+	{
+		var databasePath = await CreateMigratedDatabase();
+		SqliteConnection.ClearAllPools();
+		await using (var file = File.OpenWrite(databasePath))
+		{
+			// The b-tree of the schema table starts after the 100 byte header of the first page.
+			file.Position = 100;
+			await file.WriteAsync(Enumerable.Repeat((byte)0xFF, 3996).ToArray());
+		}
+		await using var context = CreateContext(databasePath, true);
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.Unreadable);
+		result.IsCompatible.Should().BeFalse();
+	}
+
+	[Fact]
+	public async Task Check_GivenTruncatedDatabaseFile_ShouldBeUnreadableInsteadOfThrowing()
+	{
+		var databasePath = Path.Combine(_folder, Constants.ArchiveSQLiteDatabaseFileName);
+		File.Copy(Path.Combine("TestImages", "ArchiveUnix", Constants.ArchiveSQLiteDatabaseFileName), databasePath);
+		await using (var file = File.OpenWrite(databasePath))
+		{
+			// An interrupted copy or sync: the header and the schema table are there, the pages they point to aren't.
+			file.SetLength(file.Length / 4);
+		}
+		await using var context = CreateContext(databasePath, true);
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.Unreadable);
+	}
+
+	[Fact]
+	public async Task Check_GivenZeroByteFile_ShouldBeNotAnArchive()
+	{
+		var databasePath = Path.Combine(_folder, "zero.sqlite3");
+		await File.WriteAllBytesAsync(databasePath, []);
+		await using var context = CreateContext(databasePath, true);
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.NotAnArchive);
+	}
+
+	[Fact]
+	public async Task Check_GivenHistoryTableWithoutRows_ShouldBeNotAnArchive()
+	{
+		var databasePath = await CreateMigratedDatabase();
+		await ExecuteSql(databasePath, "DELETE FROM \"__EFMigrationsHistory\"");
+		await using var context = CreateContext(databasePath, true);
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.NotAnArchive);
+		result.LatestAppliedMigrationId.Should().BeNull();
+	}
+
+	[Fact]
+	public async Task Check_GivenFolderInsteadOfFile_ShouldReturnAStatusInsteadOfThrowing()
+	{
+		var folderPath = Path.Combine(_folder, "folder.sqlite3");
+		Directory.CreateDirectory(folderPath);
+		await using var context = CreateContext(folderPath, true);
+
+		var result = await ArchiveSchema.Check(context);
+
+		// SQLite can't open a folder on Windows (SQLITE_CANTOPEN), elsewhere it opens it and fails to read it (SQLITE_IOERR).
+		result.Status.Should().BeOneOf(ArchiveSchemaStatus.DatabaseNotFound, ArchiveSchemaStatus.Unreadable);
+	}
+
+	[Fact]
+	public async Task Check_GivenFileWithoutReadPermission_ShouldBeDatabaseNotFound()
+	{
+		// root reads every file whatever its permissions.
+		if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+			return;
+		var databasePath = await CreateMigratedDatabase();
+		// SQLite reuses the file descriptor of a pooled connection to the same file, which would read the file anyway.
+		SqliteConnection.ClearAllPools();
+		File.SetUnixFileMode(databasePath, UnixFileMode.None);
+		try
+		{
+			await using var context = CreateContext(databasePath, true);
+
+			var result = await ArchiveSchema.Check(context);
+
+			result.Status.Should().Be(ArchiveSchemaStatus.DatabaseNotFound);
+		}
+		finally
+		{
+			File.SetUnixFileMode(databasePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+		}
+	}
+
+	[Fact]
+	public async Task Check_GivenCanceledToken_ShouldThrowOperationCanceledException()
+	{
+		var databasePath = await CreateMigratedDatabase();
+		await using var context = CreateContext(databasePath, true);
+
+		var act = () => ArchiveSchema.Check(context, new CancellationToken(true));
+
+		await act.Should().ThrowAsync<OperationCanceledException>();
+	}
+
+	[Fact]
 	public async Task Check_GivenArchiveFixtureOfTheTests_ShouldBeCompatible()
 	{
 		var databasePath = Path.Combine(_folder, Constants.ArchiveSQLiteDatabaseFileName);
@@ -188,6 +297,39 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	public void Compare_GivenMigrationLists_ShouldReturnExpectedStatus(string[] known, string[] applied, ArchiveSchemaStatus expected)
 	{
 		ArchiveSchema.Compare(known, applied).Status.Should().Be(expected);
+	}
+
+	[Fact]
+	public void Compare_GivenUnorderedAppliedIds_ShouldReportTheOrdinalLatest()
+	{
+		ArchiveSchema.Compare(["1_a", "2_b"], ["2_b", "1_a"]).LatestAppliedMigrationId.Should().Be("2_b");
+	}
+
+	[Fact]
+	public void Compare_GivenUnknownAndPendingMigrations_ShouldListBoth()
+	{
+		var result = ArchiveSchema.Compare(["1_a", "2_b"], ["1_a", "3_c"]);
+
+		result.UnknownMigrationIds.Should().Equal("3_c");
+		result.PendingMigrationIds.Should().Equal("2_b");
+	}
+
+	[Theory]
+	[InlineData(ArchiveSchemaStatus.Compatible, "1_a", "Archive database schema is compatible (1_a).")]
+	[InlineData(ArchiveSchemaStatus.DatabaseNotFound, null, "Archive database file is not found or can't be opened (in a read-only folder, open it immutable).")]
+	[InlineData(ArchiveSchemaStatus.NotAnArchive, null, "The file is not a photo-cli archive database.")]
+	[InlineData(ArchiveSchemaStatus.OlderThanSupported, "1_a",
+		"Archive database was created by an older photo-cli version (1_a). Run `photo-cli archive` with the current photo-cli version to upgrade it.")]
+	[InlineData(ArchiveSchemaStatus.OlderThanSupported, null,
+		"Archive database was created by an older photo-cli version (none). Run `photo-cli archive` with the current photo-cli version to upgrade it.")]
+	[InlineData(ArchiveSchemaStatus.NewerThanSupported, "3_c", "Archive database was created by a newer photo-cli version (3_c). Update this application to read it.")]
+	[InlineData(ArchiveSchemaStatus.Unreadable, null,
+		"Archive database file can't be read, it may be damaged (for example by an interrupted copy or sync): restore it from a backup.")]
+	public void Message_GivenEachStatus_ShouldDescribeIt(ArchiveSchemaStatus status, string? latestAppliedMigrationId, string expectedMessage)
+	{
+		var unknown = status == ArchiveSchemaStatus.NewerThanSupported ? new[] { "3_c" } : [];
+
+		new ArchiveSchemaCheckResult(status, latestAppliedMigrationId, unknown, []).Message.Should().Be(expectedMessage);
 	}
 
 	private async Task<string> CreateMigratedDatabase()
