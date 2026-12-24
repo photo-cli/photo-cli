@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -88,9 +89,13 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	public async Task<string> GetStatistics(
 		[Description("How to group the statistics. One of: year, month, location, address1, address2, address3, address4. Default is year.")] string groupBy = "year")
 	{
-		var rows = await dbService.GetPhotoStatistics(groupBy);
-		if (rows.Count == 0 && !IsKnownGroupBy(groupBy))
+		// Checked first: the archive is never queried for an unknown value, and an IDbService decorator never gets the JSON null a client can send.
+		if (!IsKnownGroupBy(groupBy))
+		{
 			return $"Unknown groupBy value '{groupBy}'. Use: year, month, location, address1, address2, address3, address4";
+		}
+
+		var rows = await dbService.GetPhotoStatistics(groupBy);
 		return JsonSerializer.Serialize(rows, StaticOptions.McpToolOptions);
 	}
 
@@ -308,6 +313,6 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	private static string SerializePhotos(IReadOnlyCollection<PhotoEntity> photos) => McpToolFormatting.SerializePhotos(photos);
 
 	// Null-safe: the SDK binds a JSON null to groupBy instead of its default.
-	private static bool IsKnownGroupBy(string? groupBy) =>
+	private static bool IsKnownGroupBy([NotNullWhen(true)] string? groupBy) =>
 		groupBy?.Trim().ToLowerInvariant() is "year" or "month" or "location" or "address1" or "address2" or "address3" or "address4";
 }

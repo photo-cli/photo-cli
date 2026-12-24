@@ -492,20 +492,19 @@ public class ArchiveQueryMcpToolsUnitTests
 	[Theory]
 	[InlineData("week")]
 	[InlineData("")]
-	public async Task GetStatistics_GivenUnknownGroupBy_ShouldReturnUsageMessage(string groupBy)
+	public async Task GetStatistics_GivenUnknownGroupBy_ShouldReturnUsageMessageWithoutQueryingTheArchive(string groupBy)
 	{
-		_dbServiceMock.Setup(s => s.GetPhotoStatistics(groupBy)).ReturnsAsync([]);
-
+		// The strict mock has no setup: a call to the archive throws.
 		var result = await Sut.GetStatistics(groupBy);
 
 		result.Should().Be($"Unknown groupBy value '{groupBy}'. Use: year, month, location, address1, address2, address3, address4");
 	}
 
 	[Fact]
-	public async Task GetStatistics_GivenJsonNullGroupBy_ShouldReturnUsageMessageInsteadOfThrowing()
+	public async Task GetStatistics_GivenJsonNullGroupBy_ShouldReturnUsageMessageWithoutPassingNullToTheArchive()
 	{
-		// The SDK binds a JSON null to the parameter instead of its default.
-		_dbServiceMock.Setup(s => s.GetPhotoStatistics(null!)).ReturnsAsync([]);
+		// The SDK binds a JSON null to the parameter instead of its default. An IDbService decorator of a host application doesn't expect a null groupBy:
+		// the strict mock has no setup, so a call to the archive throws.
 		var tool = McpServerTool.Create(typeof(ArchiveQueryMcpTools).GetMethod(nameof(ArchiveQueryMcpTools.GetStatistics))!, _ => Sut);
 		var arguments = new Dictionary<string, JsonElement> { ["groupBy"] = JsonDocument.Parse("null").RootElement };
 		var request = new RequestContext<CallToolRequestParams>(new Mock<McpServer>().Object, new JsonRpcRequest { Method = RequestMethods.ToolsCall },
