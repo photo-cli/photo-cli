@@ -68,6 +68,33 @@ public class ArchivePathResolverUnitTests
 		_sut.Resolve(relativePath).Should().BeNull();
 	}
 
+	[Theory]
+	[InlineData("a\0b.jpg")]
+	[InlineData("2020/\0/photo.jpg")]
+	[InlineData("\0")]
+	public void Resolve_GivenNullCharacter_ShouldReturnNullWithoutThrowing(string relativePath)
+	{
+		_sut.Resolve(relativePath).Should().BeNull();
+	}
+
+	[Fact]
+	public void Resolve_GivenNullCharacterOnTheRealFileSystem_ShouldReturnNullWithoutThrowing()
+	{
+		var sut = new ArchivePathResolver(new System.IO.Abstractions.FileSystem(), new ArchiveDatabaseOptions(Path.GetTempPath()));
+
+		sut.Resolve("a\0b.jpg").Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData(".")]
+	[InlineData("./")]
+	[InlineData("2020/..")]
+	[InlineData(@"2020\..\")]
+	public void Resolve_GivenPathOfTheArchiveFolderItself_ShouldReturnNull(string relativePath)
+	{
+		_sut.Resolve(relativePath).Should().BeNull();
+	}
+
 	[Fact]
 	public void Resolve_GivenDotSegmentsStayingInside_ShouldResolve()
 	{

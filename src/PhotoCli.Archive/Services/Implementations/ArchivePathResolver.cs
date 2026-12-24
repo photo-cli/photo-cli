@@ -6,10 +6,12 @@ public class ArchivePathResolver : IArchivePathResolver
 {
 	private readonly IFileSystem _fileSystem;
 	private readonly string? _archiveRoot;
+	private readonly char[] _invalidPathChars;
 
 	public ArchivePathResolver(IFileSystem fileSystem, ArchiveDatabaseOptions archiveDatabaseOptions)
 	{
 		_fileSystem = fileSystem;
+		_invalidPathChars = fileSystem.Path.GetInvalidPathChars();
 		if (archiveDatabaseOptions.Path.IsMissing())
 		{
 			return;
@@ -22,7 +24,8 @@ public class ArchivePathResolver : IArchivePathResolver
 
 	public string? Resolve(string relativePath)
 	{
-		if (_archiveRoot == null || relativePath.IsMissing())
+		// A path with an invalid character (NUL) names no file, and GetFullPath throws for it.
+		if (_archiveRoot == null || relativePath.IsMissing() || relativePath.IndexOfAny(_invalidPathChars) >= 0)
 		{
 			return null;
 		}
@@ -35,6 +38,7 @@ public class ArchivePathResolver : IArchivePathResolver
 		}
 
 		var fullPath = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine(_archiveRoot, normalizedPath));
-		return fullPath.StartsWith(_archiveRoot, StringComparison.Ordinal) ? fullPath : null;
+		// Strictly inside the archive folder: not outside of it (.., a sibling folder starting with the same name), and not the folder itself.
+		return fullPath.Length > _archiveRoot.Length && fullPath.StartsWith(_archiveRoot, StringComparison.Ordinal) ? fullPath : null;
 	}
 }

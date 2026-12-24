@@ -62,6 +62,19 @@ public class PhotoImageServiceIntegrationTests : IDisposable
 		output.Height.Should().Be(120);
 	}
 
+	[Fact]
+	public async Task LoadAndResize_GivenPathWithNullCharacter_ShouldReturnOutsideArchiveWithoutThrowing()
+	{
+		// On the real file system GetFullPath throws for a NUL character, before the image is read.
+		var sut = new PhotoImageService(new System.IO.Abstractions.FileSystem(), new ArchivePathResolver(new System.IO.Abstractions.FileSystem(), new ArchiveDatabaseOptions(_folder)),
+			NullLogger<PhotoImageService>.Instance);
+
+		var result = await sut.LoadAndResize("2020/a\0b.jpg", 320, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.OutsideArchive);
+		result.Bytes.Should().BeNull();
+	}
+
 	private static void CopyFolder(string source, string target)
 	{
 		foreach (var directory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
