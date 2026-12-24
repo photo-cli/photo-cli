@@ -64,17 +64,12 @@ public class PhotoCollectorService : IPhotoCollectorService
 				.EnumerateFiles(folderPath, "*.*", searchOption)
 				.Where(w => companionExtensions.Any(a => w.EndsWith(a, StringComparison.InvariantCultureIgnoreCase))).ToArray();
 
+			var companionFilePathsByPhotoPathWithoutExtension = GroupCompanionFilePathsByPathWithoutExtension(companionFilePaths, companionExtensions);
 			var companionFileCount = 0;
 			foreach (var filePath in filePaths)
 			{
 				var filePathWithoutExtension = PathHelper.FilePathWithoutExtension(filePath);
-				var possibleCompanionFiles = companionExtensions.Select(s => filePathWithoutExtension + s).ToArray();
-
-				var photoCompanionFiles = companionFilePaths.Where(w =>
-					w.StartsWith(filePathWithoutExtension, StringComparison.InvariantCultureIgnoreCase)
-					&&
-					possibleCompanionFiles.Any(a => a.Equals(w, StringComparison.InvariantCultureIgnoreCase))
-				).ToList();
+				var photoCompanionFiles = companionFilePathsByPhotoPathWithoutExtension.GetValueOrDefault(filePathWithoutExtension) ?? [];
 
 				var photoFile = _fileSystem.FileInfo.New(filePath);
 				var photoCompanionFileInfo = photoCompanionFiles.Select(photoCompanionFile => _fileSystem.FileInfo.New(photoCompanionFile)).ToList();
@@ -96,6 +91,32 @@ public class PhotoCollectorService : IPhotoCollectorService
 
 		var readOnlyPhotos = photosInternal.AsReadOnly();
 		return readOnlyPhotos;
+	}
+
+	/// <summary>
+	/// A companion file belongs to the photos at its path without the companion extension, e.g. <c>IMG_1.mov</c> to <c>IMG_1.heic</c> and <c>IMG_1.jpg</c>.
+	/// One lookup per photo instead of comparing every photo with every companion file, which grows with photos × companion files.
+	/// </summary>
+	private static Dictionary<string, List<string>> GroupCompanionFilePathsByPathWithoutExtension(IEnumerable<string> companionFilePaths, List<string> companionExtensions)
+	{
+		var companionFilePathsByPathWithoutExtension = new Dictionary<string, List<string>>(StringComparer.InvariantCultureIgnoreCase);
+		foreach (var companionFilePath in companionFilePaths)
+		{
+			var pathsWithoutExtension = companionExtensions
+				.Where(extension => companionFilePath.EndsWith(extension, StringComparison.InvariantCultureIgnoreCase))
+				.Select(extension => companionFilePath[..^extension.Length])
+				.Distinct(StringComparer.InvariantCultureIgnoreCase);
+			foreach (var pathWithoutExtension in pathsWithoutExtension)
+			{
+				if (!companionFilePathsByPathWithoutExtension.TryGetValue(pathWithoutExtension, out var companionFilePathsOfPhoto))
+				{
+					companionFilePathsOfPhoto = [];
+					companionFilePathsByPathWithoutExtension.Add(pathWithoutExtension, companionFilePathsOfPhoto);
+				}
+				companionFilePathsOfPhoto.Add(companionFilePath);
+			}
+		}
+		return companionFilePathsByPathWithoutExtension;
 	}
 
 	private static List<string> AppendDotToRawExtensionValues(IEnumerable<string> rawExtensionValues)

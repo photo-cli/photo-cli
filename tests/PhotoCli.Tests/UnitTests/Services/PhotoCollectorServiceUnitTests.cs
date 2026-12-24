@@ -274,6 +274,23 @@ public class PhotoCollectorServiceUnitTests
 		PhotosShouldMatchWithFilePaths(photos, photoFileWithCompanionPaths);
 	}
 
+	[Fact]
+	public void Searching_With_Companion_Files_Should_Match_Names_Ignoring_Case_And_Attach_Them_To_Every_Photo_With_That_Name()
+	{
+		AddMockFiles([TestFilePath("3.jpg"), TestFilePath("3.HEIC"), TestFilePath("3.MOV"), TestFilePath("Img.jpg"), TestFilePath("img.xmp"), TestFilePath("IMG.mov")]);
+
+		var photos = Collect(false, true, ToolOptionsFakes.WithCompanionExtensions(["xmp", "mov"]));
+
+		var companionFileNamesByPhotoFileName = photos.ToDictionary(p => Path.GetFileName(p.PhotoFile.SourceFullPath),
+			p => p.CompanionFiles?.Select(c => Path.GetFileName(c.SourceFullPath)).Order().ToArray());
+		companionFileNamesByPhotoFileName.Should().BeEquivalentTo(new Dictionary<string, string[]>
+		{
+			{ "3.jpg", ["3.MOV"] },
+			{ "3.HEIC", ["3.MOV"] },
+			{ "Img.jpg", ["IMG.mov", "img.xmp"] },
+		});
+	}
+
 	#endregion
 
 	[Fact]
