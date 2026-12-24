@@ -368,6 +368,59 @@ public class AlbumDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 
 	#endregion
 
+	#region Dry Run
+
+	[Theory]
+	[MemberData(nameof(UpdateDateRangeAlbumWithPhotoIds))]
+	[MemberData(nameof(UpdateDateRangeAlbumWithOverlappingDateRanges))]
+	public async Task UpdateDateRangeAlbum_GivenDryRun_ShouldNotChangeTheAlbumOnDb(AlbumEntity existingAlbumEntity, AlbumDateRange albumDateRangeNewToMerge, AlbumEntity _)
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var existingAlbum = await AddAlbum(UnsavedCopy(existingAlbumEntity), archiveDbContextProvider);
+		var configurationBefore = existingAlbum.Configuration;
+
+		var actualAlbumResult = await sut.UpdateDateRangeAlbum(existingAlbum.Id, albumDateRangeNewToMerge, PhotoEntityFakes.ValidListWithAllPhotoTakenDate(), true);
+
+		actualAlbumResult.Should().Be(AlbumResult.Successful);
+		await VerifyAlbumNotChangedAfterDryRun(existingAlbum.Id, configurationBefore, archiveDbContextProvider);
+	}
+
+	[Theory]
+	[MemberData(nameof(UpdateIndividualAlbumWithPhotoIds))]
+	public async Task UpdateIndividualAlbum_GivenDryRun_ShouldNotChangeTheAlbumOnDb(AlbumEntity existingAlbumEntity, List<PhotoEntity> photoEntitiesToAppend, AlbumEntity _)
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var existingAlbum = await AddAlbum(UnsavedCopy(existingAlbumEntity), archiveDbContextProvider);
+		var configurationBefore = existingAlbum.Configuration;
+
+		var actualAlbumResult = await sut.UpdateIndividualAlbum(existingAlbum.Id, photoEntitiesToAppend, true);
+
+		actualAlbumResult.Should().Be(AlbumResult.Successful);
+		await VerifyAlbumNotChangedAfterDryRun(existingAlbum.Id, configurationBefore, archiveDbContextProvider);
+	}
+
+	/// <summary>
+	/// Theory data instances are shared by the tests of the class, and the update tests change the album they save: start from an unsaved copy.
+	/// </summary>
+	private static AlbumEntity UnsavedCopy(AlbumEntity albumEntity) => new(albumEntity.Name, albumEntity.Type, albumEntity.CreatedAt) { Configuration = albumEntity.Configuration };
+
+	private static async Task VerifyAlbumNotChangedAfterDryRun(int albumId, string configurationBefore, ArchiveDbContextProvider archiveDbContextProvider)
+	{
+		var archiveDbContext = archiveDbContextProvider.CreateOrGetInstance();
+		archiveDbContext.ChangeTracker.HasChanges().Should().BeFalse("a later SaveChanges of the same run would persist tracked changes");
+		// Another save of the same run (the reverse geocode cache) must not persist anything either.
+		await archiveDbContext.SaveChangesAsync();
+		var albumOnDb = await archiveDbContext.Albums.AsNoTracking().SingleAsync(s => s.Id == albumId);
+		using (new AssertionScope())
+		{
+			albumOnDb.Configuration.Should().Be(configurationBefore);
+			albumOnDb.ModifiedAt.Should().BeNull();
+			(await archiveDbContext.AlbumHistories.AsNoTracking().CountAsync()).Should().Be(0);
+		}
+	}
+
+	#endregion
+
 	#region Breaking Flows
 
 	[Fact]
@@ -476,6 +529,21 @@ public class AlbumDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 		var actualAlbumResult = await sut.SaveReverseGeocodeAlbums(photoEntities);
 		actualAlbumResult.Should().Be(AlbumResult.Successful);
 		await VerifyAlbumEntities(expectedAlbumEntities, archiveDbContextProvider);
+	}
+
+	[Theory]
+	[MemberData(nameof(WithReverseGeocodes))]
+	public async Task SaveReverseGeocodeAlbums_GivenDryRun_ShouldNotSaveAnyAlbum(List<PhotoEntity> photoEntities, List<AlbumEntity> _)
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+
+		var actualAlbumResult = await sut.SaveReverseGeocodeAlbums(photoEntities, true);
+
+		actualAlbumResult.Should().Be(AlbumResult.Successful);
+		var archiveDbContext = archiveDbContextProvider.CreateOrGetInstance();
+		archiveDbContext.ChangeTracker.HasChanges().Should().BeFalse("a later SaveChanges of the same run would persist tracked albums");
+		await archiveDbContext.SaveChangesAsync();
+		await VerifyAlbumCount(0, archiveDbContextProvider);
 	}
 
 	#endregion

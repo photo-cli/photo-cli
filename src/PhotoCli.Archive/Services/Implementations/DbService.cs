@@ -171,7 +171,7 @@ public class DbService : IDbService
 		}
 
 		var updatedConfiguration = new AlbumConfiguration(updatedPhotoIds, updatedDateRange);
-		var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration);
+		var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration, isDryRun);
 		_consoleWriter.ProgressFinish(progressName);
 		return albumResult;
 	}
@@ -180,7 +180,7 @@ public class DbService : IDbService
 	{
 		const string progressName = "Saving reverse geocode albums";
 		_consoleWriter.ProgressStart(progressName);
-		var albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.ReverseGeocodeFormatted));
+		var albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.ReverseGeocodeFormatted), isDryRun);
 		if (albumResult != AlbumResult.Successful)
 			return albumResult;
 
@@ -217,7 +217,7 @@ public class DbService : IDbService
 		return albumResult;
 	}
 
-	private async Task<AlbumResult> ProcessAddress(List<PhotoEntity> photos, string propertyName, bool isDryRun = false)
+	private async Task<AlbumResult> ProcessAddress(List<PhotoEntity> photos, string propertyName, bool isDryRun)
 	{
 		foreach (var addressIndexValue in GetGroupedAddresses(photos, propertyName))
 		{
@@ -227,6 +227,13 @@ public class DbService : IDbService
 			if (existingAddressAlbums.Count > 0)
 				continue;
 
+			// Checked before the album reaches the change tracker: a later SaveChanges (the reverse geocode cache) would persist it.
+			if (isDryRun)
+			{
+				_logger.LogInformation("On dry run, address album: {AlbumName} is not saved on DB", addressIndexValue);
+				continue;
+			}
+
 			var albumAddress = new AlbumReverseGeocode();
 			SetPropertyStringValue(albumAddress, propertyName, addressIndexValue);
 			var albumConfiguration = SerializeConfiguration(new AlbumConfiguration(ReverseGeocode: albumAddress));
@@ -235,12 +242,6 @@ public class DbService : IDbService
 				Configuration = albumConfiguration,
 			};
 			await _archiveDbContext.Albums.AddAsync(album);
-			if (isDryRun)
-			{
-				_logger.LogInformation("On dry run");
-				return AlbumResult.Successful;
-			}
-
 			var affectedRows = await _archiveDbContext.SaveChangesAsync();
 			++_statistics.AutoAddressAlbumCreated;
 			if (affectedRows != 1)
@@ -398,7 +399,7 @@ public class DbService : IDbService
 		return filtered;
 	}
 
-	private async Task<AlbumResult> SaveAlbum(string name, object configurationObject, bool isDryRun = false)
+	private async Task<AlbumResult> SaveAlbum(string name, object configurationObject, bool isDryRun)
 	{
 		if (isDryRun)
 		{
@@ -426,8 +427,15 @@ public class DbService : IDbService
 		return AlbumResult.Successful;
 	}
 
-	private async Task<AlbumResult> UpdateAlbum(AlbumEntity existingAlbum, object newConfiguration, bool isDryRun = false)
+	private async Task<AlbumResult> UpdateAlbum(AlbumEntity existingAlbum, object newConfiguration, bool isDryRun)
 	{
+		// The album is tracked, so it is left untouched on a dry run: a later SaveChanges (the reverse geocode cache) would persist any change.
+		if (isDryRun)
+		{
+			_logger.LogInformation("On dry run, album: {AlbumName} is not updated on DB", existingAlbum.Name);
+			return AlbumResult.Successful;
+		}
+
 		var updatedConfigurationSerialized = SerializeConfiguration(newConfiguration);
 		existingAlbum.Configuration = updatedConfigurationSerialized;
 		existingAlbum.ModifiedAt = DateTime.Now;
@@ -436,12 +444,6 @@ public class DbService : IDbService
 			new(updatedConfigurationSerialized, DateTime.Now),
 		};
 		_archiveDbContext.Albums.Update(existingAlbum);
-
-		if (isDryRun)
-		{
-			_logger.LogInformation("On dry run, album: {AlbumName} are not updated on DB", existingAlbum.Name);
-			return AlbumResult.Successful;
-		}
 
 		var affectedRows = await _archiveDbContext.SaveChangesAsync();
 		++_statistics.UserDefinedAlbumUpdated;
