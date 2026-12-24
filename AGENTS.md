@@ -103,7 +103,7 @@ Three test categories — keep them separate:
 - `MockLoggerExtensions` — asserts on `ILogger` invocations
 - `CsvFileHelper` — parses CSV output for assertions
 
-Use **FluentAssertions** for all assertions. Use **Moq** for mocks. Test class names follow `<Subject>UnitTests` / `<Subject>IntegrationTests` / `<Subject>EndToEndTests`.
+Use **AwesomeAssertions** (the Apache 2.0 fork of FluentAssertions, same API) for all assertions. Use **Moq** for mocks. Test class names follow `<Subject>UnitTests` / `<Subject>IntegrationTests` / `<Subject>EndToEndTests`.
 
 A test that calls a real reverse geocode service gets `[Trait(TestCategories.Category, TestCategories.LiveApi)]`. Pull request builds skip those tests (they have no API keys); pushes and releases run them.
 

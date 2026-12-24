@@ -3345,10 +3345,10 @@ See the [changelog](CHANGELOG.md).
 
 Many thanks to these open source libraries. This work can not be done without these beautiful libraries and their contributors.
 
+- [AwesomeAssertions](https://github.com/AwesomeAssertions/AwesomeAssertions/)
 - [CommandLineParser](https://github.com/commandlineparser/commandline/)
 - [coverlet](https://github.com/coverlet-coverage/coverlet/)
 - [CsvHelper](https://github.com/JoshClose/CsvHelper/)
-- [FluentAssertions](https://github.com/fluentassertions/fluentassertions/)
 - [FluentValidation](https://github.com/FluentValidation/FluentValidation/)
 - [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet/)
 - [Moq](https://github.com/moq/moq4/)
