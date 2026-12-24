@@ -460,7 +460,9 @@ public class DbService : IDbService
 
 		var albumPhotoFilter = AlbumPhotoFilter(configuration);
 		if (albumPhotoFilter == null)
+		{
 			return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, []);
+		}
 
 		var photos = await InDateOrder(_archiveDbContext.Photos.Where(p => !p.IsDeleted).Where(albumPhotoFilter), limit);
 		return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
@@ -488,11 +490,15 @@ public class DbService : IDbService
 		if (configuration.ReverseGeocode != null)
 		{
 			foreach (var (propertyName, value) in GetNonNullAlbumReverseGeocodeKeyValues(configuration.ReverseGeocode))
+			{
 				parts.Add(p => EF.Property<string?>(p, propertyName) == value);
+			}
 		}
 
 		if (parts.Count == 0)
+		{
 			return null;
+		}
 
 		var photo = parts[0].Parameters[0];
 		var anyPart = parts.Skip(1).Aggregate(parts[0].Body, (body, part) => Expression.OrElse(body, ReplacingExpressionVisitor.Replace(part.Parameters[0], photo, part.Body)));
@@ -507,7 +513,9 @@ public class DbService : IDbService
 	{
 		// SQLite reads a negative LIMIT as no limit.
 		if (limit <= 0)
+		{
 			return [];
+		}
 		var ordered = query.OrderBy(p => p.DateTaken ?? p.CreatedAt).ThenBy(p => p.Id);
 		return await (limit == null ? ordered : ordered.Take(limit.Value)).ToListAsync();
 	}
@@ -651,7 +659,9 @@ public class DbService : IDbService
 	{
 		// SQLite reads a negative LIMIT as no limit.
 		if (limit <= 0)
+		{
 			return [];
+		}
 
 		var query = TakenBetween(_archiveDbContext.Photos.Where(p => !p.IsDeleted), start, end);
 

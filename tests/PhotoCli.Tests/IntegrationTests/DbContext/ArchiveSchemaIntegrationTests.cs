@@ -190,7 +190,9 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	{
 		// root reads every file whatever its permissions.
 		if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+		{
 			return;
+		}
 		var databasePath = await CreateMigratedDatabase();
 		// SQLite reuses the file descriptor of a pooled connection to the same file, which would read the file anyway.
 		SqliteConnection.ClearAllPools();
