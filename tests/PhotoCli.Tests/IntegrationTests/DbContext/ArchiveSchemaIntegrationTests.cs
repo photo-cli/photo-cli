@@ -212,26 +212,28 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		}
 	}
 
-	public static TheoryData<int> LockingErrorCodes = new()
+	public static TheoryData<int, int> LockingErrorCodes = new()
 	{
 		// The -shm file of a WAL database can't be created, sized, mapped or locked: the usual 'disk I/O error' of a network mount (SMB, NFS).
-		raw.SQLITE_IOERR_SHMOPEN,
-		raw.SQLITE_IOERR_SHMSIZE,
-		raw.SQLITE_IOERR_SHMMAP,
-		raw.SQLITE_IOERR_SHMLOCK,
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_SHMOPEN },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_SHMSIZE },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_SHMMAP },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_SHMLOCK },
 		// The database file itself can't be locked.
-		raw.SQLITE_IOERR_LOCK,
-		raw.SQLITE_IOERR_RDLOCK,
-		raw.SQLITE_IOERR_UNLOCK,
-		raw.SQLITE_IOERR_CHECKRESERVEDLOCK,
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_LOCK },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_RDLOCK },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_UNLOCK },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_CHECKRESERVEDLOCK },
+		// The locks of the -shm file don't keep the WAL index consistent ('locking protocol'): a network mount sharing no memory between its clients.
+		{ raw.SQLITE_PROTOCOL, raw.SQLITE_PROTOCOL },
 	};
 
 	[Theory]
 	[MemberData(nameof(LockingErrorCodes))]
-	public async Task Check_GivenFileSystemThatCantLockTheDatabase_ShouldBeDatabaseNotFoundSoItIsOpenedImmutable(int extendedErrorCode)
+	public async Task Check_GivenFileSystemThatCantLockTheDatabase_ShouldBeDatabaseNotFoundSoItIsOpenedImmutable(int errorCode, int extendedErrorCode)
 	{
 		var databasePath = await CreateMigratedDatabase();
-		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("disk I/O error", raw.SQLITE_IOERR, extendedErrorCode)));
+		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("can't lock", errorCode, extendedErrorCode)));
 
 		var result = await ArchiveSchema.Check(context);
 
@@ -258,21 +260,23 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		result.Status.Should().Be(ArchiveSchemaStatus.Unreadable);
 	}
 
-	public static TheoryData<int> TransientErrorCodes = new()
+	public static TheoryData<int, int> TransientErrorCodes = new()
 	{
-		// Say nothing about the file and may pass on a retry: another program writes to the database, the query was interrupted, memory ran out.
-		raw.SQLITE_BUSY,
-		raw.SQLITE_LOCKED,
-		raw.SQLITE_INTERRUPT,
-		raw.SQLITE_NOMEM,
+		// Say nothing about the file and may pass on a retry: another program writes to the database or recovers it after a crash, the query was interrupted,
+		// memory ran out.
+		{ raw.SQLITE_BUSY, raw.SQLITE_BUSY },
+		{ raw.SQLITE_BUSY, raw.SQLITE_BUSY_RECOVERY },
+		{ raw.SQLITE_LOCKED, raw.SQLITE_LOCKED },
+		{ raw.SQLITE_INTERRUPT, raw.SQLITE_INTERRUPT },
+		{ raw.SQLITE_NOMEM, raw.SQLITE_NOMEM },
 	};
 
 	[Theory]
 	[MemberData(nameof(TransientErrorCodes))]
-	public async Task Check_GivenTransientError_ShouldThrowItInsteadOfReportingTheDatabaseDamaged(int errorCode)
+	public async Task Check_GivenTransientError_ShouldThrowItInsteadOfReportingTheDatabaseDamaged(int errorCode, int extendedErrorCode)
 	{
 		var databasePath = await CreateMigratedDatabase();
-		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("transient", errorCode, errorCode)));
+		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("transient", errorCode, extendedErrorCode)));
 
 		var act = () => ArchiveSchema.Check(context);
 

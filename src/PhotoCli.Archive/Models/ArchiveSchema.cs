@@ -21,7 +21,8 @@ public static class ArchiveSchema
 	/// Reads <c>__EFMigrationsHistory</c> of the archive database and compares it with the migrations this version of PhotoCli.Archive knows.
 	/// Doesn't write to the database, so it works with a read-only connection. A database that can't be opened or read is a status, not an exception.
 	/// A canceled <paramref name="cancellationToken"/> throws, and so do SQLite errors that say nothing about the file and may pass on a retry: SQLITE_BUSY
-	/// (another program holds a write lock past the command timeout), SQLITE_INTERRUPT, SQLITE_NOMEM and others.
+	/// (another program holds a write lock past the command timeout), SQLITE_INTERRUPT, SQLITE_NOMEM and others. They aren't a status: the database is likely
+	/// fine, so it is neither damaged (<see cref="ArchiveSchemaStatus.Unreadable"/>) nor to be read without locks while a writer changes it (immutable).
 	/// </summary>
 	public static async Task<ArchiveSchemaCheckResult> Check(ArchiveDbContext context, CancellationToken cancellationToken = default)
 	{
@@ -58,10 +59,14 @@ public static class ArchiveSchema
 	}
 
 	/// <summary>
-	/// The I/O errors of a file system that can't lock the database or create, size, map or lock its -shm file, as network mounts do.
+	/// The errors of a file system that can't lock the database or create, size, map or lock its -shm file, as network mounts do: the I/O errors of those steps,
+	/// and SQLITE_PROTOCOL, the WAL locking protocol failing again and again. SQLite names many processes competing to write as its other cause, which an archive
+	/// with its single writer doesn't have. SQLITE_BUSY isn't one of them, although NFS without a working lock daemon reports it too: it can't be told apart from
+	/// a writer holding the lock, whose changes an immutable read could see half done.
 	/// </summary>
-	private static bool IsLockingError(SqliteException ex) => ex.SqliteExtendedErrorCode is raw.SQLITE_IOERR_SHMOPEN or raw.SQLITE_IOERR_SHMSIZE or raw.SQLITE_IOERR_SHMMAP
-		or raw.SQLITE_IOERR_SHMLOCK or raw.SQLITE_IOERR_LOCK or raw.SQLITE_IOERR_RDLOCK or raw.SQLITE_IOERR_UNLOCK or raw.SQLITE_IOERR_CHECKRESERVEDLOCK;
+	private static bool IsLockingError(SqliteException ex) => ex.SqliteErrorCode is raw.SQLITE_PROTOCOL
+		|| ex.SqliteExtendedErrorCode is raw.SQLITE_IOERR_SHMOPEN or raw.SQLITE_IOERR_SHMSIZE or raw.SQLITE_IOERR_SHMMAP or raw.SQLITE_IOERR_SHMLOCK or raw.SQLITE_IOERR_LOCK
+			or raw.SQLITE_IOERR_RDLOCK or raw.SQLITE_IOERR_UNLOCK or raw.SQLITE_IOERR_CHECKRESERVEDLOCK;
 
 	/// <summary>
 	/// Compares the migrations applied on a database with the known ones: unknown applied migrations mean the database is newer, missing known ones mean it's older.
