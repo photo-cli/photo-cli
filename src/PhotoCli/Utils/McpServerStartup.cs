@@ -35,7 +35,7 @@ public static class McpServerStartup
 	/// </summary>
 	/// <returns>
 	/// The exit code when the server can't serve the database, after writing why; otherwise null and whether to open the database immutable
-	/// (a WAL database in a folder the process can't write to, see <see cref="ServiceCollectionExtensions.ArchiveConnectionString"/>).
+	/// (a WAL database in a folder the process can't write to, or on a network share that can't lock it, see <see cref="ServiceCollectionExtensions.ArchiveConnectionString"/>).
 	/// </returns>
 	public static async Task<(ExitCode? ExitCode, bool Immutable)> CheckArchiveDatabase(ArchiveDatabaseOptions archiveDatabaseOptions, IFileSystem fileSystem, TextWriter error,
 		CancellationToken cancellationToken = default)
@@ -52,7 +52,8 @@ public static class McpServerStartup
 		var checkResult = await CheckSchema(archiveDatabaseOptions, false, cancellationToken);
 		if (checkResult.Status == ArchiveSchemaStatus.DatabaseNotFound)
 		{
-			// The file exists, so SQLite most likely can't create the -shm file of the WAL database next to it (read-only folder or mount).
+			// The file exists, so SQLite most likely can't create the -shm file of the WAL database next to it (read-only folder or mount), or the file system can't
+			// lock the database or its -shm file (a network share over SMB or NFS). Opened immutable, SQLite needs neither.
 			immutable = true;
 			checkResult = await CheckSchema(archiveDatabaseOptions, true, cancellationToken);
 		}
