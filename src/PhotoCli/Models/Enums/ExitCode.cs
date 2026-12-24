@@ -60,4 +60,5 @@ public enum ExitCode
 	NoPhotoFoundToList = 61,
 	AlbumNotFoundByName = 62,
 	ArchiveDatabaseIncompatible = 63,
+	ArchiveDatabaseLocked = 64,
 }

@@ -894,7 +894,7 @@ photo-cli help mcp
 | `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to current directory. |
 | `--custom-database-path` | `-j`  | Custom file system path directly to the SQLite database file, bypassing the default location within the archive folder. |
 
-The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
+The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), when another program such as a running `photo-cli archive` keeps it locked (`ArchiveDatabaseLocked`: try again when it ends), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
 
 ## Agent Skill
 
@@ -3327,6 +3327,7 @@ Process exit codes listed below;
 | NoPhotoFoundToList                              | 61    | No photos matched the specified query filters.                                                  |
 | AlbumNotFoundByName                             | 62    | No album with the specified name was found in the database.                                     |
 | ArchiveDatabaseIncompatible                     | 63    | The `mcp` server can't read the archive database: it isn't a photo-cli archive, or a newer or older version wrote it. |
+| ArchiveDatabaseLocked                           | 64    | The `mcp` server can't read the archive database now: another program, such as a running `archive`, keeps it locked. |
 
 ## Contributing
 

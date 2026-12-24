@@ -122,6 +122,27 @@ public class McpServerStartupIntegrationTests : IDisposable
 	}
 
 	[Fact]
+	public async Task CheckArchiveDatabase_GivenArchiveLockedByAWriter_ShouldWriteOneLineAndReturnArchiveDatabaseLockedInsteadOfThrowing()
+	{
+		CopyArchiveFixture(_folder);
+		var databasePath = Path.Combine(_folder, Constants.ArchiveSQLiteDatabaseFileName);
+		await using var writer = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString());
+		await writer.OpenAsync();
+		await using (var command = writer.CreateCommand())
+		{
+			// An exclusive lock taken by a write keeps every reader out until the writer closes, as a long `photo-cli archive` run on a rollback journal does.
+			command.CommandText = "PRAGMA journal_mode = DELETE; PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;";
+			await command.ExecuteNonQueryAsync();
+		}
+
+		var (exitCode, _) = await McpServerStartup.CheckArchiveDatabase(new ArchiveDatabaseOptions(_folder), _fileSystem, _error, lockTimeoutSeconds: 1);
+
+		exitCode.Should().Be(ExitCode.ArchiveDatabaseLocked);
+		var errorLines = _error.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+		errorLines.Should().ContainSingle().Which.Should().Contain("locked").And.Contain(databasePath).And.NotContain("damaged");
+	}
+
+	[Fact]
 	public void ValidateToolOptions_GivenInvalidSettings_ShouldWriteErrorsAndReturnAppSettingsInvalidFile()
 	{
 		var validator = new Mock<IValidator<ToolOptions>>();

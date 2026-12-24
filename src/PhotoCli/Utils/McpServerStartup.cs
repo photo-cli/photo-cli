@@ -1,6 +1,8 @@
 using System.IO.Abstractions;
 using FluentValidation;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SQLitePCL;
 
 namespace PhotoCli.Utils;
 
@@ -37,8 +39,12 @@ public static class McpServerStartup
 	/// The exit code when the server can't serve the database, after writing why; otherwise null and whether to open the database immutable
 	/// (a WAL database in a folder the process can't write to, or on a network share that can't lock it, see <see cref="ServiceCollectionExtensions.ArchiveConnectionString"/>).
 	/// </returns>
-	public static async Task<(ExitCode? ExitCode, bool Immutable)> CheckArchiveDatabase(ArchiveDatabaseOptions archiveDatabaseOptions, IFileSystem fileSystem, TextWriter error,
-		CancellationToken cancellationToken = default)
+	public static Task<(ExitCode? ExitCode, bool Immutable)> CheckArchiveDatabase(ArchiveDatabaseOptions archiveDatabaseOptions, IFileSystem fileSystem, TextWriter error,
+		CancellationToken cancellationToken = default) => CheckArchiveDatabase(archiveDatabaseOptions, fileSystem, error, null, cancellationToken);
+
+	/// <param name="lockTimeoutSeconds">How long a query waits for a lock another program holds; null for the default of Microsoft.Data.Sqlite, 30 seconds.</param>
+	internal static async Task<(ExitCode? ExitCode, bool Immutable)> CheckArchiveDatabase(ArchiveDatabaseOptions archiveDatabaseOptions, IFileSystem fileSystem, TextWriter error,
+		int? lockTimeoutSeconds, CancellationToken cancellationToken = default)
 	{
 		var databaseFilePath = fileSystem.Path.GetFullPath(archiveDatabaseOptions.DatabaseFilePath);
 		if (!fileSystem.File.Exists(databaseFilePath))
@@ -49,13 +55,24 @@ public static class McpServerStartup
 		}
 
 		var immutable = false;
-		var checkResult = await CheckSchema(archiveDatabaseOptions, false, cancellationToken);
-		if (checkResult.Status == ArchiveSchemaStatus.DatabaseNotFound)
+		ArchiveSchemaCheckResult checkResult;
+		try
 		{
-			// The file exists, so SQLite most likely can't create the -shm file of the WAL database next to it (read-only folder or mount), or the file system can't
-			// lock the database or its -shm file (a network share over SMB or NFS). Opened immutable, SQLite needs neither.
-			immutable = true;
-			checkResult = await CheckSchema(archiveDatabaseOptions, true, cancellationToken);
+			checkResult = await CheckSchema(archiveDatabaseOptions, false, lockTimeoutSeconds, cancellationToken);
+			if (checkResult.Status == ArchiveSchemaStatus.DatabaseNotFound)
+			{
+				// The file exists, so SQLite most likely can't create the -shm file of the WAL database next to it (read-only folder or mount), or the file system can't
+				// lock the database or its -shm file (a network share over SMB or NFS). Opened immutable, SQLite needs neither.
+				immutable = true;
+				checkResult = await CheckSchema(archiveDatabaseOptions, true, lockTimeoutSeconds, cancellationToken);
+			}
+		}
+		// ArchiveSchema.Check throws these rather than giving a status: the database is likely fine, and another connection held a lock on it past the timeout.
+		catch (SqliteException ex) when (ex.SqliteErrorCode is raw.SQLITE_BUSY or raw.SQLITE_LOCKED)
+		{
+			error.WriteLine($"Archive database is locked by another program, such as a running `{OptionNames.ApplicationAlias} {OptionNames.ArchiveVerb}`: try again when it ends. "
+				+ $"A network share whose file locking doesn't work reports the same. ({databaseFilePath})");
+			return (ExitCode.ArchiveDatabaseLocked, immutable);
 		}
 
 		if (!checkResult.IsCompatible)
@@ -67,9 +84,14 @@ public static class McpServerStartup
 		return (null, immutable);
 	}
 
-	private static async Task<ArchiveSchemaCheckResult> CheckSchema(ArchiveDatabaseOptions archiveDatabaseOptions, bool immutable, CancellationToken cancellationToken)
+	private static async Task<ArchiveSchemaCheckResult> CheckSchema(ArchiveDatabaseOptions archiveDatabaseOptions, bool immutable, int? lockTimeoutSeconds,
+		CancellationToken cancellationToken)
 	{
 		var connectionString = ServiceCollectionExtensions.ArchiveConnectionString(archiveDatabaseOptions, true, immutable);
+		if (lockTimeoutSeconds != null)
+		{
+			connectionString = new SqliteConnectionStringBuilder(connectionString) { DefaultTimeout = lockTimeoutSeconds.Value }.ToString();
+		}
 		var dbContextOptions = new DbContextOptionsBuilder<ArchiveDbContext>().UseSqlite(connectionString).Options;
 		await using var context = new ArchiveDbContext(dbContextOptions);
 		return await ArchiveSchema.Check(context, cancellationToken);
