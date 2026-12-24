@@ -223,8 +223,9 @@ public class DbService : IDbService
 
 	private async Task<AlbumResult> ProcessAddress(List<PhotoEntity> photos, string propertyName, bool isDryRun)
 	{
-		foreach (var addressIndexValue in GetGroupedAddresses(photos, propertyName))
+		foreach (var addressPhotos in GroupByAddress(photos, propertyName))
 		{
+			var addressIndexValue = addressPhotos.Key;
 			var query = $"SELECT * FROM Albums WHERE JSON_EXTRACT(Configuration, '$.ReverseGeocode.{propertyName}') = {{0}} AND IsDeleted = 0;";
 			var existingAddressAlbums = await _archiveDbContext.Albums.FromSqlRaw(query, addressIndexValue).ToListAsync();
 
@@ -238,21 +239,21 @@ public class DbService : IDbService
 				continue;
 			}
 
-			// Albums are found by name, so an address naming an existing album doesn't get a second album with that name: a single level address is also its
-			// formatted address, a city-state is its own region.
-			var sameNameAlbum = await GetAlbumByName(addressIndexValue);
-			if (sameNameAlbum != null)
+			var samePlaceAlbum = await SamePlaceAddressAlbum(addressPhotos, propertyName);
+			if (samePlaceAlbum != null)
 			{
-				var extendResult = await AddAddressToAlbum(sameNameAlbum, propertyName, addressIndexValue);
+				var extendResult = await AddAddressToAlbum(samePlaceAlbum, propertyName, addressIndexValue);
 				if (extendResult != AlbumResult.Successful)
+				{
 					return extendResult;
+				}
 				continue;
 			}
 
 			var albumAddress = new AlbumReverseGeocode();
 			SetPropertyStringValue(albumAddress, propertyName, addressIndexValue);
 			var albumConfiguration = SerializeConfiguration(new AlbumConfiguration(ReverseGeocode: albumAddress));
-			var album = new AlbumEntity(addressIndexValue, AlbumType.ReverseGeocode, DateTime.Now)
+			var album = new AlbumEntity(await UniqueAddressAlbumName(addressPhotos, propertyName), AlbumType.ReverseGeocode, DateTime.Now)
 			{
 				Configuration = albumConfiguration,
 			};
@@ -267,34 +268,92 @@ public class DbService : IDbService
 	}
 
 	/// <summary>
-	/// Adds an address level to the address album with the same name, which then holds the photos of both levels. A user defined album with that name is left as it is.
+	/// Address levels of an album, from the formatted address down to the last level: the same property names on <see cref="AlbumReverseGeocode"/> and <see cref="PhotoEntity"/>.
+	/// </summary>
+	private static readonly string[] AddressPropertyNames =
+	[
+		nameof(AlbumReverseGeocode.ReverseGeocodeFormatted), nameof(AlbumReverseGeocode.Address1), nameof(AlbumReverseGeocode.Address2), nameof(AlbumReverseGeocode.Address3),
+		nameof(AlbumReverseGeocode.Address4), nameof(AlbumReverseGeocode.Address5), nameof(AlbumReverseGeocode.Address6), nameof(AlbumReverseGeocode.Address7),
+		nameof(AlbumReverseGeocode.Address8),
+	];
+
+	/// <summary>
+	/// The address album of the same place on another level, null when there is none. A place is the same when a photo has its name on both levels: a single level
+	/// address is also its formatted address, a city-state repeats its name on the next level. Different places with the same name on different levels (Georgia the
+	/// country and the US state) never share a photo, so each gets its own album.
+	/// </summary>
+	private async Task<AlbumEntity?> SamePlaceAddressAlbum(IGrouping<string, PhotoEntity> addressPhotos, string propertyName)
+	{
+		var address = addressPhotos.Key;
+		var otherLevels = AddressPropertyNames.Where(other => other != propertyName && addressPhotos.Any(photo => GetPropertyStringValueOrDefault(photo, other) == address));
+		foreach (var otherLevel in otherLevels)
+		{
+			var query = $"SELECT * FROM Albums WHERE JSON_EXTRACT(Configuration, '$.ReverseGeocode.{otherLevel}') = {{0}} AND JSON_EXTRACT(Configuration, '$.ReverseGeocode.{propertyName}') IS NULL "
+				+ "AND IsDeleted = 0";
+			var album = await _archiveDbContext.Albums.FromSqlRaw(query, address).OrderBy(a => a.Id).FirstOrDefaultAsync();
+			if (album != null)
+			{
+				return album;
+			}
+		}
+
+		return null;
+	}
+
+	/// <summary>
+	/// Name of a new address album, unique among the albums: the address, or when another album has that name (another place, a user defined album), the address
+	/// followed by the name of its parent level when its photos have one, "Georgia (United States)", otherwise by the first free number, "Georgia (2)".
+	/// </summary>
+	private async Task<string> UniqueAddressAlbumName(IGrouping<string, PhotoEntity> addressPhotos, string propertyName)
+	{
+		var address = addressPhotos.Key;
+		if (!await AlbumNameExists(address))
+		{
+			return address;
+		}
+
+		var levelIndex = Array.IndexOf(AddressPropertyNames, propertyName);
+		// The formatted address and the first level have no parent level.
+		if (levelIndex >= 2)
+		{
+			var parents = addressPhotos.Select(photo => GetPropertyStringValueOrDefault(photo, AddressPropertyNames[levelIndex - 1])).Where(parent => parent.IsPresent()).Distinct().ToList();
+			if (parents.Count == 1 && !await AlbumNameExists($"{address} ({parents[0]})"))
+			{
+				return $"{address} ({parents[0]})";
+			}
+		}
+
+		var number = 2;
+		while (await AlbumNameExists($"{address} ({number})"))
+		{
+			++number;
+		}
+		return $"{address} ({number})";
+	}
+
+	private Task<bool> AlbumNameExists(string name) => _archiveDbContext.Albums.AnyAsync(a => a.Name == name && !a.IsDeleted);
+
+	/// <summary>
+	/// Adds an address level to the address album of the same place, which then holds the photos of both levels.
 	/// </summary>
 	private async Task<AlbumResult> AddAddressToAlbum(AlbumEntity album, string propertyName, string address)
 	{
-		if (album.Type != AlbumType.ReverseGeocode)
+		if (!DeserializeConfiguration<AlbumConfiguration>(album.Configuration, out var configuration))
 		{
-			_logger.LogWarning("Address album {AlbumName} is not created, a user defined album has this name", address);
 			return AlbumResult.Successful;
 		}
-
-		if (!DeserializeConfiguration<AlbumConfiguration>(album.Configuration, out var configuration))
-			return AlbumResult.Successful;
 
 		var reverseGeocode = configuration.ReverseGeocode ?? new AlbumReverseGeocode();
-		if (GetNonNullAlbumReverseGeocodeKeyValues(reverseGeocode).ContainsKey(propertyName))
-		{
-			_logger.LogWarning("Address album {AlbumName} ({AlbumId}) has another {PropertyName}, it is left as it is", address, album.Id, propertyName);
-			return AlbumResult.Successful;
-		}
-
 		SetPropertyStringValue(reverseGeocode, propertyName, address);
 		album.Configuration = SerializeConfiguration(configuration with { ReverseGeocode = reverseGeocode });
 		album.ModifiedAt = DateTime.Now;
 		_archiveDbContext.Albums.Update(album);
 		var affectedRows = await _archiveDbContext.SaveChangesAsync();
 		if (affectedRows != 1)
+		{
 			return AlbumResult.DataInconsistency;
-		_logger.LogInformation("Address album {AlbumName} ({AlbumId}) also holds the photos of {PropertyName}", address, album.Id, propertyName);
+		}
+		_logger.LogInformation("Address album {AlbumName} ({AlbumId}) also holds the photos of {PropertyName}", album.Name, album.Id, propertyName);
 		return AlbumResult.Successful;
 	}
 
@@ -577,12 +636,14 @@ public class DbService : IDbService
 		return JsonSerializer.Serialize(configuration, StaticOptions.AlbumConfigurationJsonSerializerOptions);
 	}
 
-	private static List<string> GetGroupedAddresses(List<PhotoEntity> photos, string propertyName)
+	/// <summary>
+	/// The photos at each address of an address level, photos without one are left out.
+	/// </summary>
+	private static List<IGrouping<string, PhotoEntity>> GroupByAddress(List<PhotoEntity> photos, string propertyName)
 	{
 		return photos
 			.GroupBy(photo => GetPropertyStringValueOrDefault(photo, propertyName))
-			.Select(s => s.Key)
-			.Where(w => w.IsPresent())
+			.Where(w => w.Key.IsPresent())
 			.ToList()!;
 	}
 

@@ -181,7 +181,7 @@ public class AlbumLookupIntegrationTests : DbServiceIntegrationTestsBase
 	}
 
 	[Fact]
-	public async Task SaveReverseGeocodeAlbums_GivenUserAlbumWithTheAddressName_ShouldKeepItAndAddNoAddressAlbumWithThatName()
+	public async Task SaveReverseGeocodeAlbums_GivenUserAlbumWithTheAddressName_ShouldKeepItAndNumberTheAddressAlbum()
 	{
 		var (sut, archiveDbContextProvider) = DbServiceSetup();
 		var userAlbum = await AddAlbum(AlbumEntityFakes.WithPhotoIdsAndName("Italy", [99]), archiveDbContextProvider);
@@ -190,10 +190,101 @@ public class AlbumLookupIntegrationTests : DbServiceIntegrationTestsBase
 		(await sut.SaveReverseGeocodeAlbums(photos)).Should().Be(AlbumResult.Successful);
 
 		var albums = await sut.GetAllAlbums();
-		albums.Select(a => a.Name).Should().BeEquivalentTo(["Italy", $"Italy{ToolOptionFakes.AddressSeparator}Rome", "Rome"]);
+		albums.Select(a => a.Name).Should().BeEquivalentTo(["Italy", $"Italy{ToolOptionFakes.AddressSeparator}Rome", "Rome", "Italy (2)"]);
 		var italy = albums.Single(a => a.Name == "Italy");
 		italy.Type.Should().Be(AlbumType.UserDefined);
 		italy.Configuration.Should().Be(userAlbum.Configuration);
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Italy (2)")).Should().Be(new AlbumReverseGeocode(Address1: "Italy"));
+		Ids((await sut.GetAlbumPhotosByName("Italy (2)")).Photos).Should().Equal(1);
+	}
+
+	[Fact]
+	public async Task SaveReverseGeocodeAlbums_GivenSameNameOnDifferentLevelsOfDifferentPhotos_ShouldCreateAnAlbumForEachPlace()
+	{
+		// Georgia the country and the US state: no photo has both, they are different places.
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var photos = await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Georgia", "Tbilisi"], 1),
+			PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Georgia", "Atlanta"], 2));
+
+		(await sut.SaveReverseGeocodeAlbums(photos)).Should().Be(AlbumResult.Successful);
+
+		var albums = await sut.GetAllAlbums();
+		albums.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia")).Should().Be(new AlbumReverseGeocode(Address1: "Georgia"));
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia (United States)")).Should().Be(new AlbumReverseGeocode(Address2: "Georgia"));
+		Ids((await sut.GetAlbumPhotosByName("Georgia")).Photos).Should().Equal(1);
+		Ids((await sut.GetAlbumPhotosByName("Georgia (United States)")).Photos).Should().Equal(2);
+	}
+
+	[Fact]
+	public async Task SaveReverseGeocodeAlbums_GivenAnotherPlaceWithTheNameOfAnAddressAlbumInALaterRun_ShouldNumberItsAlbum()
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Georgia", "Atlanta"], 1)));
+		var state = await sut.GetAlbumByName("Georgia");
+
+		// The country has no parent level to name it after.
+		(await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Georgia", "Tbilisi"], 2)))).Should()
+			.Be(AlbumResult.Successful);
+		(await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Georgia", "Batumi"], 3),
+			PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Georgia", "Savannah"], 4)))).Should().Be(AlbumResult.Successful);
+
+		var albums = await sut.GetAllAlbums();
+		albums.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+		var georgia = albums.Single(a => a.Name == "Georgia");
+		georgia.Configuration.Should().Be(state!.Configuration);
+		georgia.ModifiedAt.Should().BeNull();
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia (2)")).Should().Be(new AlbumReverseGeocode(Address1: "Georgia"));
+		Ids((await sut.GetAlbumPhotosByName("Georgia")).Photos).Should().Equal(1, 4);
+		Ids((await sut.GetAlbumPhotosByName("Georgia (2)")).Photos).Should().Equal(2, 3);
+	}
+
+	[Fact]
+	public async Task SaveReverseGeocodeAlbums_GivenSingleLevelAddressNamedLikeAnotherPlace_ShouldMergeItsLevelsIntoOneAlbumApartFromTheOtherPlace()
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Georgia", "Atlanta"], 1)));
+
+		(await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Georgia"], 2)))).Should().Be(AlbumResult.Successful);
+
+		var albums = await sut.GetAllAlbums();
+		albums.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia")).Should().Be(new AlbumReverseGeocode(Address2: "Georgia"));
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia (2)")).Should().Be(new AlbumReverseGeocode(ReverseGeocodeFormatted: "Georgia", Address1: "Georgia"));
+		Ids((await sut.GetAlbumPhotosByName("Georgia")).Photos).Should().Equal(1);
+		Ids((await sut.GetAlbumPhotosByName("Georgia (2)")).Photos).Should().Equal(2);
+	}
+
+	[Fact]
+	public async Task SaveReverseGeocodeAlbums_GivenAnotherPlaceUnderSeveralParents_ShouldNumberItsAlbum()
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Country", "Springfield"], 1)));
+
+		(await sut.SaveReverseGeocodeAlbums(await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Illinois", "Springfield"], 2),
+			PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Missouri", "Springfield"], 3)))).Should().Be(AlbumResult.Successful);
+
+		var albums = await sut.GetAllAlbums();
+		albums.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Springfield")).Should().Be(new AlbumReverseGeocode(Address2: "Springfield"));
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Springfield (2)")).Should().Be(new AlbumReverseGeocode(Address3: "Springfield"));
+		Ids((await sut.GetAlbumPhotosByName("Springfield (2)")).Photos).Should().Equal(2, 3);
+	}
+
+	[Fact]
+	public async Task SaveReverseGeocodeAlbums_GivenNameWithParentAlreadyTaken_ShouldNumberTheAlbum()
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		await AddAlbum(AlbumEntityFakes.WithPhotoIdsAndName("Georgia (United States)", [99]), archiveDbContextProvider);
+		await AddAlbum(AlbumEntityFakes.WithPhotoIdsAndName("Georgia (2)", [99]), archiveDbContextProvider);
+		var photos = await AddPhotos(archiveDbContextProvider, PhotoEntityFakes.WithReverseGeocodesAndId(["Georgia", "Tbilisi"], 1),
+			PhotoEntityFakes.WithReverseGeocodesAndId(["United States", "Georgia", "Atlanta"], 2));
+
+		(await sut.SaveReverseGeocodeAlbums(photos)).Should().Be(AlbumResult.Successful);
+
+		var albums = await sut.GetAllAlbums();
+		albums.Select(a => a.Name).Should().OnlyHaveUniqueItems();
+		ReverseGeocodeOf(albums.Single(a => a.Name == "Georgia (3)")).Should().Be(new AlbumReverseGeocode(Address2: "Georgia"));
 	}
 
 	[Fact]
