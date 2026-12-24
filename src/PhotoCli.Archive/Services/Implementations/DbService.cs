@@ -676,8 +676,18 @@ public class DbService : IDbService
 
 	public async Task<PhotoEntity?> GetPhotoByPath(string filePath)
 	{
+		// The MCP SDK binds a JSON null to a non-nullable string argument.
+		if (filePath == null)
+		{
+			return null;
+		}
+
+		// '\' and '/' are both separators, as for ArchivePathResolver: an archive created on Windows stores backslashes, a client elsewhere writes slashes.
+		string[] paths = [filePath, filePath.Replace('\\', '/'), filePath.Replace('/', '\\')];
 		return await _archiveDbContext.Photos
-			.Where(p => p.Path == filePath && !p.IsDeleted)
+			.Where(p => paths.Contains(p.Path) && !p.IsDeleted)
+			.OrderBy(p => p.Path == filePath ? 0 : 1)
+			.ThenBy(p => p.Id)
 			.FirstOrDefaultAsync();
 	}
 

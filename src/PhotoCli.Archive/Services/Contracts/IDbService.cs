@@ -44,7 +44,14 @@ public interface IDbService
 	Task<long> TotalPhotoCount();
 	Task<long> TotalReverseGeocodeCacheCount();
 	Task<List<PhotoEntity>> SearchPhotos(DateTime? start, DateTime? end, string? location, int limit);
+
+	/// <summary>
+	/// The photo at a path relative to the archive folder, as the list tools return it. '\' and '/' are both separators, as for <see cref="IArchivePathResolver"/>:
+	/// a path stored with backslashes by Windows is also found written with slashes, and the other way around; the exact form is preferred when both are stored.
+	/// </summary>
+	/// <param name="filePath">Relative path of the photo, null finds no photo.</param>
 	Task<PhotoEntity?> GetPhotoByPath(string filePath);
+
 	Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy);
 	Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit);
 }
