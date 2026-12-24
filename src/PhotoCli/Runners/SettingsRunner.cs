@@ -120,8 +120,8 @@ public class SettingsRunner : IConsoleRunner
 		string appSettingsFilePath;
 		if (Environment.CommandLine.Contains(".store"))
 		{
-			var runningDll = _fileSystem.FileInfo.New(Environment.CommandLine);
-			appSettingsFilePath = Path.Combine(runningDll.Directory!.FullName, Constants.AppSettingsFileName);
+			// Environment.CommandLine is the whole command line (verb and arguments), not a file path.
+			appSettingsFilePath = Path.Combine(AppContext.BaseDirectory, Constants.AppSettingsFileName);
 		}
 		else
 		{
