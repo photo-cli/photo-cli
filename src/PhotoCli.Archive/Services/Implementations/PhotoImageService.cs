@@ -23,12 +23,14 @@ public class PhotoImageService : IPhotoImageService
 
 	/// <summary>
 	/// Only the decoders photos need. Other ImageSharp decoders (TIFF and others) are left out to keep the parsing surface small,
-	/// those files go to ImageMagick with an explicit format.
+	/// those files go to ImageMagick with an explicit format. Only the first frame of an animated image (GIF, WebP, PNG) is decoded: it is the one rendered,
+	/// and the only one <see cref="MaxPixelCount"/> is checked against.
 	/// </summary>
 	private static readonly DecoderOptions ImageSharpDecoderOptions = new()
 	{
 		Configuration = new Configuration(new JpegConfigurationModule(), new PngConfigurationModule(), new WebpConfigurationModule(), new GifConfigurationModule(),
 			new BmpConfigurationModule()),
+		MaxFrames = 1,
 	};
 
 

@@ -545,6 +545,64 @@ public class PhotoImageServiceUnitTests
 		ShouldBeRed(output);
 	}
 
+	[Fact]
+	public async Task LoadAndResize_GivenAnimatedGifWithBrokenLaterFrame_ShouldRenderTheFirstFrame()
+	{
+		// Only the first frame is rendered, the decoder must not read (and fail on) the others.
+		using var image = new Image<Rgba32>(64, 64, Red);
+		using var blueFrame = new Image<Rgba32>(64, 64, new Rgba32(20, 20, 220));
+		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
+		var gif = Encode(image, "gif");
+		var secondFrame = GifImageDescriptorOffsets(gif)[1];
+		gif[secondFrame + 5] = 0; // width: 0
+		gif[secondFrame + 6] = 0;
+		var (fileSystem, relativePath) = FileSystemWithPhoto(gif);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load<Rgba32>(result.Bytes!);
+		ShouldBeRed(output);
+	}
+
+	/// <summary>
+	/// Offsets of the image descriptors (one per frame) of a GIF file.
+	/// </summary>
+	private static List<int> GifImageDescriptorOffsets(byte[] gif)
+	{
+		var offsets = new List<int>();
+		var offset = 13; // header and logical screen descriptor
+		if ((gif[10] & 0x80) != 0)
+		{
+			offset += 3 << ((gif[10] & 0x07) + 1); // global color table
+		}
+		while (gif[offset] != 0x3B)
+		{
+			if (gif[offset] == 0x21)
+			{
+				offset += 2; // extension introducer and label
+			}
+			else
+			{
+				offsets.Add(offset);
+				var packed = gif[offset + 9];
+				offset += 10;
+				if ((packed & 0x80) != 0)
+				{
+					offset += 3 << ((packed & 0x07) + 1); // local color table
+				}
+				offset++; // LZW minimum code size
+			}
+			while (gif[offset] != 0)
+			{
+				offset += gif[offset] + 1; // data sub-blocks
+			}
+			offset++;
+		}
+		return offsets;
+	}
+
 	/// <summary>
 	/// Little-endian TIFF with one 8-bit grayscale strip of the given size, and only a few bytes of pixel data.
 	/// </summary>
