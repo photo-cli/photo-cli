@@ -1,4 +1,5 @@
 # 0.5.0 (unreleased)
+- settings are saved to `~/.config/photo-cli/appsettings.json` (`%APPDATA%\photo-cli` on Windows, or `PHOTO_CLI_SETTINGS_FILE`) instead of the installation folder, so they survive upgrades and work on read-only installs; settings saved by earlier versions inside a Homebrew or dotnet tool installation don't carry over, save them again
 - MCP `view_*` tools return photos as inline images in the chat (Claude Desktop / claude.ai), downscaled and JPEG-encoded server-side; `open_*` tools still open full-resolution originals in macOS Preview
 - MCP `view_*` tools render HEIC/HEIF photos (through ImageMagick), apply the EXIF orientation and strip location and camera metadata from the inline copies
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only

@@ -84,6 +84,7 @@ public class StartupTests
 		serviceProviderMock.Setup(e => e.GetService(typeof(IConsoleWriter))).Returns(new Mock<IConsoleWriter>().Object);
 		serviceProviderMock.Setup(e => e.GetService(typeof(ToolOptions))).Returns(ToolOptionsFakes.Valid);
 		serviceProviderMock.Setup(e => e.GetService(typeof(IValidator<ToolOptions>))).Returns(() => toolOptionsValidatorMock.Object);
+		serviceProviderMock.Setup(e => e.GetService(typeof(IFileSystem))).Returns(new MockFileSystem());
 	}
 
 	[Fact]

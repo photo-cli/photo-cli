@@ -63,8 +63,8 @@ public class SettingsRunner : IConsoleRunner
 
 			if (!Validate(_toolOptions))
 				return ExitCode.InvalidSettingsValue;
-			await PersistToSettingsFile(_toolOptions);
-			_consoleWriter.WriteSuccess("Settings have been saved");
+			var settingsFilePath = await PersistToSettingsFile(_toolOptions);
+			_consoleWriter.WriteSuccess($"Settings have been saved to {settingsFilePath}");
 		}
 		else if (_cliOptions.Key != null)
 		{
@@ -80,8 +80,12 @@ public class SettingsRunner : IConsoleRunner
 		}
 		else if (_cliOptions.Reset)
 		{
-			var defaultOptions = ToolOptions.Default();
-			await PersistToSettingsFile(defaultOptions);
+			// Without a user settings file the shipped defaults apply again. Without a user folder the shipped file is the user settings file: never delete it.
+			var userSettingsFilePath = AppSettingsLocation.UserSettingsFilePath;
+			if (userSettingsFilePath == AppSettingsLocation.DefaultSettingsFilePath)
+				await PersistToSettingsFile(ToolOptions.Default());
+			else if (_fileSystem.File.Exists(userSettingsFilePath))
+				_fileSystem.File.Delete(userSettingsFilePath);
 			_consoleWriter.WriteSuccess("Settings have been reset");
 		}
 		else
@@ -115,14 +119,20 @@ public class SettingsRunner : IConsoleRunner
 		return false;
 	}
 
-	private async Task PersistToSettingsFile(ToolOptions options)
+	/// <summary>
+	/// Saves every setting to the user settings file, which then replaces the shipped defaults (<see cref="AppSettingsLocation.SettingsFilePath"/>).
+	/// The folder of the executable isn't written: package managers replace it on every upgrade and the user may not be able to write to it.
+	/// </summary>
+	private async Task<string> PersistToSettingsFile(ToolOptions options)
 	{
-		// Settings are read from AppContext.BaseDirectory (the default base path of ConfigurationBuilder.AddJsonFile in Program),
-		// so they must be written there too; a relative path would land in the current working directory and never be read back.
-		var appSettingsFilePath = Path.Combine(AppContext.BaseDirectory, Constants.AppSettingsFileName);
+		var userSettingsFilePath = AppSettingsLocation.UserSettingsFilePath;
+		var userSettingsFolder = _fileSystem.Path.GetDirectoryName(userSettingsFilePath);
+		if (userSettingsFolder.IsPresent())
+			_fileSystem.Directory.CreateDirectory(userSettingsFolder);
 
-		await using var stream = _fileSystem.FileStream.New(appSettingsFilePath, FileMode.Create);
+		await using var stream = _fileSystem.FileStream.New(userSettingsFilePath, FileMode.Create);
 		await JsonSerializer.SerializeAsync(stream, options, new JsonSerializerOptions { WriteIndented = true });
+		return userSettingsFilePath;
 	}
 
 	private PropertyInfo? GetPropertyByKey()

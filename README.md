@@ -3192,6 +3192,15 @@ User can customize & set these options via `settings` command.
 - Third-party reverse geocode API keys.
 - Change [maximum concurrent connection limit](https://docs.microsoft.com/en-us/dotnet/api/System.Net.ServicePointManager.DefaultConnectionLimit?view=net-6.0) to connect third-party reverse geocode provider.
 
+Saved settings are kept in your user folder, so they survive upgrades:
+
+| Platform      | Settings file                                                                     |
+|---------------|-----------------------------------------------------------------------------------|
+| macOS & Linux | `~/.config/photo-cli/appsettings.json` (`$XDG_CONFIG_HOME/photo-cli` when it is set) |
+| Windows       | `%APPDATA%\photo-cli\appsettings.json`                                             |
+
+Set the `PHOTO_CLI_SETTINGS_FILE` environment variable to use another file, for example a mounted volume in a container. Until a setting is saved, the defaults shipped with photo-cli apply; resetting deletes the saved file.
+
 ### Listing All Settings
 
 ```
@@ -3252,7 +3261,7 @@ photo-cli settings --key YearFormat --value y
 ```
 
 ```
-No output when successful.
+Settings have been saved to /Users/you/.config/photo-cli/appsettings.json
 ```
 
 ### Resetting All Values To Defaults
@@ -3262,7 +3271,7 @@ photo-cli settings --reset
 ```
 
 ```
-No output when successful
+Settings have been reset
 ```
 
 ## Exit Codes
@@ -3273,7 +3282,7 @@ Process exit codes listed below;
 |-------------------------------------------------|-------|-------------------------------------------------------------------------------------------------|
 | Success                                         | 0     | Command completed successfully.                                                                 |
 | ParseArgsFailed                                 | 1     | Command-line arguments could not be parsed.                                                     |
-| AppSettingsInvalidFile                          | 2     | The `appsettings.json` configuration file failed validation.                                    |
+| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) failed validation.                                       |
 | UnexpectedError                                 | 3     | An unhandled exception occurred during execution.                                               |
 | ApiKeyStoreValidationFailed                     | 10    | The reverse geocoding API key store configuration is invalid.                                   |
 | AddressOptionsValidationFailed                  | 11    | The options provided to the `address` command failed validation.                                |

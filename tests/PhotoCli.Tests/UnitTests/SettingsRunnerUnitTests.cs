@@ -48,17 +48,32 @@ public class SettingsRunnerUnitTests
 	private static async Task<ToolOptionsRaw?> SetAndGetNewDeserializedAppSettingsJson(SettingsOptions settingsOptions, ToolOptions? toolOptions = null)
 	{
 		toolOptions ??= ToolOptions.Default();
+		// The user settings folder doesn't exist yet on a first save.
 		var fileSystem = new MockFileSystem();
-		fileSystem.Directory.CreateDirectory(AppContext.BaseDirectory);
 		var validatorMock = new Mock<IValidator<ToolOptions>>();
 		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(ValidationResultFakes.NoError);
 		var settingsRunner = new SettingsRunner(settingsOptions, toolOptions, fileSystem, validatorMock.Object, Mock.Of<IConsoleWriter>());
 		var actualExitCode = await settingsRunner.Execute();
 		actualExitCode.Should().Be(ExitCode.Success);
-		// Must be read from the application directory, where Program reads appsettings.json, not from the current working directory.
-		await using var settingsJsonFileStream = fileSystem.FileStream.New(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), FileMode.Open);
+		// Saved to the user settings file, which is read in place of the shipped defaults; never next to the executable, which upgrades replace.
+		fileSystem.File.Exists(AppSettingsLocation.DefaultSettingsFilePath).Should().BeFalse();
+		await using var settingsJsonFileStream = fileSystem.FileStream.New(AppSettingsLocation.UserSettingsFilePath, FileMode.Open);
 		var newSavedToolOptionsRawDeserialized = await JsonSerializer.DeserializeAsync<ToolOptionsRaw>(settingsJsonFileStream);
 		return newSavedToolOptionsRawDeserialized;
+	}
+
+	[Fact]
+	public async Task Setting_A_Value_Should_Write_The_Saved_File_Path_To_Console()
+	{
+		var consoleWriterMock = new Mock<IConsoleWriter>();
+		var validatorMock = new Mock<IValidator<ToolOptions>>();
+		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(ValidationResultFakes.NoError);
+		var settingsRunner = new SettingsRunner(SettingsOptionsFakes.Set(), ToolOptions.Default(), new MockFileSystem(), validatorMock.Object, consoleWriterMock.Object);
+
+		var actualExitCode = await settingsRunner.Execute();
+
+		actualExitCode.Should().Be(ExitCode.Success);
+		consoleWriterMock.Verify(v => v.WriteSuccess($"Settings have been saved to {AppSettingsLocation.UserSettingsFilePath}"));
 	}
 
 	[Fact]
@@ -151,15 +166,27 @@ public class SettingsRunnerUnitTests
 	}
 
 	[Fact]
-	public async Task Resetting_Should_Persist_Default_Values_In_AppSettings_Json()
+	public async Task Resetting_Should_Delete_The_User_Settings_File_And_Keep_The_Shipped_Defaults()
 	{
-		var changedToolOptions = ToolOptions.Default();
-		changedToolOptions.AddressSeparator = "changed";
-		var settingsOptions = new SettingsOptions(reset: true);
-		var newSavedToolOptionsRawDeserialized = await SetAndGetNewDeserializedAppSettingsJson(settingsOptions, changedToolOptions);
-		newSavedToolOptionsRawDeserialized.Should().NotBeNull();
-		var actualToolOptions = new ToolOptions(newSavedToolOptionsRawDeserialized!);
-		actualToolOptions.AddressSeparator.Should().Be("-").And.NotBe("changed");
+		var fileSystem = new MockFileSystem();
+		fileSystem.AddFile(AppSettingsLocation.UserSettingsFilePath, new MockFileData("{\"AddressSeparator\": \"changed\"}"));
+		fileSystem.AddFile(AppSettingsLocation.DefaultSettingsFilePath, new MockFileData("{}"));
+		var settingsRunner = new SettingsRunner(new SettingsOptions(reset: true), ToolOptions.Default(), fileSystem, Mock.Of<IValidator<ToolOptions>>(), Mock.Of<IConsoleWriter>());
+
+		var actualExitCode = await settingsRunner.Execute();
+
+		actualExitCode.Should().Be(ExitCode.Success);
+		fileSystem.File.Exists(AppSettingsLocation.UserSettingsFilePath).Should().BeFalse();
+		fileSystem.File.Exists(AppSettingsLocation.DefaultSettingsFilePath).Should().BeTrue();
+		AppSettingsLocation.SettingsFilePath(fileSystem).Should().Be(AppSettingsLocation.DefaultSettingsFilePath);
+	}
+
+	[Fact]
+	public async Task Resetting_Without_A_User_Settings_File_Should_Succeed()
+	{
+		var settingsRunner = new SettingsRunner(new SettingsOptions(reset: true), ToolOptions.Default(), new MockFileSystem(), Mock.Of<IValidator<ToolOptions>>(), Mock.Of<IConsoleWriter>());
+		var actualExitCode = await settingsRunner.Execute();
+		actualExitCode.Should().Be(ExitCode.Success);
 	}
 
 	#endregion

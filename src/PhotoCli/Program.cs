@@ -177,7 +177,8 @@ public static class Program
 		var toolOptionsValidationResult = toolOptionsValidator.Validate(toolOptions);
 		if (!toolOptionsValidationResult.IsValid)
 		{
-			consoleWriter.WriteError($"{Constants.AppSettingsFileName} has some invalid settings. Undo or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
+			var settingsFilePath = AppSettingsLocation.SettingsFilePath(serviceProvider.GetRequiredService<IFileSystem>());
+			consoleWriter.WriteError($"{settingsFilePath} has some invalid settings. Undo or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
 			foreach (var validationResultError in toolOptionsValidationResult.Errors)
 				consoleWriter.WriteError(validationResultError.ToString());
 			return (int)ExitCode.AppSettingsInvalidFile;
@@ -316,10 +317,7 @@ public static class Program
 
 		var builder = new HostBuilder().ConfigureServices(services =>
 		{
-			var configuration = new ConfigurationBuilder()
-				.AddEnvironmentVariables()
-				.AddJsonFile(Constants.AppSettingsFileName, true)
-				.Build();
+			var configuration = AppSettingsLocation.BuildConfiguration(new FileSystem());
 
 			services.Configure<ToolOptionsRaw>(configuration);
 
@@ -412,9 +410,7 @@ public static class Program
 
 	private static async Task<int> RunMcpServer(McpOptions options)
 	{
-		var config = new ConfigurationBuilder()
-			.AddJsonFile(Constants.AppSettingsFileName, true)
-			.Build();
+		var config = AppSettingsLocation.BuildConfiguration(new FileSystem());
 		var toolOptionsRaw = config.Get<ToolOptionsRaw>() ?? new ToolOptionsRaw();
 		var archiveDatabaseOptions = ArchiveDatabaseOptionsFactory.FromMcp(options, toolOptionsRaw);
 		var builder = Host.CreateApplicationBuilder();

@@ -1,8 +1,22 @@
 namespace PhotoCli.Tests.EndToEndTests;
 
-public class SettingsVerbEndToEndTests : BaseEndToEndTests
+/// <summary>
+/// The settings verb saves to the user settings file, which <see cref="UserSettingsIsolation"/> points into the test output folder. Each test starts and ends
+/// without one, so the shipped defaults apply to every other test.
+/// </summary>
+public class SettingsVerbEndToEndTests : BaseEndToEndTests, IDisposable
 {
-	private static readonly string AppSettingsJsonFileName = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+	private static readonly string AppSettingsJsonFileName = UserSettingsIsolation.UserSettingsFilePath;
+
+	public SettingsVerbEndToEndTests()
+	{
+		DeleteUserSettings();
+	}
+
+	public void Dispose()
+	{
+		DeleteUserSettings();
+	}
 
 	private const string DefaultAppSettingsValue = @"{
     ""LogLevel"": {
@@ -79,7 +93,6 @@ MacOsArgumentPrefix=-a Preview"
 		var actualAppSettingsValues = ActualAppSettingsJson();
 		var expectedAppSettingsValues = DefaultAppSettingsJson();
 		actualAppSettingsValues.Should().BeEquivalentTo(expectedAppSettingsValues);
-		ResetAppSettings();
 	}
 
 	#region Get Value
@@ -104,7 +117,6 @@ MacOsArgumentPrefix=-a Preview"
 		var appSettingsValues = ActualAppSettingsJson();
 		var actualValue = appSettingsValues[key];
 		actualValue.Should().Be(expectedValue);
-		ResetAppSettings();
 	}
 
 	#endregion
@@ -126,11 +138,30 @@ MacOsArgumentPrefix=-a Preview"
 	{
 		ResetAppSettings();
 		var actualOutput = await RunMainRaw(args);
-		actualOutput.Should().Be("Settings have been saved");
+		actualOutput.Should().Be($"Settings have been saved to {AppSettingsJsonFileName}");
 		var appSettingsValues = ActualAppSettingsJson();
 		var actualValue = appSettingsValues[key];
 		actualValue.Should().Be(expectedValue);
-		ResetAppSettings();
+	}
+
+	[Fact]
+	public async Task Saved_Value_Should_Be_Read_Back_Until_Reset_Without_Changing_The_Shipped_Defaults()
+	{
+		var shippedDefaults = await File.ReadAllTextAsync(AppSettingsLocation.DefaultSettingsFilePath);
+
+		await RunMainRaw(CommandLineArgumentsFakes.SettingsBuildCommandLineOptions("YearFormat", "y"));
+		var savedOutput = await RunMainRaw(CommandLineArgumentsFakes.SettingsBuildCommandLineOptions("YearFormat"));
+		var resetOutput = await RunMainRaw(["settings", "--reset"]);
+		var defaultOutput = await RunMainRaw(CommandLineArgumentsFakes.SettingsBuildCommandLineOptions("YearFormat"));
+
+		using (new AssertionScope())
+		{
+			savedOutput.Should().Be("YearFormat=y");
+			resetOutput.Should().Be("Settings have been reset");
+			File.Exists(AppSettingsJsonFileName).Should().BeFalse();
+			defaultOutput.Should().Be("YearFormat=yyyy");
+			(await File.ReadAllTextAsync(AppSettingsLocation.DefaultSettingsFilePath)).Should().Be(shippedDefaults);
+		}
 	}
 
 	#endregion
@@ -177,9 +208,16 @@ MacOsArgumentPrefix=-a Preview"
 		return appSettingsValues;
 	}
 
-	private void ResetAppSettings()
+	private static void ResetAppSettings()
 	{
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
 		File.WriteAllText(AppSettingsJsonFileName, DefaultAppSettingsValue);
+	}
+
+	private static void DeleteUserSettings()
+	{
+		if (File.Exists(AppSettingsJsonFileName))
+			File.Delete(AppSettingsJsonFileName);
 	}
 
 	#endregion
