@@ -215,6 +215,13 @@ public class FileService : IFileService
 
 	public void DeletePhotoSources(IReadOnlyCollection<Photo> photos, bool isDryRun = false)
 	{
+		// A dry run copies nothing, so the sources are the only copy of the photos.
+		if (isDryRun)
+		{
+			_logger.LogInformation("On dry run, {PhotoCount} source photos are not deleted", photos.Count);
+			return;
+		}
+
 		const string fileProgressName = "Deleting source files";
 		_consoleWriter.ProgressStart(fileProgressName);
 		var directories = new HashSet<string>();

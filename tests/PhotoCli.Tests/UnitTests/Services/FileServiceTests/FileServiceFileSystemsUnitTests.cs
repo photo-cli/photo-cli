@@ -142,6 +142,29 @@ public class FileServiceFileSystemsUnitTests : FileServiceUnitTestsBase
 		}
 	}
 
+	[Theory]
+	[MemberData(nameof(PhotosAndDirectoriesToDelete))]
+	[MemberData(nameof(PhotosWithCompanionFilesAndDirectoriesToDelete))]
+	public void DeletePhotoSources_GivenDryRun_ShouldKeepSourceFilesAndDirectories(List<Photo> photos, ICollection<string> directories)
+	{
+		var mockFileSystem = new MockFileSystem();
+		SetupFileSystemWithDummyFiles(photos, mockFileSystem);
+		var statistics = StatisticsFakes.Empty();
+
+		var sut = new FileService(mockFileSystem, NullLogger<FileService>.Instance, statistics, ConsoleWriterFakes.Valid());
+		sut.DeletePhotoSources(photos, true);
+
+		using (new AssertionScope())
+		{
+			var sourceFiles = photos.SelectMany(p => new[] { p.PhotoFile.SourceFullPath }.Concat(p.CompanionFiles?.Select(c => c.SourceFullPath) ?? []));
+			VerifyFilesExistOnFileSystem(sourceFiles, mockFileSystem);
+			VerifyDirectoriesExistOnFileSystem(directories, mockFileSystem);
+			statistics.SourcePhotoFileDeleted.Should().Be(0);
+			statistics.SourceCompanionFileDeleted.Should().Be(0);
+			statistics.SourceEmptyDirectoryDeleted.Should().Be(0);
+		}
+	}
+
 	public static TheoryData<List<Photo>, ICollection<string>, ICollection<string>, ICollection<string>> PhotosAndOtherFilesAndDirectoriesToBeKept = new()
 	{
 		// scenario - file1.jpg & other-file.pdf are on source-path directory
