@@ -30,7 +30,9 @@ public class ArchivePathResolver : IArchivePathResolver
 			return null;
 		}
 
-		// An archive created on Windows stores its paths with backslashes. They are separators on every platform: archived file names never contain one.
+		// An archive created on Windows stores its paths with backslashes. They are separators on every platform. A file name holding a backslash, which only an
+		// unusual setting creates on macOS or Linux (a separator, folder name or date format with '\'), resolves to nested folders and isn't found: an accepted
+		// limitation, the settings don't refuse the character.
 		var normalizedPath = relativePath.Replace('\\', _fileSystem.Path.DirectorySeparatorChar);
 		if (_fileSystem.Path.IsPathRooted(normalizedPath))
 		{
