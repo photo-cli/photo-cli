@@ -171,7 +171,8 @@ public class ListRunner : BaseRunner, IConsoleRunner
 			}
 			else
 			{
-				_consoleWriter.RawWriteLine(_fileSystem.Path.Combine(inputArchivePath, photo.Path));
+				// Relative to the archive path as it was given, with the separators of this platform: an archive created on Windows stores backslashes.
+				_consoleWriter.RawWriteLine(_fileSystem.Path.Combine(inputArchivePath, photo.Path.Replace('\\', _fileSystem.Path.DirectorySeparatorChar)));
 			}
 		}
 		if (runMacPreview && photoPaths.Count > 0)

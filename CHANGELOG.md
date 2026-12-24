@@ -12,7 +12,7 @@
 - MCP `get_statistics` answers a `null` groupBy with the list of valid values instead of an error
 - `mcp` server reports a damaged or truncated archive database (exit code 63) instead of crashing, and opens an archive database on a network share that SQLite can't lock immutable, as it does in a read-only folder; `ArchiveSchema.Check` returns the new `Unreadable` status for a damaged database, and still throws the SQLite errors that may pass on a retry, such as a database locked by a writer
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
-- MCP `view_*` and `open_*` tools find the photos of an archive created on Windows (paths stored with backslashes) when they run on macOS or Linux, and `get_photo` and `view_photo` find a photo whether its path is written with slashes or backslashes
+- MCP `view_*` and `open_*` tools find the photos of an archive created on Windows (paths stored with backslashes) when they run on macOS or Linux, the `list` verb prints their paths with the separators of the platform, and `get_photo` and `view_photo` find a photo whether its path is written with slashes or backslashes
 - `find_near_location` no longer fails when a photo lies exactly on the opposite side of the globe from the searched location
 - upgrade to MCP C# SDK 2.4 (MCP protocol revision 2026-07-28, still compatible with older clients)
 - `skill` verb writes a `photocli` agent skill into `.claude/skills/photocli` of the current folder (or `~/.claude` with `--global`), so AI agents can guide you through options, verify the command with you, run it and summarize the statistics

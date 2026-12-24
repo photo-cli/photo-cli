@@ -137,6 +137,25 @@ public class ListRunnerUnitTests
 		VerifyNoOtherCalls();
 	}
 
+	[Fact]
+	public async Task Execute_RawOutputOfPhotoStoredWithBackslashesByWindows_ShouldPrintItWithThePlatformSeparator()
+	{
+		const int albumId = 1;
+		var options = ListOptionsFakes.PhotosByAlbum(albumId, ArchivePath, rawOutput: true);
+		var photos = new List<PhotoEntity> { PhotoEntityFakes.Sample(1) with { Path = @"2008\10\22\photo.jpg" } };
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
+
+		var expectedPath = Path.Combine(ArchivePath, "2008", "10", "22", "photo.jpg");
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		// The same file the view and open tools find, also on macOS and Linux.
+		_consoleWriterMock.Verify(v => v.RawWriteLine(expectedPath), Times.Once);
+		_consoleWriterMock.Verify(v => v.RawWriteLine(It.IsAny<string>()), Times.Once);
+	}
+
 	public static TheoryData<int?, byte?, byte?> PhotoByDateYearMonthDays = new()
 	{
 		{ 2000, null, null },
