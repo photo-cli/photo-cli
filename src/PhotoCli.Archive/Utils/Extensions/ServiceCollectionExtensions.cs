@@ -14,14 +14,24 @@ public static class ServiceCollectionExtensions
 	/// </summary>
 	/// <param name="services">Service collection.</param>
 	/// <param name="archiveDatabaseOptions">Archive folder and database file.</param>
-	/// <param name="readOnly">Opens the SQLite database read-only, so the archive can't be modified (and a missing database file isn't created).</param>
+	/// <param name="readOnly">
+	/// Opens the SQLite database read-only, so the archive can't be modified (and a missing database file isn't created). Its queries don't track the entities they
+	/// read, as nothing is saved.
+	/// </param>
 	/// <param name="toolOptions">photo-cli settings, defaults when null.</param>
 	/// <param name="immutable">Only with <paramref name="readOnly"/>: see <see cref="ArchiveConnectionString"/>.</param>
 	public static IServiceCollection AddArchiveReadServices(this IServiceCollection services, ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, ToolOptions? toolOptions = null,
 		bool immutable = false)
 	{
 		var connectionString = ArchiveConnectionString(archiveDatabaseOptions, readOnly, immutable);
-		services.AddDbContext<ArchiveDbContext>(o => o.UseSqlite(connectionString));
+		services.AddDbContext<ArchiveDbContext>(o =>
+		{
+			o.UseSqlite(connectionString);
+			if (readOnly)
+			{
+				o.UseQueryTrackingBehavior(QueryTrackingBehavior.NoTracking);
+			}
+		});
 		services.AddScoped<IArchiveDbContextProvider, McpArchiveDbContextProvider>();
 		services.AddSingleton(archiveDatabaseOptions);
 		services.TryAddSingleton(toolOptions ?? ToolOptions.Default());

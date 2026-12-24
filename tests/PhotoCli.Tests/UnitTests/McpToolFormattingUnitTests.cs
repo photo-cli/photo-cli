@@ -46,4 +46,21 @@ public class McpToolFormattingUnitTests
 	}
 
 	#endregion
+
+	#region TooManyPhotosToOpen
+
+	[Fact]
+	public void TooManyPhotosToOpen_GivenTheCap_ShouldAllowOpeningThem()
+	{
+		McpToolFormatting.TooManyPhotosToOpen(200).Should().BeNull();
+	}
+
+	[Fact]
+	public void TooManyPhotosToOpen_GivenThePhotosReadOverTheCap_ShouldExplain()
+	{
+		McpToolFormatting.TooManyPhotosToOpen(McpToolFormatting.OpenedPhotosToRead)
+			.Should().Be("More than 200 photos matched, open_* opens at most 200 at once. Narrow the query (a shorter date range, an album).");
+	}
+
+	#endregion
 }

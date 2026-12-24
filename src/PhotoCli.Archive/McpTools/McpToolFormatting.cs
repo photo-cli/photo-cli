@@ -14,8 +14,14 @@ internal static class McpToolFormatting
 	/// <summary>Most photos a list_photos_* tool returns; the rest are left out with a note.</summary>
 	internal const int MaxListedPhotos = 500;
 
+	/// <summary>Photos a list_photos_* tool reads: one more than it lists, to tell when more photos matched without reading them all.</summary>
+	internal const int ListedPhotosToRead = MaxListedPhotos + 1;
+
 	/// <summary>Most photos an open_* tool opens at once, it refuses larger sets.</summary>
 	internal const int MaxOpenedPhotos = 200;
+
+	/// <summary>Photos an open_* tool reads: one more than it opens, to tell when more photos matched without reading them all.</summary>
+	internal const int OpenedPhotosToRead = MaxOpenedPhotos + 1;
 
 	/// <summary>Half of the Earth's circumference: a larger radius covers the whole Earth anyway.</summary>
 	internal const double MaxRadiusKm = 20_038;
@@ -87,20 +93,21 @@ internal static class McpToolFormatting
 	public static int ClampLimit(int limit) => Math.Clamp(limit, 1, MaxResultLimit);
 
 	/// <summary>
-	/// Serializes photos for a list tool. Over <see cref="MaxListedPhotos"/> photos, only the first ones are serialized, after a line saying how many matched.
+	/// Serializes photos for a list tool, read with <see cref="ListedPhotosToRead"/>. Over <see cref="MaxListedPhotos"/> photos, only the first ones are serialized,
+	/// after a line saying more matched.
 	/// </summary>
 	public static string SerializePhotos(IReadOnlyCollection<PhotoEntity> photos)
 	{
 		var listed = photos.Take(MaxListedPhotos).Select(p => new { p.Path, p.DateTaken, p.ReverseGeocodeFormatted, p.Latitude, p.Longitude });
 		var json = JsonSerializer.Serialize(listed, StaticOptions.McpToolOptions);
 		return photos.Count > MaxListedPhotos
-			? $"{photos.Count} photos matched, listing the first {MaxListedPhotos}. Narrow the query (a shorter date range, an album) to list the others.\n{json}"
+			? $"More than {MaxListedPhotos} photos matched, listing the first {MaxListedPhotos}. Narrow the query (a shorter date range, an album) to list the others.\n{json}"
 			: json;
 	}
 
 	/// <summary>
-	/// Error message when there are too many photos to open at once, null when they can be opened.
+	/// Error message when there are too many photos to open at once (the photos read with <see cref="OpenedPhotosToRead"/>), null when they can be opened.
 	/// </summary>
 	public static string? TooManyPhotosToOpen(int count) =>
-		count > MaxOpenedPhotos ? $"{count} photos matched, open_* opens at most {MaxOpenedPhotos} at once. Narrow the query (a shorter date range, an album)." : null;
+		count > MaxOpenedPhotos ? $"More than {MaxOpenedPhotos} photos matched, open_* opens at most {MaxOpenedPhotos} at once. Narrow the query (a shorter date range, an album)." : null;
 }

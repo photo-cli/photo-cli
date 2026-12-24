@@ -10,10 +10,33 @@ public interface IDbService
 	Task<AlbumResult> SaveReverseGeocodeAlbums(List<PhotoEntity> photos, bool isDryRun = false);
 	Task<TResponse?> GetReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, ReverseGeocodeProvider provider);
 	Task SaveReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, TResponse response, ReverseGeocodeProvider provider);
-	Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId);
-	Task<AlbumPhotoResult> GetAlbumPhotosByName(string name);
-	Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day);
-	Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end);
+
+	/// <summary>Photos of an album, each once, in date order (see <see cref="GetPhotosByDate"/>).</summary>
+	/// <param name="albumId">Id of the album.</param>
+	/// <param name="limit">Most photos to read, the first ones in date order; null reads them all.</param>
+	Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId, int? limit = null);
+
+	/// <summary>Photos of an album, each once, in date order (see <see cref="GetPhotosByDate"/>).</summary>
+	/// <param name="name">Name of the album.</param>
+	/// <param name="limit">Most photos to read, the first ones in date order; null reads them all.</param>
+	Task<AlbumPhotoResult> GetAlbumPhotosByName(string name, int? limit = null);
+
+	/// <summary>Photos taken in a year, month and day; a null part matches any.</summary>
+	/// <param name="year">Year taken, any when null.</param>
+	/// <param name="month">Month taken, any when null.</param>
+	/// <param name="day">Day taken, any when null.</param>
+	/// <param name="limit">
+	/// Most photos to read: the first ones in date order (by taken date, photos without one by the date they were archived, then by id), so a caller showing
+	/// a few photos doesn't load the whole archive. Null reads every matching photo, in no particular order.
+	/// </param>
+	Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day, int? limit = null);
+
+	/// <summary>Photos taken from <paramref name="start"/> to <paramref name="end"/>, both inclusive; an end date without a time of day covers that whole day.</summary>
+	/// <param name="start">First instant, open when null.</param>
+	/// <param name="end">Last day or instant, open when null.</param>
+	/// <param name="limit">Most photos to read, as for <see cref="GetPhotosByDate"/>.</param>
+	Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end, int? limit = null);
+
 	Task<AlbumEntity?> GetAlbumByName(string name);
 	Task<AlbumEntity?> GetAlbumById(int albumId);
 	Task<List<AlbumEntity>> GetAllAlbums();

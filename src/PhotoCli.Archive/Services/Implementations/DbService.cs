@@ -367,7 +367,7 @@ public class DbService : IDbService
 		return _archiveDbContext.ReverseGeocodeCache.LongCountAsync();
 	}
 
-	public async Task<AlbumPhotoResult> GetAlbumPhotosByName(string name)
+	public async Task<AlbumPhotoResult> GetAlbumPhotosByName(string name, int? limit = null)
 	{
 		var album = await GetAlbumByName(name);
 		if (album == null)
@@ -376,10 +376,10 @@ public class DbService : IDbService
 			return new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []);
 		}
 
-		return await GetAlbumPhotos(album);
+		return await GetAlbumPhotos(album, limit);
 	}
 
-	public async Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId)
+	public async Task<AlbumPhotoResult> GetAlbumPhotosById(int albumId, int? limit = null)
 	{
 		var album = await GetAlbumById(albumId);
 		if (album == null)
@@ -388,10 +388,10 @@ public class DbService : IDbService
 			return new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []);
 		}
 
-		return await GetAlbumPhotos(album);
+		return await GetAlbumPhotos(album, limit);
 	}
 
-	private async Task<AlbumPhotoResult> GetAlbumPhotos(AlbumEntity album)
+	private async Task<AlbumPhotoResult> GetAlbumPhotos(AlbumEntity album, int? limit)
 	{
 		if (!DeserializeConfiguration<AlbumConfiguration>(album.Configuration, out var configuration))
 		{
@@ -403,7 +403,7 @@ public class DbService : IDbService
 		if (albumPhotoFilter == null)
 			return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, []);
 
-		var photos = await InDateOrder(_archiveDbContext.Photos.Where(p => !p.IsDeleted).Where(albumPhotoFilter)).ToListAsync();
+		var photos = await InDateOrder(_archiveDbContext.Photos.Where(p => !p.IsDeleted).Where(albumPhotoFilter), limit);
 		return new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
 	}
 
@@ -442,11 +442,18 @@ public class DbService : IDbService
 
 	/// <summary>
 	/// Photos in the order they were taken, photos without a taken date by the date they were archived, and by id for equal dates so the order is stable.
+	/// Ordered and limited in SQL: with a <paramref name="limit"/>, only the first photos leave the database. Null reads them all.
 	/// </summary>
-	private static IQueryable<PhotoEntity> InDateOrder(IQueryable<PhotoEntity> query) =>
-		query.OrderBy(p => p.DateTaken ?? p.CreatedAt).ThenBy(p => p.Id);
+	private static async Task<List<PhotoEntity>> InDateOrder(IQueryable<PhotoEntity> query, int? limit)
+	{
+		// SQLite reads a negative LIMIT as no limit.
+		if (limit <= 0)
+			return [];
+		var ordered = query.OrderBy(p => p.DateTaken ?? p.CreatedAt).ThenBy(p => p.Id);
+		return await (limit == null ? ordered : ordered.Take(limit.Value)).ToListAsync();
+	}
 
-	public Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day)
+	public Task<List<PhotoEntity>> GetPhotosByDate(int? year, byte? month, byte? day, int? limit = null)
 	{
 		var query = _archiveDbContext.Photos.Where(w => !w.IsDeleted);
 
@@ -457,13 +464,13 @@ public class DbService : IDbService
 		if (day != null)
 			query = query.Where(w => w.Day == day.Value);
 
-		return query.ToListAsync();
+		return limit == null ? query.ToListAsync() : InDateOrder(query, limit);
 	}
 
-	public Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end)
+	public Task<List<PhotoEntity>> GetPhotosByDateRange(DateTime? start, DateTime? end, int? limit = null)
 	{
 		var query = TakenBetween(_archiveDbContext.Photos.Where(p => !p.IsDeleted), start, end);
-		return query.ToListAsync();
+		return limit == null ? query.ToListAsync() : InDateOrder(query, limit);
 	}
 
 	/// <summary>

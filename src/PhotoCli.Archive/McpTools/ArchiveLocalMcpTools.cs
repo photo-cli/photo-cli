@@ -15,7 +15,7 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 	public async Task<string> OpenPhotosByAlbumId(
 		[Description("The numeric ID of the album.")] int albumId)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId);
+		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId, McpToolFormatting.OpenedPhotosToRead);
 		return albumPhotoResult.Status switch
 		{
 			AlbumPhotoResultStatus.Successful => await OpenPhotos(albumPhotoResult.Photos),
@@ -30,7 +30,7 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 	public async Task<string> OpenPhotosByAlbumName(
 		[Description("The name of the album.")] string albumName)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName);
+		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName, McpToolFormatting.OpenedPhotosToRead);
 		return albumPhotoResult.Status switch
 		{
 			AlbumPhotoResultStatus.Successful => await OpenPhotos(albumPhotoResult.Photos),
@@ -47,7 +47,7 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 		[Description("The month to filter by (1-12). Optional.")] byte? month = null,
 		[Description("The day to filter by (1-31). Optional.")] byte? day = null)
 	{
-		var photos = await dbService.GetPhotosByDate(year, month, day);
+		var photos = await dbService.GetPhotosByDate(year, month, day, McpToolFormatting.OpenedPhotosToRead);
 		return await OpenPhotos(photos);
 	}
 
@@ -62,7 +62,7 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 			return error;
 		}
 
-		var photos = await dbService.GetPhotosByDateRange(start, end);
+		var photos = await dbService.GetPhotosByDateRange(start, end, McpToolFormatting.OpenedPhotosToRead);
 		return await OpenPhotos(photos);
 	}
 

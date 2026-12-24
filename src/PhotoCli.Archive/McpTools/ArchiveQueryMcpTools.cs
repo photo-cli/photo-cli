@@ -116,7 +116,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	public async Task<string> ListPhotosByAlbumId(
 		[Description("The numeric ID of the album.")] int albumId)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId);
+		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId, McpToolFormatting.ListedPhotosToRead);
 		return albumPhotoResult.Status switch
 		{
 			AlbumPhotoResultStatus.Successful => SerializePhotos(albumPhotoResult.Photos),
@@ -131,7 +131,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	public async Task<string> ListPhotosByAlbumName(
 		[Description("The name of the album.")] string albumName)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName);
+		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName, McpToolFormatting.ListedPhotosToRead);
 		return albumPhotoResult.Status switch
 		{
 			AlbumPhotoResultStatus.Successful => SerializePhotos(albumPhotoResult.Photos),
@@ -148,7 +148,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("The month to filter by (1-12). Optional.")] byte? month = null,
 		[Description("The day to filter by (1-31). Optional.")] byte? day = null)
 	{
-		var photos = await dbService.GetPhotosByDate(year, month, day);
+		var photos = await dbService.GetPhotosByDate(year, month, day, McpToolFormatting.ListedPhotosToRead);
 		return SerializePhotos(photos);
 	}
 
@@ -163,7 +163,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 			return error;
 		}
 
-		var photos = await dbService.GetPhotosByDateRange(start, end);
+		var photos = await dbService.GetPhotosByDateRange(start, end, McpToolFormatting.ListedPhotosToRead);
 		return SerializePhotos(photos);
 	}
 
@@ -193,8 +193,9 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("Maximum long-edge size in pixels for each inline image. Default 1280, max 2048.")] int? maxDimension = null,
 		CancellationToken cancellationToken = default)
 	{
-		var photos = await dbService.GetPhotosByDate(year, month, day);
-		return await ViewPhotos(photos, maxCount, maxDimension, cancellationToken);
+		var viewCount = ViewCount(maxCount);
+		var photos = await dbService.GetPhotosByDate(year, month, day, viewCount + 1);
+		return await ViewPhotos(photos, viewCount, maxDimension, cancellationToken);
 	}
 
 	[McpServerTool(Name = "view_photos_by_date_range")]
@@ -211,8 +212,9 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 			return TextResult(error);
 		}
 
-		var photos = await dbService.GetPhotosByDateRange(start, end);
-		return await ViewPhotos(photos, maxCount, maxDimension, cancellationToken);
+		var viewCount = ViewCount(maxCount);
+		var photos = await dbService.GetPhotosByDateRange(start, end, viewCount + 1);
+		return await ViewPhotos(photos, viewCount, maxDimension, cancellationToken);
 	}
 
 	[McpServerTool(Name = "view_photos_by_album_id")]
@@ -223,10 +225,11 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("Maximum long-edge size in pixels for each inline image. Default 1280, max 2048.")] int? maxDimension = null,
 		CancellationToken cancellationToken = default)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId);
+		var viewCount = ViewCount(maxCount);
+		var albumPhotoResult = await dbService.GetAlbumPhotosById(albumId, viewCount + 1);
 		return albumPhotoResult.Status switch
 		{
-			AlbumPhotoResultStatus.Successful => await ViewPhotos(albumPhotoResult.Photos, maxCount, maxDimension, cancellationToken),
+			AlbumPhotoResultStatus.Successful => await ViewPhotos(albumPhotoResult.Photos, viewCount, maxDimension, cancellationToken),
 			AlbumPhotoResultStatus.AlbumNotFound => TextResult($"Album with id {albumId} not found."),
 			AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat => TextResult($"Album with id {albumId} has invalid configuration."),
 			_ => TextResult($"Unexpected error for album id {albumId}.")
@@ -241,26 +244,31 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("Maximum long-edge size in pixels for each inline image. Default 1280, max 2048.")] int? maxDimension = null,
 		CancellationToken cancellationToken = default)
 	{
-		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName);
+		var viewCount = ViewCount(maxCount);
+		var albumPhotoResult = await dbService.GetAlbumPhotosByName(albumName, viewCount + 1);
 		return albumPhotoResult.Status switch
 		{
-			AlbumPhotoResultStatus.Successful => await ViewPhotos(albumPhotoResult.Photos, maxCount, maxDimension, cancellationToken),
+			AlbumPhotoResultStatus.Successful => await ViewPhotos(albumPhotoResult.Photos, viewCount, maxDimension, cancellationToken),
 			AlbumPhotoResultStatus.AlbumNotFound => TextResult($"Album with name '{albumName}' not found."),
 			AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat => TextResult($"Album with name '{albumName}' has invalid configuration."),
 			_ => TextResult($"Unexpected error for album name '{albumName}'.")
 		};
 	}
 
-	private async Task<CallToolResult> ViewPhotos(List<PhotoEntity> photos, int maxCount, int? maxDimension, CancellationToken cancellationToken)
+	/// <summary>
+	/// Photos a view tool inlines, 1 to <see cref="MaxAllowedViewCount"/>. The tools read one more photo, in date order, to tell when more matched.
+	/// </summary>
+	private static int ViewCount(int maxCount) => Math.Clamp(maxCount, 1, MaxAllowedViewCount);
+
+	private async Task<CallToolResult> ViewPhotos(List<PhotoEntity> photos, int viewCount, int? maxDimension, CancellationToken cancellationToken)
 	{
 		if (photos.Count == 0)
 			return TextResult("No photos found to view.");
 
-		var cappedCount = Math.Clamp(maxCount, 1, MaxAllowedViewCount);
-		var selected = photos.OrderBy(p => p.DateTaken ?? p.CreatedAt).Take(cappedCount).ToList();
+		var selected = photos.OrderBy(p => p.DateTaken ?? p.CreatedAt).Take(viewCount).ToList();
 
 		var header = photos.Count > selected.Count
-			? $"{photos.Count} photos matched, showing the first {selected.Count} inline in date order. Narrow the query or raise maxCount (max {MaxAllowedViewCount}) for more."
+			? $"More than {selected.Count} photos matched, showing the first {selected.Count} inline in date order. Narrow the query or raise maxCount (max {MaxAllowedViewCount}) for more."
 			: $"Showing {selected.Count} photo(s) inline in date order.";
 
 		var content = new List<ContentBlock>

@@ -157,6 +157,85 @@ public class QueryBoundsIntegrationTests : DbServiceIntegrationTestsBase
 
 	#endregion
 
+	#region Read limit
+
+	[Fact]
+	public async Task GetPhotosByDate_GivenLimit_ShouldReadOnlyTheFirstPhotosInDateOrder()
+	{
+		var (sut, archiveDbContext) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020());
+
+		var photos = await sut.GetPhotosByDate(2020, null, null, 3);
+
+		Ids(photos).Should().Equal(4, 2, 5);
+		archiveDbContext.ChangeTracker.Entries<PhotoEntity>().Should().HaveCount(3, "only the photos within the limit leave the database");
+	}
+
+	[Fact]
+	public async Task GetPhotosByDateRange_GivenLimit_ShouldReadOnlyTheFirstPhotosInDateOrder()
+	{
+		var (sut, archiveDbContext) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020());
+
+		var photos = await sut.GetPhotosByDateRange(new DateTime(2020, 1, 1), null, 2);
+
+		Ids(photos).Should().Equal(4, 2);
+		archiveDbContext.ChangeTracker.Entries<PhotoEntity>().Should().HaveCount(2, "only the photos within the limit leave the database");
+	}
+
+	[Fact]
+	public async Task GetAlbumPhotosById_GivenLimit_ShouldReadOnlyTheFirstPhotosInDateOrder()
+	{
+		var (sut, archiveDbContext) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020(),
+			AlbumEntityFakes.WithDateRangeAndId(1, new AlbumDateRange(new DateTime(2020, 1, 1), new DateTime(2020, 12, 31))));
+
+		var (_, photos) = await sut.GetAlbumPhotosById(1, 2);
+
+		Ids(photos).Should().Equal(4, 2);
+		archiveDbContext.ChangeTracker.Entries<PhotoEntity>().Should().HaveCount(2, "only the photos within the limit leave the database");
+	}
+
+	[Fact]
+	public async Task GetAlbumPhotosByName_GivenLimit_ShouldReadOnlyTheFirstPhotosInDateOrder()
+	{
+		var (sut, _) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020(), AlbumEntityFakes.WithPhotoIdsAndName("Album", [1, 2, 3, 4, 5]));
+
+		var (_, photos) = await sut.GetAlbumPhotosByName("Album", 1);
+
+		Ids(photos).Should().Equal(4);
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public async Task PhotoQueries_GivenNonPositiveLimit_ShouldReadNothing(int limit)
+	{
+		var (sut, _) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020(), AlbumEntityFakes.WithPhotoIdsAndName("Album", [1, 2]));
+
+		(await sut.GetPhotosByDate(null, null, null, limit)).Should().BeEmpty();
+		(await sut.GetPhotosByDateRange(null, null, limit)).Should().BeEmpty();
+		(await sut.GetAlbumPhotosByName("Album", limit)).Photos.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task GetPhotosByDate_GivenNoLimit_ShouldReadEveryMatchingPhoto()
+	{
+		var (sut, _) = await DbServiceSetupWithPhotosNotTracked(PhotosOf2020());
+
+		var photos = await sut.GetPhotosByDate(2020, null, null);
+
+		Ids(photos).Should().BeEquivalentTo([1L, 2L, 3L, 4L, 5L]);
+	}
+
+	private static PhotoEntity[] PhotosOf2020() =>
+	[
+		Dated(new DateTime(2020, 9, 1), 1),
+		Dated(new DateTime(2020, 2, 1), 2),
+		Dated(new DateTime(2020, 12, 1), 3),
+		Dated(new DateTime(2020, 1, 1), 4),
+		Dated(new DateTime(2020, 2, 1), 5),
+	];
+
+	#endregion
+
 	#region Location
 
 	public static TheoryData<string, long[]> LocationsWithLikeWildcards = new()
@@ -217,6 +296,18 @@ public class QueryBoundsIntegrationTests : DbServiceIntegrationTestsBase
 		PhotoEntityFakes.WithPhotoTakenDateAndId(dateTaken, id) with { ReverseGeocodeFormatted = reverseGeocodeFormatted };
 
 	private static IEnumerable<long> Ids(IEnumerable<PhotoEntity> photos) => photos.Select(p => p.Id);
+
+	/// <summary>Saves the photos and albums, then clears the change tracker: the entities tracked after a query are the ones it read.</summary>
+	private static async Task<(DbService, ArchiveDbContext)> DbServiceSetupWithPhotosNotTracked(PhotoEntity[] existingPhotos, params AlbumEntity[] existingAlbums)
+	{
+		var (dbService, archiveDbContextProvider) = DbServiceSetup();
+		var archiveDbContext = archiveDbContextProvider.CreateOrGetInstance();
+		await archiveDbContext.Photos.AddRangeAsync(existingPhotos);
+		await archiveDbContext.Albums.AddRangeAsync(existingAlbums);
+		await archiveDbContext.SaveChangesAsync();
+		archiveDbContext.ChangeTracker.Clear();
+		return (dbService, archiveDbContext);
+	}
 
 	private static async Task<DbService> DbServiceSetupWithPhotos(PhotoEntity[] existingPhotos)
 	{

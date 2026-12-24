@@ -68,7 +68,7 @@ public class ListRunnerUnitTests
 		};
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
 
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(albumPhotoResult);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Setup(s => s.Launch(It.IsAny<IEnumerable<string>>())).Returns(Task.CompletedTask);
@@ -77,7 +77,7 @@ public class ListRunnerUnitTests
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.Success);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId, null), Times.Once);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Verify(v => v.Launch(It.Is<IEnumerable<string>>(paths => paths.Count() == 2)), Times.Once);
@@ -97,7 +97,7 @@ public class ListRunnerUnitTests
 		};
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos);
 
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName, null)).ReturnsAsync(albumPhotoResult);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Setup(s => s.Launch(It.IsAny<IEnumerable<string>>())).Returns(Task.CompletedTask);
@@ -106,7 +106,7 @@ public class ListRunnerUnitTests
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.Success);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName, null), Times.Once);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Verify(v => v.Launch(It.Is<IEnumerable<string>>(paths => paths.Count() == 2)), Times.Once);
@@ -125,7 +125,7 @@ public class ListRunnerUnitTests
 			PhotoEntityFakes.Sample(2) with { Path = "../outside.jpg" },
 			PhotoEntityFakes.Sample(3) with { Path = MockFileSystemHelper.Path("/etc/rooted.jpg") },
 		};
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
@@ -133,7 +133,7 @@ public class ListRunnerUnitTests
 		exitCode.Should().Be(ExitCode.Success);
 		_consoleWriterMock.Verify(v => v.RawWriteLine(Path.Combine(ArchivePath, "2020/inside.jpg")), Times.Once);
 		_consoleWriterMock.Verify(v => v.RawWriteLine(It.IsAny<string>()), Times.Once);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId, null), Times.Once);
 		VerifyNoOtherCalls();
 	}
 
@@ -155,7 +155,7 @@ public class ListRunnerUnitTests
 			PhotoEntityFakes.Sample(2),
 		};
 
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(year, month, day)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(year, month, day, null)).ReturnsAsync(photos);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Setup(s => s.Launch(It.IsAny<IEnumerable<string>>())).Returns(Task.CompletedTask);
@@ -164,7 +164,7 @@ public class ListRunnerUnitTests
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.Success);
-		_dbServiceMock.Verify(v => v.GetPhotosByDate(year, month, day), Times.Once);
+		_dbServiceMock.Verify(v => v.GetPhotosByDate(year, month, day, null), Times.Once);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Verify(v => v.Launch(It.IsAny<IEnumerable<string>>()), Times.Once);
@@ -184,13 +184,13 @@ public class ListRunnerUnitTests
 		const int albumId = 1;
 		var options = ListOptionsFakes.PhotosByAlbum(albumId, ArchivePath);
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []);
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(albumPhotoResult);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.AlbumNotFoundById);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId, null), Times.Once);
 
 		VerifyNoOtherCalls();
 	}
@@ -201,13 +201,13 @@ public class ListRunnerUnitTests
 		const int year = 2020;
 		var options = ListOptionsFakes.PhotosByDate(year: year, archivePath: ArchivePath);
 		var photos = new List<PhotoEntity>();
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(year, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(year, null, null, null)).ReturnsAsync(photos);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.NoPhotoFoundToList);
-		_dbServiceMock.Verify(v => v.GetPhotosByDate(year, null, null), Times.Once);
+		_dbServiceMock.Verify(v => v.GetPhotosByDate(year, null, null, null), Times.Once);
 		_consoleWriterMock.Verify(v => v.Write(It.Is<string>(s => s.Contains("No photo found"))), Times.Once);
 		VerifyNoOtherCalls();
 	}
@@ -222,13 +222,13 @@ public class ListRunnerUnitTests
 		const int albumId = 1;
 		var options = ListOptionsFakes.PhotosByAlbum(albumId, ArchivePath);
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, new List<PhotoEntity>());
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(albumPhotoResult);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.AlbumNotFoundById);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId, null), Times.Once);
 		VerifyNoOtherCalls();
 	}
 
@@ -239,13 +239,13 @@ public class ListRunnerUnitTests
 		var options = ListOptionsFakes.PhotosByAlbum(albumId, ArchivePath);
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, new List<PhotoEntity>());
 
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId, null)).ReturnsAsync(albumPhotoResult);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.ExistingAlbumConfigurationNotValid);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId, null), Times.Once);
 		VerifyNoOtherCalls();
 	}
 
@@ -255,13 +255,13 @@ public class ListRunnerUnitTests
 		const string albumName = "My Album";
 		var options = ListOptionsFakes.PhotosByAlbumName(albumName, ArchivePath);
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, new List<PhotoEntity>());
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName, null)).ReturnsAsync(albumPhotoResult);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.AlbumNotFoundByName);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName, null), Times.Once);
 		VerifyNoOtherCalls();
 	}
 
@@ -271,13 +271,13 @@ public class ListRunnerUnitTests
 		const string albumName = "My Album";
 		var options = ListOptionsFakes.PhotosByAlbumName(albumName, ArchivePath);
 		var albumPhotoResult = new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, new List<PhotoEntity>());
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName)).ReturnsAsync(albumPhotoResult);
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName(albumName, null)).ReturnsAsync(albumPhotoResult);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.ExistingAlbumConfigurationNotValid);
-		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosByName(albumName, null), Times.Once);
 		VerifyNoOtherCalls();
 	}
 
@@ -339,7 +339,7 @@ public class ListRunnerUnitTests
 			PhotoEntityFakes.Sample(2),
 		};
 
-		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(startDate, endDate)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(startDate, endDate, null)).ReturnsAsync(photos);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Setup(s => s.Launch(It.IsAny<IEnumerable<string>>())).Returns(Task.CompletedTask);
@@ -348,7 +348,7 @@ public class ListRunnerUnitTests
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.Success);
-		_dbServiceMock.Verify(v => v.GetPhotosByDateRange(startDate, endDate), Times.Once);
+		_dbServiceMock.Verify(v => v.GetPhotosByDateRange(startDate, endDate, null), Times.Once);
 
 		if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 			_processLauncherMock.Verify(v => v.Launch(It.IsAny<IEnumerable<string>>()), Times.Once);
@@ -362,13 +362,13 @@ public class ListRunnerUnitTests
 		var startDate = new DateTime(2020, 1, 1);
 		var endDate = new DateTime(2020, 12, 31);
 		var options = ListOptionsFakes.PhotosByDateRange(startDate, endDate, ArchivePath);
-		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(startDate, endDate)).ReturnsAsync(new List<PhotoEntity>());
+		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(startDate, endDate, null)).ReturnsAsync(new List<PhotoEntity>());
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.NoPhotoFoundToList);
-		_dbServiceMock.Verify(v => v.GetPhotosByDateRange(startDate, endDate), Times.Once);
+		_dbServiceMock.Verify(v => v.GetPhotosByDateRange(startDate, endDate, null), Times.Once);
 		_consoleWriterMock.Verify(v => v.Write(It.Is<string>(s => s.Contains("No photo found"))), Times.Once);
 		VerifyNoOtherCalls();
 	}

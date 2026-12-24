@@ -21,7 +21,7 @@ public class ArchiveLocalMcpToolsUnitTests
 			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 1),
 			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2021, 3, 10), 2),
 		};
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(1))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(1, 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).Returns(Task.CompletedTask);
 
@@ -37,7 +37,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByAlbumId_GivenNonExistingAlbumId_ShouldReturnNotFoundMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(99))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(99, 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []));
 
 		var result = await Sut.OpenPhotosByAlbumId(99);
@@ -48,7 +48,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByAlbumId_GivenInvalidConfiguration_ShouldReturnInvalidConfigurationMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(5))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(5, 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, []));
 
 		var result = await Sut.OpenPhotosByAlbumId(5);
@@ -67,7 +67,7 @@ public class ArchiveLocalMcpToolsUnitTests
 		{
 			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 1),
 		};
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Vacation"))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Vacation", 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).Returns(Task.CompletedTask);
 
@@ -82,7 +82,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByAlbumName_GivenNonExistingAlbumName_ShouldReturnNotFoundMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Ghost"))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Ghost", 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []));
 
 		var result = await Sut.OpenPhotosByAlbumName("Ghost");
@@ -93,7 +93,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByAlbumName_GivenInvalidConfiguration_ShouldReturnInvalidConfigurationMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Broken"))
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosByName("Broken", 201))
 			.ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, []));
 
 		var result = await Sut.OpenPhotosByAlbumName("Broken");
@@ -113,7 +113,7 @@ public class ArchiveLocalMcpToolsUnitTests
 			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), 1),
 			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 2),
 		};
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null, 201)).ReturnsAsync(photos);
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).Returns(Task.CompletedTask);
 
 		var result = await Sut.OpenPhotosByExactDate(2020);
@@ -124,7 +124,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByExactDate_GivenNoMatches_ShouldReturnNoPhotosMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(1999, null, null)).ReturnsAsync([]);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(1999, null, null, 201)).ReturnsAsync([]);
 
 		var result = await Sut.OpenPhotosByExactDate(1999);
 
@@ -145,7 +145,7 @@ public class ArchiveLocalMcpToolsUnitTests
 		};
 		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(
 			It.Is<DateTime?>(d => d!.Value.Date == new DateTime(2020, 3, 17)),
-			It.Is<DateTime?>(d => d!.Value.Date == new DateTime(2020, 3, 19))))
+			It.Is<DateTime?>(d => d!.Value.Date == new DateTime(2020, 3, 19)), 201))
 			.ReturnsAsync(photos);
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).Returns(Task.CompletedTask);
 
@@ -157,7 +157,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	[Fact]
 	public async Task OpenPhotosByDateRange_GivenNoDates_AndNoPhotos_ShouldReturnNoPhotosMessage()
 	{
-		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(null, null)).ReturnsAsync([]);
+		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(null, null, 201)).ReturnsAsync([]);
 
 		var result = await Sut.OpenPhotosByDateRange();
 
@@ -176,7 +176,7 @@ public class ArchiveLocalMcpToolsUnitTests
 			new("../outside.jpg", DateTime.Now, new DateTime(2020, 1, 1)),
 			new("/etc/passwd", DateTime.Now, new DateTime(2020, 1, 1)),
 		};
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null, 201)).ReturnsAsync(photos);
 
 		var result = await Sut.OpenPhotosByExactDate(2020);
 
@@ -192,7 +192,7 @@ public class ArchiveLocalMcpToolsUnitTests
 			new("2020/inside.jpg", DateTime.Now, new DateTime(2020, 1, 1)),
 			new("../../outside.jpg", DateTime.Now, new DateTime(2020, 1, 1)),
 		};
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null, 201)).ReturnsAsync(photos);
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).Returns(Task.CompletedTask);
 
 		var result = await Sut.OpenPhotosByExactDate(2020);
@@ -219,11 +219,11 @@ public class ArchiveLocalMcpToolsUnitTests
 	public async Task OpenPhotosByExactDate_GivenMorePhotosThanTheCap_ShouldRefuseToOpenThem()
 	{
 		var photos = Enumerable.Range(1, 201).Select(id => PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), id)).ToList();
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null, 201)).ReturnsAsync(photos);
 
 		var result = await Sut.OpenPhotosByExactDate(2020);
 
-		result.Should().Be("201 photos matched, open_* opens at most 200 at once. Narrow the query (a shorter date range, an album).");
+		result.Should().Be("More than 200 photos matched, open_* opens at most 200 at once. Narrow the query (a shorter date range, an album).");
 		_processLauncherMock.VerifyNoOtherCalls();
 	}
 
@@ -231,7 +231,7 @@ public class ArchiveLocalMcpToolsUnitTests
 	public async Task OpenPhotosByExactDate_GivenLauncherFails_ShouldReturnItsMessage()
 	{
 		var photos = new List<PhotoEntity> { PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), 1) };
-		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null, 201)).ReturnsAsync(photos);
 		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).ThrowsAsync(new PhotoCliException("Opening photos in a viewer is only supported on macOS."));
 
 		var result = await Sut.OpenPhotosByExactDate(2020);
