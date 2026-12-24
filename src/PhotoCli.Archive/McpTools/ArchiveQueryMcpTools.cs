@@ -307,6 +307,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 
 	private static string SerializePhotos(IReadOnlyCollection<PhotoEntity> photos) => McpToolFormatting.SerializePhotos(photos);
 
-	private static bool IsKnownGroupBy(string groupBy) =>
-		groupBy.Trim().ToLowerInvariant() is "year" or "month" or "location" or "address1" or "address2" or "address3" or "address4";
+	// Null-safe: the SDK binds a JSON null to groupBy instead of its default.
+	private static bool IsKnownGroupBy(string? groupBy) =>
+		groupBy?.Trim().ToLowerInvariant() is "year" or "month" or "location" or "address1" or "address2" or "address3" or "address4";
 }

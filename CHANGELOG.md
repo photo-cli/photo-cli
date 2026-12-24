@@ -9,6 +9,7 @@
 - `archive --auto-reverse-geocode-album` no longer creates two albums with the same name (a single level address is also its formatted address, a city-state is its own region): the address album with that name holds both levels, and a user defined album with that name is kept as it is; album lookups by name no longer fail on archives that already have such duplicates, they read the user defined album, then the oldest
 - the photos of an album (`list` verb, MCP album tools) are listed once each, in date order, even when the album's photo ids and date range both match a photo; deleted photos and albums are left out of album lookups
 - MCP date arguments with a `Z` or an offset (`2023-12-31T00:00:00Z`) keep the written date and time instead of being converted to the server's time zone, as photo taken dates have no offset
+- MCP `get_statistics` answers a `null` groupBy with the list of valid values instead of an error
 - `mcp` server reports a damaged or truncated archive database (exit code 63) instead of crashing; `ArchiveSchema.Check` returns the new `Unreadable` status for it
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
 - upgrade to MCP C# SDK 2.4 (MCP protocol revision 2026-07-28, still compatible with older clients)

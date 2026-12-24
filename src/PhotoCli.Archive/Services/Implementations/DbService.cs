@@ -622,7 +622,8 @@ public class DbService : IDbService
 
 	public async Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy)
 	{
-		var lowerGroup = groupBy.Trim().ToLowerInvariant();
+		// Null-safe: get_statistics passes on the JSON null an MCP client can send.
+		var lowerGroup = groupBy?.Trim().ToLowerInvariant();
 
 		if (lowerGroup == "year")
 		{

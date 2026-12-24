@@ -1,4 +1,5 @@
 using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
 using PhotoCli.Archive.McpTools;
 
 namespace PhotoCli.Tests.UnitTests;
@@ -498,6 +499,23 @@ public class ArchiveQueryMcpToolsUnitTests
 		var result = await Sut.GetStatistics(groupBy);
 
 		result.Should().Be($"Unknown groupBy value '{groupBy}'. Use: year, month, location, address1, address2, address3, address4");
+	}
+
+	[Fact]
+	public async Task GetStatistics_GivenJsonNullGroupBy_ShouldReturnUsageMessageInsteadOfThrowing()
+	{
+		// The SDK binds a JSON null to the parameter instead of its default.
+		_dbServiceMock.Setup(s => s.GetPhotoStatistics(null!)).ReturnsAsync([]);
+		var tool = McpServerTool.Create(typeof(ArchiveQueryMcpTools).GetMethod(nameof(ArchiveQueryMcpTools.GetStatistics))!, _ => Sut);
+		var arguments = new Dictionary<string, JsonElement> { ["groupBy"] = JsonDocument.Parse("null").RootElement };
+		var request = new RequestContext<CallToolRequestParams>(new Mock<McpServer>().Object, new JsonRpcRequest { Method = RequestMethods.ToolsCall },
+			new CallToolRequestParams { Name = "get_statistics", Arguments = arguments });
+
+		var result = await tool.InvokeAsync(request);
+
+		result.IsError.Should().NotBe(true);
+		result.Content.Should().ContainSingle().Which.Should().BeOfType<TextContentBlock>()
+			.Which.Text.Should().Be("Unknown groupBy value ''. Use: year, month, location, address1, address2, address3, address4");
 	}
 
 	[Theory]
