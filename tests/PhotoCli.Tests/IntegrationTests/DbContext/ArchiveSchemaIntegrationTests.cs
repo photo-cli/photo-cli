@@ -1,5 +1,8 @@
+using System.Data.Common;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using SQLitePCL;
 
 namespace PhotoCli.Tests.IntegrationTests.DbContext;
 
@@ -206,6 +209,98 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		}
 	}
 
+	public static TheoryData<int> LockingErrorCodes = new()
+	{
+		// The -shm file of a WAL database can't be created, sized, mapped or locked: the usual 'disk I/O error' of a network mount (SMB, NFS).
+		raw.SQLITE_IOERR_SHMOPEN,
+		raw.SQLITE_IOERR_SHMSIZE,
+		raw.SQLITE_IOERR_SHMMAP,
+		raw.SQLITE_IOERR_SHMLOCK,
+		// The database file itself can't be locked.
+		raw.SQLITE_IOERR_LOCK,
+		raw.SQLITE_IOERR_RDLOCK,
+		raw.SQLITE_IOERR_UNLOCK,
+		raw.SQLITE_IOERR_CHECKRESERVEDLOCK,
+	};
+
+	[Theory]
+	[MemberData(nameof(LockingErrorCodes))]
+	public async Task Check_GivenFileSystemThatCantLockTheDatabase_ShouldBeDatabaseNotFoundSoItIsOpenedImmutable(int extendedErrorCode)
+	{
+		var databasePath = await CreateMigratedDatabase();
+		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("disk I/O error", raw.SQLITE_IOERR, extendedErrorCode)));
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.DatabaseNotFound);
+	}
+
+	public static TheoryData<int, int> DamageErrorCodes = new()
+	{
+		{ raw.SQLITE_CORRUPT, raw.SQLITE_CORRUPT },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_READ },
+		{ raw.SQLITE_IOERR, raw.SQLITE_IOERR_SHORT_READ },
+	};
+
+	[Theory]
+	[MemberData(nameof(DamageErrorCodes))]
+	public async Task Check_GivenDamagedPagesOrReadError_ShouldBeUnreadable(int errorCode, int extendedErrorCode)
+	{
+		var databasePath = await CreateMigratedDatabase();
+		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("damaged", errorCode, extendedErrorCode)));
+
+		var result = await ArchiveSchema.Check(context);
+
+		result.Status.Should().Be(ArchiveSchemaStatus.Unreadable);
+	}
+
+	public static TheoryData<int> TransientErrorCodes = new()
+	{
+		// Say nothing about the file and may pass on a retry: another program writes to the database, the query was interrupted, memory ran out.
+		raw.SQLITE_BUSY,
+		raw.SQLITE_LOCKED,
+		raw.SQLITE_INTERRUPT,
+		raw.SQLITE_NOMEM,
+	};
+
+	[Theory]
+	[MemberData(nameof(TransientErrorCodes))]
+	public async Task Check_GivenTransientError_ShouldThrowItInsteadOfReportingTheDatabaseDamaged(int errorCode)
+	{
+		var databasePath = await CreateMigratedDatabase();
+		await using var context = CreateContext(databasePath, true, interceptor: new ThrowingCommandInterceptor(new SqliteException("transient", errorCode, errorCode)));
+
+		var act = () => ArchiveSchema.Check(context);
+
+		(await act.Should().ThrowAsync<SqliteException>()).Which.SqliteErrorCode.Should().Be(errorCode);
+	}
+
+	[Fact]
+	public async Task Check_GivenDatabaseLockedByAWriter_ShouldThrowBusyInsteadOfReportingItDamaged()
+	{
+		var databasePath = await CreateMigratedDatabase();
+		// Leaving WAL needs the only connection to the database: close the pooled one of the migration.
+		SqliteConnection.ClearAllPools();
+		await using var writer = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = databasePath, Pooling = false }.ToString());
+		await writer.OpenAsync();
+		await using (var command = writer.CreateCommand())
+		{
+			// An exclusive lock taken by a write keeps every reader out until the writer closes, as a long `photo-cli archive` run on a rollback journal does.
+			command.CommandText = "PRAGMA journal_mode = DELETE; PRAGMA locking_mode = EXCLUSIVE; BEGIN EXCLUSIVE;";
+			await command.ExecuteNonQueryAsync();
+		}
+		var connectionString = new SqliteConnectionStringBuilder(ServiceCollectionExtensions.ArchiveConnectionString(new ArchiveDatabaseOptions(_folder, databasePath), true, false))
+		{
+			DefaultTimeout = 1,
+		}.ToString();
+		await using var context = new ArchiveDbContext(new DbContextOptionsBuilder<ArchiveDbContext>().UseSqlite(connectionString).Options);
+
+		var act = () => ArchiveSchema.Check(context);
+
+		(await act.Should().ThrowAsync<SqliteException>()).Which.SqliteErrorCode.Should().Be(raw.SQLITE_BUSY);
+	}
+
 	[Fact]
 	public async Task Check_GivenCanceledToken_ShouldThrowOperationCanceledException()
 	{
@@ -326,7 +421,7 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		"Archive database was created by an older photo-cli version (none). Run `photo-cli archive` with the current photo-cli version to upgrade it.")]
 	[InlineData(ArchiveSchemaStatus.NewerThanSupported, "3_c", "Archive database was created by a newer photo-cli version (3_c). Update this application to read it.")]
 	[InlineData(ArchiveSchemaStatus.Unreadable, null,
-		"Archive database file can't be read, it may be damaged (for example by an interrupted copy or sync): restore it from a backup.")]
+		"Archive database file can't be read: it may be damaged (for example by an interrupted copy or sync), or the disk or network share holding it failed to read it.")]
 	public void Message_GivenEachStatus_ShouldDescribeIt(ArchiveSchemaStatus status, string? latestAppliedMigrationId, string expectedMessage)
 	{
 		var unknown = status == ArchiveSchemaStatus.NewerThanSupported ? new[] { "3_c" } : [];
@@ -342,11 +437,24 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		return databasePath;
 	}
 
-	private static ArchiveDbContext CreateContext(string databasePath, bool readOnly, bool immutable = false)
+	private static ArchiveDbContext CreateContext(string databasePath, bool readOnly, bool immutable = false, IInterceptor? interceptor = null)
 	{
 		var connectionString = ServiceCollectionExtensions.ArchiveConnectionString(new ArchiveDatabaseOptions(Path.GetDirectoryName(databasePath)!, databasePath), readOnly, immutable);
-		var options = new DbContextOptionsBuilder<ArchiveDbContext>().UseSqlite(connectionString).Options;
-		return new ArchiveDbContext(options);
+		var optionsBuilder = new DbContextOptionsBuilder<ArchiveDbContext>().UseSqlite(connectionString);
+		if (interceptor != null)
+		{
+			optionsBuilder.AddInterceptors(interceptor);
+		}
+		return new ArchiveDbContext(optionsBuilder.Options);
+	}
+
+	/// <summary>
+	/// Fails every query with the given SQLite error, as SQLite would report it.
+	/// </summary>
+	private sealed class ThrowingCommandInterceptor(SqliteException exception) : DbCommandInterceptor
+	{
+		public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+			CancellationToken cancellationToken = default) => throw exception;
 	}
 
 	private static async Task ExecuteSql(string databasePath, string sql)

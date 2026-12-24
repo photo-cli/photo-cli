@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using SQLitePCL;
 
 namespace PhotoCli.Archive.Models;
 
@@ -18,8 +19,9 @@ public static class ArchiveSchema
 
 	/// <summary>
 	/// Reads <c>__EFMigrationsHistory</c> of the archive database and compares it with the migrations this version of PhotoCli.Archive knows.
-	/// Doesn't write to the database, so it works with a read-only connection. A database that can't be opened or read is a status, not an exception;
-	/// only a canceled <paramref name="cancellationToken"/> throws.
+	/// Doesn't write to the database, so it works with a read-only connection. A database that can't be opened or read is a status, not an exception.
+	/// A canceled <paramref name="cancellationToken"/> throws, and so do SQLite errors that say nothing about the file and may pass on a retry: SQLITE_BUSY
+	/// (another program holds a write lock past the command timeout), SQLITE_INTERRUPT, SQLITE_NOMEM and others.
 	/// </summary>
 	public static async Task<ArchiveSchemaCheckResult> Check(ArchiveDbContext context, CancellationToken cancellationToken = default)
 	{
@@ -35,24 +37,31 @@ public static class ArchiveSchema
 				.SqlQueryRaw<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"{HistoryTableName}\" ORDER BY \"MigrationId\"")
 				.ToListAsync(cancellationToken);
 		}
-		// SQLITE_READONLY: a WAL database opened read-only in a folder where the -shm file can't be created; open it immutable instead.
-		catch (SqliteException ex) when (ex.SqliteErrorCode is 14 /* SQLITE_CANTOPEN */ or 8 /* SQLITE_READONLY */)
+		// SQLITE_READONLY: a WAL database opened read-only in a folder where the -shm file can't be created; open it immutable instead. The same for a file system
+		// that can't lock the database or its -shm file (a network mount over SMB or NFS): the database may be healthy.
+		catch (SqliteException ex) when (ex.SqliteErrorCode is raw.SQLITE_CANTOPEN or raw.SQLITE_READONLY || IsLockingError(ex))
 		{
 			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.DatabaseNotFound, null, [], knownMigrationIds);
 		}
-		catch (SqliteException ex) when (ex.SqliteErrorCode is 26 /* SQLITE_NOTADB */)
+		catch (SqliteException ex) when (ex.SqliteErrorCode is raw.SQLITE_NOTADB)
 		{
 			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.NotAnArchive, null, [], knownMigrationIds);
 		}
-		// Any other SQLite error: damaged pages (SQLITE_CORRUPT), a truncated copy or another I/O error (SQLITE_IOERR) and others. The check reports it instead of
-		// throwing, so a damaged archive is a status for the caller (an application starting up, a setup form) rather than an exception.
-		catch (SqliteException)
+		// Damaged pages (SQLITE_CORRUPT), a truncated copy or a read error (SQLITE_IOERR). The check reports it instead of throwing, so a damaged archive is a status
+		// for the caller (an application starting up, a setup form) rather than an exception.
+		catch (SqliteException ex) when (ex.SqliteErrorCode is raw.SQLITE_CORRUPT or raw.SQLITE_IOERR)
 		{
 			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.Unreadable, null, [], knownMigrationIds);
 		}
 
 		return Compare(knownMigrationIds, appliedMigrationIds);
 	}
+
+	/// <summary>
+	/// The I/O errors of a file system that can't lock the database or create, size, map or lock its -shm file, as network mounts do.
+	/// </summary>
+	private static bool IsLockingError(SqliteException ex) => ex.SqliteExtendedErrorCode is raw.SQLITE_IOERR_SHMOPEN or raw.SQLITE_IOERR_SHMSIZE or raw.SQLITE_IOERR_SHMMAP
+		or raw.SQLITE_IOERR_SHMLOCK or raw.SQLITE_IOERR_LOCK or raw.SQLITE_IOERR_RDLOCK or raw.SQLITE_IOERR_UNLOCK or raw.SQLITE_IOERR_CHECKRESERVEDLOCK;
 
 	/// <summary>
 	/// Compares the migrations applied on a database with the known ones: unknown applied migrations mean the database is newer, missing known ones mean it's older.
@@ -89,7 +98,10 @@ public enum ArchiveSchemaStatus
 	/// <summary>The database has exactly the migrations this version knows.</summary>
 	Compatible,
 
-	/// <summary>The database file doesn't exist or can't be opened.</summary>
+	/// <summary>
+	/// The database file doesn't exist or can't be opened as it is: SQLite can't create or lock its -shm file in a read-only folder or on a network mount.
+	/// Opened immutable, such a database can be read.
+	/// </summary>
 	DatabaseNotFound,
 
 	/// <summary>The file isn't a SQLite database, or has no photo-cli migration history.</summary>
@@ -101,7 +113,7 @@ public enum ArchiveSchemaStatus
 	/// <summary>The database has migrations this version doesn't know: it was written by a newer photo-cli.</summary>
 	NewerThanSupported,
 
-	/// <summary>The file is a SQLite database that can't be read: damaged pages, a truncated copy, an I/O error.</summary>
+	/// <summary>The file is a SQLite database that can't be read: damaged pages, a truncated copy, a read error of the disk or the network share.</summary>
 	Unreadable,
 }
 
@@ -122,7 +134,8 @@ public record ArchiveSchemaCheckResult(ArchiveSchemaStatus Status, string? Lates
 			$"Archive database was created by an older photo-cli version ({LatestAppliedMigrationId ?? "none"}). Run `photo-cli archive` with the current photo-cli version to upgrade it.",
 		ArchiveSchemaStatus.NewerThanSupported =>
 			$"Archive database was created by a newer photo-cli version ({string.Join(", ", UnknownMigrationIds)}). Update this application to read it.",
-		ArchiveSchemaStatus.Unreadable => "Archive database file can't be read, it may be damaged (for example by an interrupted copy or sync): restore it from a backup.",
+		ArchiveSchemaStatus.Unreadable =>
+			"Archive database file can't be read: it may be damaged (for example by an interrupted copy or sync), or the disk or network share holding it failed to read it.",
 		_ => Status.ToString(),
 	};
 }

@@ -10,7 +10,7 @@
 - the photos of an album (`list` verb, MCP album tools) are listed once each, in date order, even when the album's photo ids and date range both match a photo; deleted photos and albums are left out of album lookups
 - MCP date arguments with a `Z` or an offset (`2023-12-31T00:00:00Z`) keep the written date and time instead of being converted to the server's time zone, as photo taken dates have no offset
 - MCP `get_statistics` answers a `null` groupBy with the list of valid values instead of an error
-- `mcp` server reports a damaged or truncated archive database (exit code 63) instead of crashing; `ArchiveSchema.Check` returns the new `Unreadable` status for it
+- `mcp` server reports a damaged or truncated archive database (exit code 63) instead of crashing, and opens an archive database on a network share that SQLite can't lock immutable, as it does in a read-only folder; `ArchiveSchema.Check` returns the new `Unreadable` status for a damaged database, and still throws the SQLite errors that may pass on a retry, such as a database locked by a writer
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
 - MCP `view_*` and `open_*` tools find the photos of an archive created on Windows (paths stored with backslashes) when they run on macOS or Linux
 - `find_near_location` no longer fails when a photo lies exactly on the opposite side of the globe from the searched location
