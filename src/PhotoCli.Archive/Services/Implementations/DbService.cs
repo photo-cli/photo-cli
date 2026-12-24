@@ -253,7 +253,7 @@ public class DbService : IDbService
 			var albumAddress = new AlbumReverseGeocode();
 			SetPropertyStringValue(albumAddress, propertyName, addressIndexValue);
 			var albumConfiguration = SerializeConfiguration(new AlbumConfiguration(ReverseGeocode: albumAddress));
-			var album = new AlbumEntity(await UniqueAddressAlbumName(addressPhotos, propertyName), AlbumType.ReverseGeocode, DateTime.Now)
+			var album = new AlbumEntity(await UniqueAddressAlbumName(addressIndexValue), AlbumType.ReverseGeocode, DateTime.Now)
 			{
 				Configuration = albumConfiguration,
 			};
@@ -302,25 +302,14 @@ public class DbService : IDbService
 
 	/// <summary>
 	/// Name of a new address album, unique among the albums: the address, or when another album has that name (another place, a user defined album), the address
-	/// followed by the name of its parent level when its photos have one, "Georgia (United States)", otherwise by the first free number, "Georgia (2)".
+	/// followed by the first free number, "Georgia (2)". The name doesn't name a parent level: the album holds every photo with the address on its level, whatever
+	/// the level above (Springfield in Illinois and in Missouri).
 	/// </summary>
-	private async Task<string> UniqueAddressAlbumName(IGrouping<string, PhotoEntity> addressPhotos, string propertyName)
+	private async Task<string> UniqueAddressAlbumName(string address)
 	{
-		var address = addressPhotos.Key;
 		if (!await AlbumNameExists(address))
 		{
 			return address;
-		}
-
-		var levelIndex = Array.IndexOf(AddressPropertyNames, propertyName);
-		// The formatted address and the first level have no parent level.
-		if (levelIndex >= 2)
-		{
-			var parents = addressPhotos.Select(photo => GetPropertyStringValueOrDefault(photo, AddressPropertyNames[levelIndex - 1])).Where(parent => parent.IsPresent()).Distinct().ToList();
-			if (parents.Count == 1 && !await AlbumNameExists($"{address} ({parents[0]})"))
-			{
-				return $"{address} ({parents[0]})";
-			}
 		}
 
 		var number = 2;
