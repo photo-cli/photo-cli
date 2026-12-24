@@ -628,7 +628,7 @@ public class ArchiveQueryMcpToolsUnitTests
 		var result = await Sut.ViewPhotosByExactDate(2020, maxCount: maxCount);
 
 		result.Content.OfType<ImageContentBlock>().Should().ContainSingle();
-		((TextContentBlock)result.Content[0]).Text.Should().StartWith("More than 1 photos matched");
+		((TextContentBlock)result.Content[0]).Text.Should().StartWith("More than 1 photo matched, showing the first 1 inline");
 	}
 
 	#endregion

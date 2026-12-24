@@ -273,7 +273,8 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		var selected = photos.OrderBy(p => p.DateTaken ?? p.CreatedAt).Take(viewCount).ToList();
 
 		var header = photos.Count > selected.Count
-			? $"More than {selected.Count} photos matched, showing the first {selected.Count} inline in date order. Narrow the query or raise maxCount (max {MaxAllowedViewCount}) for more."
+			? $"More than {selected.Count} {(selected.Count == 1 ? "photo" : "photos")} matched, showing the first {selected.Count} inline in date order. "
+				+ $"Narrow the query or raise maxCount (max {MaxAllowedViewCount}) for more."
 			: $"Showing {selected.Count} photo(s) inline in date order.";
 
 		var content = new List<ContentBlock>
