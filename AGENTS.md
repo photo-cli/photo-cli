@@ -66,7 +66,7 @@ dotnet test --configuration Release --no-build /p:CollectCoverage=true /p:Coverl
 
 **Key layers:**
 
-- **Runners** (`src/PhotoCli/Runners/`) — `ArchiveRunner`, `CopyRunner`, `InfoRunner`, `AddressRunner`, `ListRunner`, `SettingsRunner`. Each implements `IConsoleRunner`.
+- **Runners** (`src/PhotoCli/Runners/`) — `ArchiveRunner`, `CopyRunner`, `InfoRunner`, `AddressRunner`, `ListRunner`, `SettingsRunner`, `SkillRunner`. Each implements `IConsoleRunner`.
 - **Options** (`src/PhotoCli/Options/`) — strongly-typed argument classes per subcommand; FluentValidation validators in `Options/Validators/`.
 - **Services** (`src/PhotoCli/Services/`) — business logic behind interfaces. Key services: `IExifParserService` (MetadataExtractor library), `IReverseGeocodeFetcherService`, `IFileNamerService`, `IDbService` (EF Core + SQLite), `ICsvService`.
 - **Models** — EF Core entities (`PhotoEntity`, `AlbumEntity`), `ArchiveDbContext` and `ExifData` in `src/PhotoCli.Archive/Models/`; CSV DTOs and enums controlling naming strategy, address format, photo grouping, etc. in `src/PhotoCli/Models/`.

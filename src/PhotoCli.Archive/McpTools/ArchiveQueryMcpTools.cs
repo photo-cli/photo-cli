@@ -82,7 +82,8 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	}
 
 	[McpServerTool(Name = "get_statistics")]
-	[Description("Get photo count statistics grouped by year, month, country (address1), city (address2), or camera model (address3).")]
+	[Description("Get photo count statistics grouped by year, month, or address level. address1 to address4 are the first four parts of the reverse geocoded address, " +
+		"from the largest area down (address1 is usually the country, address2 the region or city); location is the same as address1.")]
 	public async Task<string> GetStatistics(
 		[Description("How to group the statistics. One of: year, month, location, address1, address2, address3, address4. Default is year.")] string groupBy = "year")
 	{

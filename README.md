@@ -783,7 +783,7 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `search_photos`             | Search photos by date range, location text, or limit. Returns paths, dates, and location info.      |
 | `get_photo`                 | Get full metadata for a specific photo by its archive file path.                                    |
 | `list_albums`               | List all albums with id, name, type, creation date, and configuration.                              |
-| `get_statistics`            | Get photo counts grouped by year, month, country, city, or camera model.                            |
+| `get_statistics`            | Get photo counts grouped by year, month, or address level (address1–address4, from country down).   |
 | `find_near_location`        | Find photos taken near a GPS coordinate within a given radius (Haversine formula).                  |
 | `list_photos_by_album_id`   | List photos belonging to an album by its numeric ID. Returns paths, dates, and location info.       |
 | `list_photos_by_album_name` | List photos belonging to an album by its name. Returns paths, dates, and location info.             |
