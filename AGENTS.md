@@ -9,23 +9,33 @@ photo-cli is a .NET 10 CLI tool that reads EXIF metadata from photos, reverse-ge
 ## Repository Layout
 
 ```
-src/                  — main executable (PhotoCli.csproj)
-  McpTools/           — MCP server surface wrapping runners for LLM access
-  Models/             — EF Core entities, enums, CSV DTOs, ArchiveDbContext
-  Options/            — strongly-typed CLI argument classes per subcommand
-    Validators/       — FluentValidation rules for each Options class
-  Runners/            — one IConsoleRunner per subcommand
-  Services/
-    Contracts/        — service interfaces
-    Implementations/  — service implementations
-  Utils/              — extensions, constants, path helpers, logging
-  Program.cs          — entry point: CommandLine parser + DI setup
+Directory.Build.props   — properties shared by every project (target framework, nullable, authors)
+Directory.Packages.props — every NuGet package version (central package management)
+src/
+  PhotoCli/             — main executable and dotnet tool (PhotoCli.csproj)
+    Models/             — CLI-only models: enums of the verbs, CSV DTOs, reverse geocode responses, ExitCode
+    Options/            — strongly-typed CLI argument classes per subcommand
+      Validators/       — FluentValidation rules for each Options class
+    Runners/            — one IConsoleRunner per subcommand
+    Services/
+      Contracts/        — service interfaces
+      Implementations/  — service implementations
+    Skills/             — agent skill written by the `skill` verb (embedded resources)
+    Utils/              — extensions, constants, path helpers, logging
+    Program.cs          — entry point: CommandLine parser + DI setup
+  PhotoCli.Archive/     — archive library (PhotoCli.Archive.csproj, namespaces PhotoCli.Archive.*), not packaged
+    McpTools/           — MCP tools: ArchiveQueryMcpTools (read-only) and ArchiveLocalMcpTools (open_*, stdio only)
+    Models/             — EF Core entities, ArchiveDbContext, migrations, ArchiveSchema, query results
+    Options/            — ToolOptions, ToolOptionsRaw, ArchiveDatabaseOptions
+    Services/           — DbService, PhotoImageService, ArchivePathResolver, ProcessLauncher and their contracts
+    Utils/              — Constants, StaticOptions, GeoMath, SecretGenerator, AddArchiveReadServices / AddArchiveLocalServices
 tests/
-  UnitTests/          — fast, fully mocked tests
-  IntegrationTests/   — tests against real SQLite / file system
-  EndToEndTests/      — full CLI invocation tests
-  Fakes/              — fake implementations shared across test projects
-  Utils/              — MockFileSystemHelper, MockHttpClient, etc.
+  PhotoCli.Tests/       — the test project (PhotoCli.Tests.csproj), covering both src projects
+    UnitTests/          — fast, fully mocked tests
+    IntegrationTests/   — tests against real SQLite / file system
+    EndToEndTests/      — full CLI invocation tests
+    Fakes/              — fake implementations shared across test categories
+    Utils/              — MockFileSystemHelper, MockHttpClient, etc.
 ```
 
 ## Commands
@@ -53,11 +63,15 @@ dotnet test --configuration Release --no-build /p:CollectCoverage=true /p:Coverl
 
 **Key layers:**
 
-- **Runners** (`src/Runners/`) — `ArchiveRunner`, `CopyRunner`, `InfoRunner`, `AddressRunner`, `ListRunner`, `SettingsRunner`. Each implements `IConsoleRunner`.
-- **Options** (`src/Options/`) — strongly-typed argument classes per subcommand; FluentValidation validators in `Options/Validators/`.
-- **Services** (`src/Services/`) — business logic behind interfaces. Key services: `IExifParserService` (MetadataExtractor library), `IReverseGeocodeFetcherService`, `IFileNamerService`, `IDbService` (EF Core + SQLite), `ICsvService`.
-- **Models** (`src/Models/`) — EF Core entities (`PhotoEntity`, `AlbumEntity`), `ArchiveDbContext`, `ExifData`, CSV DTOs, and enums controlling naming strategy, address format, photo grouping, etc.
-- **McpTools** (`src/McpTools/`) — thin wrappers around runners; each public method maps to one MCP tool exposed to LLMs.
+- **Runners** (`src/PhotoCli/Runners/`) — `ArchiveRunner`, `CopyRunner`, `InfoRunner`, `AddressRunner`, `ListRunner`, `SettingsRunner`. Each implements `IConsoleRunner`.
+- **Options** (`src/PhotoCli/Options/`) — strongly-typed argument classes per subcommand; FluentValidation validators in `Options/Validators/`.
+- **Services** (`src/PhotoCli/Services/`) — business logic behind interfaces. Key services: `IExifParserService` (MetadataExtractor library), `IReverseGeocodeFetcherService`, `IFileNamerService`, `IDbService` (EF Core + SQLite), `ICsvService`.
+- **Models** — EF Core entities (`PhotoEntity`, `AlbumEntity`), `ArchiveDbContext` and `ExifData` in `src/PhotoCli.Archive/Models/`; CSV DTOs and enums controlling naming strategy, address format, photo grouping, etc. in `src/PhotoCli/Models/`.
+- **McpTools** (`src/PhotoCli.Archive/McpTools/`) — thin wrappers around services; each public method maps to one MCP tool exposed to LLMs.
+
+**PhotoCli.Archive** is not packaged: the CLI references it, and other applications that read a photo-cli archive reference it from a checkout of this repository (`ProjectReference`). Keep it free of CLI concerns (CommandLineParser, FluentValidation, CsvHelper); a change to its public types or the archive schema can break those applications. A new EF Core migration must also update `ArchiveSchema.LatestMigrationId` (a test checks it, another one fails when the model and the migrations differ).
+
+**Package versions** live in `Directory.Packages.props` (central package management): add a `PackageVersion` there and reference the package without a version in the `.csproj`.
 
 ## Code Style
 
@@ -80,7 +94,7 @@ Three test categories — keep them separate:
 | `IntegrationTests` | Multiple layers together | Real SQLite (in-memory or temp file); `MockFileSystem` for I/O |
 | `EndToEndTests` | Full CLI invocation | Real file system, real SQLite |
 
-**Utilities available in `tests/Utils/`:**
+**Utilities available in `tests/PhotoCli.Tests/Utils/`:**
 - `MockFileSystemHelper` — builds `MockFileSystem` instances with pre-populated photo files
 - `MockHttpClient` — intercepts HTTP calls to reverse-geocode APIs
 - `MockLoggerExtensions` — asserts on `ILogger` invocations
@@ -92,25 +106,25 @@ Use **FluentAssertions** for all assertions. Use **Moq** for mocks. Test class n
 
 ### Adding a new subcommand
 
-1. Create `src/Options/FooOptions.cs` (inherit from base options if applicable)
-2. Create `src/Options/Validators/FooOptionsValidator.cs` (FluentValidation `AbstractValidator<FooOptions>`)
-3. Create `src/Runners/FooRunner.cs` implementing `IConsoleRunner`
+1. Create `src/PhotoCli/Options/FooOptions.cs` (inherit from base options if applicable)
+2. Create `src/PhotoCli/Options/Validators/FooOptionsValidator.cs` (FluentValidation `AbstractValidator<FooOptions>`)
+3. Create `src/PhotoCli/Runners/FooRunner.cs` implementing `IConsoleRunner`
 4. Register options, validator, and runner in `Program.cs`
-5. Add `tests/UnitTests/FooRunnerUnitTests.cs`
+5. Add `tests/PhotoCli.Tests/UnitTests/FooRunnerUnitTests.cs`
 
 ### Adding a new service
 
-1. Define the interface in `src/Services/Contracts/IFooService.cs`
-2. Implement in `src/Services/Implementations/FooService.cs`
+1. Define the interface in `src/PhotoCli/Services/Contracts/IFooService.cs` (or `src/PhotoCli.Archive/Services/Contracts/` when it only works on the archive)
+2. Implement in `src/PhotoCli/Services/Implementations/FooService.cs` (or the matching `PhotoCli.Archive` folder)
 3. Register in `Program.cs` DI container
 4. Inject via constructor — never instantiate services directly
 
 ### Adding an MCP tool
 
-1. Add a public method to `src/McpTools/ArchiveMcpTools.cs` (or a new `*McpTools.cs` class)
+1. Add a public method to `src/PhotoCli.Archive/McpTools/ArchiveQueryMcpTools.cs` when it only reads the archive, or `ArchiveLocalMcpTools.cs` when it acts on the host machine (starts processes, writes files). Local tools are registered only on the stdio transport; never put them in the query class, which other applications expose over the network.
 2. Decorate with the appropriate MCP tool attribute
 3. Delegate to an existing runner or service — MCP tools are thin facades only
-4. Add tests in `tests/UnitTests/ArchiveMcpToolsUnitTests.cs`
+4. Add tests in `tests/PhotoCli.Tests/UnitTests/ArchiveQueryMcpToolsUnitTests.cs` or `ArchiveLocalMcpToolsUnitTests.cs`
 
 ## Do Not
 

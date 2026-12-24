@@ -1,0 +1,13 @@
+global using System.Reflection;
+global using System.Text.Json;
+global using System.Text.Json.Serialization;
+global using Microsoft.Extensions.DependencyInjection;
+global using Microsoft.Extensions.Logging;
+global using PhotoCli.Archive.Models;
+global using PhotoCli.Archive.Models.Enums;
+global using PhotoCli.Archive.Models.ReverseGeocode;
+global using PhotoCli.Archive.Options;
+global using PhotoCli.Archive.Services.Contracts;
+global using PhotoCli.Archive.Services.Implementations;
+global using PhotoCli.Archive.Utils;
+global using PhotoCli.Archive.Utils.Extensions;

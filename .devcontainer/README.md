@@ -33,7 +33,7 @@ Once the container is running, you can:
 
 - Build the project: `dotnet build`
 - Run tests: `dotnet test`
-- Run the CLI: `dotnet run --project src/PhotoCli.csproj -- [arguments]`
+- Run the CLI: `dotnet run --project src/PhotoCli/PhotoCli.csproj -- [arguments]`
 - Debug using F5 (uses the provided launch.json configuration)
 
 ## Customization

@@ -25,7 +25,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["archive"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -35,7 +35,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["list"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -45,7 +45,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["copy"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -55,7 +55,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["info"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -65,7 +65,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["address"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -75,7 +75,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["settings"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -85,7 +85,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["skill"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"
@@ -95,7 +95,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/bin/Debug/net10.0/PhotoCli.dll",
+            "program": "${workspaceFolder}/src/PhotoCli/bin/Debug/net10.0/PhotoCli.dll",
             "args": ["--help"],
             "cwd": "${workspaceFolder}",
             "console": "internalConsole"

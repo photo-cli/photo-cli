@@ -1,0 +1,16 @@
+<Project>
+
+    <!-- Shared by every project of the repository. Its presence also stops MSBuild from importing a Directory.Build.props of a folder above this checkout. -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Authors>Alp Coker</Authors>
+        <Company>photo-cli</Company>
+        <Product>photo-cli</Product>
+        <RepositoryUrl>https://github.com/photo-cli/photo-cli</RepositoryUrl>
+        <!-- Package versions live in Directory.Packages.props. -->
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+
+</Project>

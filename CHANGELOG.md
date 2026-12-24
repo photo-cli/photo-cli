@@ -1,5 +1,8 @@
 # 0.5.0 (unreleased)
 - MCP `view_*` tools return photos as inline images in the chat (Claude Desktop / claude.ai), downscaled and JPEG-encoded server-side; `open_*` tools still open full-resolution originals in macOS Preview
+- MCP `view_*` tools render HEIC/HEIF photos (through ImageMagick), apply the EXIF orientation and strip location and camera metadata from the inline copies
+- MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
+- upgrade to MCP C# SDK 2.4 (MCP protocol revision 2026-07-28, still compatible with older clients)
 - `skill` verb writes a `photocli` agent skill into `.claude/skills/photocli` of the current folder (or `~/.claude` with `--global`), so AI agents can guide you through options, verify the command with you, run it and summarize the statistics
 
 # 0.4.1 (2026-08-07)

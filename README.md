@@ -799,7 +799,7 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `view_photos_by_album_id`   | Show photos in an album (by numeric ID) inline in the chat (downscaled). Capped at `maxCount`.       |
 | `view_photos_by_album_name` | Show photos in an album (by name) inline in the chat (downscaled). Capped at `maxCount`.             |
 
-The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview.
+The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview. HEIC/HEIF photos are decoded through ImageMagick (on Windows, Linux and Apple silicon macOS), and inline copies carry no location or camera metadata.
 
 ### Setup
 

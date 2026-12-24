@@ -1,0 +1,38 @@
+<Project>
+
+    <!-- Central package management: projects reference packages without a version, every version is set once here. -->
+    <ItemGroup>
+        <PackageVersion Include="CommandLineParser" Version="2.9.1" />
+        <PackageVersion Include="CsvHelper" Version="33.1.0" />
+        <PackageVersion Include="FluentValidation" Version="12.1.1" />
+        <PackageVersion Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+        <PackageVersion Include="MetadataExtractor" Version="2.9.0" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.3.0" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
+        <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
+        <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
+        <PackageVersion Include="Spectre.Console" Version="0.54.0" />
+        <PackageVersion Include="System.IO.Abstractions" Version="22.1.0" />
+        <PackageVersion Include="System.IO.Abstractions.TestingHelpers" Version="22.1.0" />
+    </ItemGroup>
+
+    <!-- Tests -->
+    <ItemGroup>
+        <PackageVersion Include="FluentAssertions" Version="8.8.0" />
+        <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.3.0" />
+        <PackageVersion Include="Moq" Version="4.20.72" />
+        <PackageVersion Include="Spectre.Console.Testing" Version="0.54.0" />
+        <PackageVersion Include="coverlet.collector" Version="8.0.0" />
+        <PackageVersion Include="coverlet.msbuild" Version="8.0.0" />
+        <PackageVersion Include="xunit" Version="2.9.3" />
+        <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    </ItemGroup>
+
+</Project>

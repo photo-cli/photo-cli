@@ -3,13 +3,15 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy project files and restore
-COPY src/PhotoCli.csproj src/
-RUN dotnet restore src/PhotoCli.csproj
+COPY Directory.Build.props Directory.Packages.props ./
+COPY src/PhotoCli/PhotoCli.csproj src/PhotoCli/
+COPY src/PhotoCli.Archive/PhotoCli.Archive.csproj src/PhotoCli.Archive/
+RUN dotnet restore src/PhotoCli/PhotoCli.csproj
 
 # Copy everything and build
 COPY . .
-RUN dotnet publish src/PhotoCli.csproj -c Release -o /app/publish
-RUN dotnet publish src/PhotoCli.csproj -c Debug -o /app/debug
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Release -o /app/publish
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Debug -o /app/debug
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime
