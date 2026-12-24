@@ -57,13 +57,10 @@ public class ListRunner : BaseRunner, IConsoleRunner
 
 	private async Task<ExitCode> Summary()
 	{
-		var albumCountTask = _dbService.TotalAlbumCount();
-		var photoCountTask = _dbService.TotalPhotoCount();
-		var reverseGeocodeCacheCountTask = _dbService.TotalReverseGeocodeCacheCount();
-		await Task.WhenAll(albumCountTask, photoCountTask, reverseGeocodeCacheCountTask);
-		var albumCount = await albumCountTask;
-		var photoCount = await photoCountTask;
-		var reverseGeocodeCacheCount = await reverseGeocodeCacheCountTask;
+		// One after the other: the queries share a DbContext, which doesn't support concurrent operations.
+		var albumCount = await _dbService.TotalAlbumCount();
+		var photoCount = await _dbService.TotalPhotoCount();
+		var reverseGeocodeCacheCount = await _dbService.TotalReverseGeocodeCacheCount();
 
 		var table = new Table();
 		table.AddColumn(new TableColumn("Table"));
