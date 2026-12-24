@@ -34,7 +34,8 @@ public static class ArchiveSchema
 				.SqlQueryRaw<string>($"SELECT \"MigrationId\" AS \"Value\" FROM \"{HistoryTableName}\" ORDER BY \"MigrationId\"")
 				.ToListAsync(cancellationToken);
 		}
-		catch (SqliteException ex) when (ex.SqliteErrorCode is 14 /* SQLITE_CANTOPEN */)
+		// SQLITE_READONLY: a WAL database opened read-only in a folder where the -shm file can't be created; open it immutable instead.
+		catch (SqliteException ex) when (ex.SqliteErrorCode is 14 /* SQLITE_CANTOPEN */ or 8 /* SQLITE_READONLY */)
 		{
 			return new ArchiveSchemaCheckResult(ArchiveSchemaStatus.DatabaseNotFound, null, [], knownMigrationIds);
 		}
@@ -105,7 +106,7 @@ public record ArchiveSchemaCheckResult(ArchiveSchemaStatus Status, string? Lates
 	public string Message => Status switch
 	{
 		ArchiveSchemaStatus.Compatible => $"Archive database schema is compatible ({LatestAppliedMigrationId}).",
-		ArchiveSchemaStatus.DatabaseNotFound => "Archive database file is not found or can't be opened.",
+		ArchiveSchemaStatus.DatabaseNotFound => "Archive database file is not found or can't be opened (in a read-only folder, open it immutable).",
 		ArchiveSchemaStatus.NotAnArchive => "The file is not a photo-cli archive database.",
 		ArchiveSchemaStatus.OlderThanSupported =>
 			$"Archive database was created by an older photo-cli version ({LatestAppliedMigrationId ?? "none"}). Run `photo-cli archive` with the current photo-cli version to upgrade it.",

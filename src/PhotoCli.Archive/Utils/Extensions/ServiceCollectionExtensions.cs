@@ -15,9 +15,11 @@ public static class ServiceCollectionExtensions
 	/// <param name="archiveDatabaseOptions">Archive folder and database file.</param>
 	/// <param name="readOnly">Opens the SQLite database read-only, so the archive can't be modified (and a missing database file isn't created).</param>
 	/// <param name="toolOptions">photo-cli settings, defaults when null.</param>
-	public static IServiceCollection AddArchiveReadServices(this IServiceCollection services, ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, ToolOptions? toolOptions = null)
+	/// <param name="immutable">Only with <paramref name="readOnly"/>: see <see cref="ArchiveConnectionString"/>.</param>
+	public static IServiceCollection AddArchiveReadServices(this IServiceCollection services, ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, ToolOptions? toolOptions = null,
+		bool immutable = false)
 	{
-		var connectionString = ArchiveConnectionString(archiveDatabaseOptions, readOnly);
+		var connectionString = ArchiveConnectionString(archiveDatabaseOptions, readOnly, immutable);
 		services.AddDbContext<ArchiveDbContext>(o => o.UseSqlite(connectionString));
 		services.AddScoped<IArchiveDbContextProvider, McpArchiveDbContextProvider>();
 		services.AddSingleton(archiveDatabaseOptions);
@@ -41,9 +43,25 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
-	public static string ArchiveConnectionString(ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly)
+	/// <summary>
+	/// Connection string of the archive database.
+	/// </summary>
+	/// <param name="archiveDatabaseOptions">Archive folder and database file.</param>
+	/// <param name="readOnly">Opens the database read-only.</param>
+	/// <param name="immutable">
+	/// Only with <paramref name="readOnly"/>: opens the database with SQLite's immutable flag, without locks or a WAL index. Archives are in WAL mode, and SQLite
+	/// can't open a WAL database read-only when it can't create the -shm file next to it: use this for archives in folders the process can't write to
+	/// (read-only mounts). SQLite then doesn't notice changes made while connections are open; reopen them (<see cref="SqliteConnection.ClearAllPools"/>) after
+	/// the database file changes.
+	/// </param>
+	public static string ArchiveConnectionString(ArchiveDatabaseOptions archiveDatabaseOptions, bool readOnly, bool immutable = false)
 	{
-		var builder = new SqliteConnectionStringBuilder { DataSource = archiveDatabaseOptions.DatabaseFilePath };
+		if (immutable && !readOnly)
+		{
+			throw new ArgumentException("An immutable connection must be read-only.", nameof(immutable));
+		}
+		var dataSource = immutable ? $"{new Uri(System.IO.Path.GetFullPath(archiveDatabaseOptions.DatabaseFilePath)).AbsoluteUri}?immutable=1" : archiveDatabaseOptions.DatabaseFilePath;
+		var builder = new SqliteConnectionStringBuilder { DataSource = dataSource };
 		if (readOnly)
 		{
 			builder.Mode = SqliteOpenMode.ReadOnly;

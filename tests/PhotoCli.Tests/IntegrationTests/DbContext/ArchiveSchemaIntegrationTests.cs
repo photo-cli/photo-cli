@@ -120,6 +120,41 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		result.Status.Should().Be(ArchiveSchemaStatus.Compatible);
 	}
 
+	[Fact]
+	public async Task Check_GivenWalArchiveInReadOnlyFolder_ShouldOnlyOpenImmutable()
+	{
+		if (OperatingSystem.IsWindows())
+			return;
+		var readOnlyFolder = Path.Combine(_folder, "read only folder #1");
+		Directory.CreateDirectory(readOnlyFolder);
+		var databasePath = Path.Combine(readOnlyFolder, Constants.ArchiveSQLiteDatabaseFileName);
+		File.Copy(Path.Combine("TestImages", "ArchiveUnix", Constants.ArchiveSQLiteDatabaseFileName), databasePath);
+		File.SetUnixFileMode(readOnlyFolder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+		try
+		{
+			await using (var readOnly = CreateContext(databasePath, true))
+				(await ArchiveSchema.Check(readOnly)).Status.Should().Be(ArchiveSchemaStatus.DatabaseNotFound);
+
+			await using var immutable = CreateContext(databasePath, true, immutable: true);
+			(await ArchiveSchema.Check(immutable)).Status.Should().Be(ArchiveSchemaStatus.Compatible);
+			(await immutable.Photos.CountAsync()).Should().BePositive();
+			Directory.GetFiles(readOnlyFolder).Should().ContainSingle();
+		}
+		finally
+		{
+			SqliteConnection.ClearAllPools();
+			File.SetUnixFileMode(readOnlyFolder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+		}
+	}
+
+	[Fact]
+	public void ArchiveConnectionString_GivenImmutableWithoutReadOnly_ShouldThrow()
+	{
+		var act = () => ServiceCollectionExtensions.ArchiveConnectionString(new ArchiveDatabaseOptions(_folder), false, immutable: true);
+
+		act.Should().Throw<ArgumentException>();
+	}
+
 	[Theory]
 	[InlineData(new[] { "1_a", "2_b" }, new[] { "1_a", "2_b" }, ArchiveSchemaStatus.Compatible)]
 	[InlineData(new[] { "1_a", "2_b" }, new[] { "1_a" }, ArchiveSchemaStatus.OlderThanSupported)]
@@ -139,9 +174,9 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 		return databasePath;
 	}
 
-	private static ArchiveDbContext CreateContext(string databasePath, bool readOnly)
+	private static ArchiveDbContext CreateContext(string databasePath, bool readOnly, bool immutable = false)
 	{
-		var connectionString = ServiceCollectionExtensions.ArchiveConnectionString(new ArchiveDatabaseOptions(Path.GetDirectoryName(databasePath)!, databasePath), readOnly);
+		var connectionString = ServiceCollectionExtensions.ArchiveConnectionString(new ArchiveDatabaseOptions(Path.GetDirectoryName(databasePath)!, databasePath), readOnly, immutable);
 		var options = new DbContextOptionsBuilder<ArchiveDbContext>().UseSqlite(connectionString).Options;
 		return new ArchiveDbContext(options);
 	}
