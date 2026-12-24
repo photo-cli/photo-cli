@@ -6,7 +6,8 @@ namespace PhotoCli.Tests.IntegrationTests.DbContext;
 
 public class McpServerStartupIntegrationTests : IDisposable
 {
-	private readonly string _folder = Path.Combine(Path.GetTempPath(), "photo-cli-mcp-startup-tests", Guid.NewGuid().ToString("N"));
+	// Directly in the temp folder: Dispose deletes it, and nothing is left behind.
+	private readonly string _folder = Path.Combine(Path.GetTempPath(), $"photo-cli-mcp-startup-tests-{Guid.NewGuid():N}");
 	private readonly StringWriter _error = new();
 	private readonly System.IO.Abstractions.FileSystem _fileSystem = new();
 

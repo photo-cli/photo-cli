@@ -8,7 +8,8 @@ public class PhotoImageServiceIntegrationTests : IDisposable
 {
 	private const int JpegQuality = 80;
 
-	private readonly string _folder = Path.Combine(Path.GetTempPath(), "photo-cli-image-tests", Guid.NewGuid().ToString("N"));
+	// Directly in the temp folder: Dispose deletes it, and nothing is left behind.
+	private readonly string _folder = Path.Combine(Path.GetTempPath(), $"photo-cli-image-tests-{Guid.NewGuid():N}");
 
 	public PhotoImageServiceIntegrationTests()
 	{
@@ -73,6 +74,14 @@ public class PhotoImageServiceIntegrationTests : IDisposable
 
 		result.Status.Should().Be(PhotoImageStatus.OutsideArchive);
 		result.Bytes.Should().BeNull();
+	}
+
+	[Fact]
+	public void Resolve_GivenNullCharacterOnTheRealFileSystem_ShouldReturnNullWithoutThrowing()
+	{
+		var sut = new ArchivePathResolver(new System.IO.Abstractions.FileSystem(), new ArchiveDatabaseOptions(_folder));
+
+		sut.Resolve("a\0b.jpg").Should().BeNull();
 	}
 
 	private static void CopyFolder(string source, string target)

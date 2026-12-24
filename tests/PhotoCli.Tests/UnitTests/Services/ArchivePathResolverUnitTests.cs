@@ -77,14 +77,6 @@ public class ArchivePathResolverUnitTests
 		_sut.Resolve(relativePath).Should().BeNull();
 	}
 
-	[Fact]
-	public void Resolve_GivenNullCharacterOnTheRealFileSystem_ShouldReturnNullWithoutThrowing()
-	{
-		var sut = new ArchivePathResolver(new System.IO.Abstractions.FileSystem(), new ArchiveDatabaseOptions(Path.GetTempPath()));
-
-		sut.Resolve("a\0b.jpg").Should().BeNull();
-	}
-
 	[Theory]
 	[InlineData(".")]
 	[InlineData("./")]

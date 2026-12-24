@@ -8,7 +8,8 @@ namespace PhotoCli.Tests.IntegrationTests.DbContext;
 
 public class ArchiveSchemaIntegrationTests : IDisposable
 {
-	private readonly string _folder = Path.Combine(Path.GetTempPath(), "photo-cli-schema-tests", Guid.NewGuid().ToString("N"));
+	// Directly in the temp folder: Dispose deletes it, and nothing is left behind.
+	private readonly string _folder = Path.Combine(Path.GetTempPath(), $"photo-cli-schema-tests-{Guid.NewGuid():N}");
 
 	public ArchiveSchemaIntegrationTests()
 	{

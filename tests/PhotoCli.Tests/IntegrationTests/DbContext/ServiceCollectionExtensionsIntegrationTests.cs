@@ -10,7 +10,8 @@ namespace PhotoCli.Tests.IntegrationTests.DbContext;
 /// </summary>
 public class ServiceCollectionExtensionsIntegrationTests : IDisposable
 {
-	private readonly string _folder = Path.Combine(Path.GetTempPath(), "photo-cli-read-services-tests", Guid.NewGuid().ToString("N"));
+	// Directly in the temp folder: Dispose deletes it, and nothing is left behind.
+	private readonly string _folder = Path.Combine(Path.GetTempPath(), $"photo-cli-read-services-tests-{Guid.NewGuid():N}");
 
 	public ServiceCollectionExtensionsIntegrationTests()
 	{
