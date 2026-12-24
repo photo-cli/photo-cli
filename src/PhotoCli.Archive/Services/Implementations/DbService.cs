@@ -230,23 +230,22 @@ public class DbService : IDbService
 			var existingAddressAlbums = await _archiveDbContext.Albums.FromSqlRaw(query, addressIndexValue).ToListAsync();
 
 			if (existingAddressAlbums.Count > 0)
+			{
 				continue;
+			}
+
+			var levelAbove = await LevelAboveHoldingAllPhotos(addressPhotos, propertyName);
+			if (levelAbove != null)
+			{
+				_logger.LogInformation("Address {Address} of {PropertyName} gets no album: every photo with it has it on {LevelAbove}, whose album holds them",
+					addressIndexValue, propertyName, levelAbove);
+				continue;
+			}
 
 			// Checked before the album reaches the change tracker: a later SaveChanges (the reverse geocode cache) would persist it.
 			if (isDryRun)
 			{
 				_logger.LogInformation("On dry run, address album: {AlbumName} is not saved on DB", addressIndexValue);
-				continue;
-			}
-
-			var samePlaceAlbum = await SamePlaceAddressAlbum(addressPhotos, propertyName);
-			if (samePlaceAlbum != null)
-			{
-				var extendResult = await AddAddressToAlbum(samePlaceAlbum, propertyName, addressIndexValue);
-				if (extendResult != AlbumResult.Successful)
-				{
-					return extendResult;
-				}
 				continue;
 			}
 
@@ -278,26 +277,38 @@ public class DbService : IDbService
 	];
 
 	/// <summary>
-	/// The address album of the same place on another level, null when there is none. A place is the same when a photo has its name on both levels: a single level
-	/// address is also its formatted address, a city-state repeats its name on the next level. Different places with the same name on different levels (Georgia the
-	/// country and the US state) never share a photo, so each gets its own album.
+	/// The level above an address level whose album holds every photo with the address, null when there is none. That's the case of the same place named on two
+	/// levels: a single level address is also its formatted address, a city-state is its own region, a city lies in the state named after it. Every photo with the
+	/// address, in this run and in the archive, must have it on the level above too; otherwise the level gets an album of its own (New York the state, and the third
+	/// level New York that also holds a village in England). An album is never extended with another level, so a different place sharing the name never joins it.
+	/// The answer depends only on the photos, not on how they were split into runs: once a photo has the address without the level above, it always has.
 	/// </summary>
-	private async Task<AlbumEntity?> SamePlaceAddressAlbum(IGrouping<string, PhotoEntity> addressPhotos, string propertyName)
+	private async Task<string?> LevelAboveHoldingAllPhotos(IGrouping<string, PhotoEntity> addressPhotos, string propertyName)
 	{
 		var address = addressPhotos.Key;
-		var otherLevels = AddressPropertyNames.Where(other => other != propertyName && addressPhotos.Any(photo => GetPropertyStringValueOrDefault(photo, other) == address));
-		foreach (var otherLevel in otherLevels)
+		foreach (var levelAbove in LevelsAbove(propertyName).Where(level => addressPhotos.All(photo => GetPropertyStringValueOrDefault(photo, level) == address)))
 		{
-			var query = $"SELECT * FROM Albums WHERE JSON_EXTRACT(Configuration, '$.ReverseGeocode.{otherLevel}') = {{0}} AND JSON_EXTRACT(Configuration, '$.ReverseGeocode.{propertyName}') IS NULL "
-				+ "AND IsDeleted = 0";
-			var album = await _archiveDbContext.Albums.FromSqlRaw(query, address).OrderBy(a => a.Id).FirstOrDefaultAsync();
-			if (album != null)
+			// The photos of the run are checked above: on a dry run they aren't saved.
+			var archiveHasItWithoutLevelAbove = await _archiveDbContext.Photos.AnyAsync(p => !p.IsDeleted && EF.Property<string?>(p, propertyName) == address
+				&& EF.Property<string?>(p, levelAbove) != address);
+			if (!archiveHasItWithoutLevelAbove)
 			{
-				return album;
+				return levelAbove;
 			}
 		}
 
 		return null;
+	}
+
+	/// <summary>
+	/// The levels above an address level, which can hold its photos: the address levels before it. Every address level is above the formatted address, as the formatted
+	/// address of a single level address is that address.
+	/// </summary>
+	private static IEnumerable<string> LevelsAbove(string propertyName)
+	{
+		var levelIndex = Array.IndexOf(AddressPropertyNames, propertyName);
+		var addressLevels = AddressPropertyNames.Skip(1);
+		return levelIndex == 0 ? addressLevels : addressLevels.Take(levelIndex - 1);
 	}
 
 	/// <summary>
@@ -321,30 +332,6 @@ public class DbService : IDbService
 	}
 
 	private Task<bool> AlbumNameExists(string name) => _archiveDbContext.Albums.AnyAsync(a => a.Name == name && !a.IsDeleted);
-
-	/// <summary>
-	/// Adds an address level to the address album of the same place, which then holds the photos of both levels.
-	/// </summary>
-	private async Task<AlbumResult> AddAddressToAlbum(AlbumEntity album, string propertyName, string address)
-	{
-		if (!DeserializeConfiguration<AlbumConfiguration>(album.Configuration, out var configuration))
-		{
-			return AlbumResult.Successful;
-		}
-
-		var reverseGeocode = configuration.ReverseGeocode ?? new AlbumReverseGeocode();
-		SetPropertyStringValue(reverseGeocode, propertyName, address);
-		album.Configuration = SerializeConfiguration(configuration with { ReverseGeocode = reverseGeocode });
-		album.ModifiedAt = DateTime.Now;
-		_archiveDbContext.Albums.Update(album);
-		var affectedRows = await _archiveDbContext.SaveChangesAsync();
-		if (affectedRows != 1)
-		{
-			return AlbumResult.DataInconsistency;
-		}
-		_logger.LogInformation("Address album {AlbumName} ({AlbumId}) also holds the photos of {PropertyName}", album.Name, album.Id, propertyName);
-		return AlbumResult.Successful;
-	}
 
 	public async Task<TResponse?> GetReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, ReverseGeocodeProvider provider)
 	{
