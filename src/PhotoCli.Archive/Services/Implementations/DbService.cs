@@ -48,8 +48,10 @@ public class DbService : IDbService
 
 		if (isDryRun)
 		{
+			// The unsaved photos (without ids) still go to the album steps, which skip saving on a dry run but report what they would do.
 			_logger.LogInformation("On dry run, {PhotoCount} photos, changes are not persist on DB", photoEntities.Count);
-			return new ArchiveResult(true, []);
+			_consoleWriter.ProgressFinish(progressName);
+			return new ArchiveResult(true, photoEntities);
 		}
 
 		_logger.LogInformation("Sending {PhotoCount} photos to DB", photoEntities.Count);

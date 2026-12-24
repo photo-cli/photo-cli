@@ -265,6 +265,22 @@ public class ArchiveVerbEndToEndTests : BaseEndToEndTests
 		}
 	}
 
+	[Fact]
+	public async Task Run_DryRunWithNewIndividualAlbum_ShouldSucceed()
+	{
+		var outputFolder = OutputFolderForE2ETestPrivateToEachTest();
+		var args = CommandLineArgumentsFakes.ArchiveBuildCommandLineOptionsWithoutOutputPath(TestImagesPathHelper.SingleFolder(), true);
+		CommandLineArgumentsFakes.AddOutputPathOptions(outputFolder, args);
+		args.Add("-y");
+		args.Add(nameof(ArchiveAlbumType.Individual));
+		args.Add("-a");
+		args.Add("dry run album");
+
+		await RunMainRaw(args);
+
+		DeleteOutput(outputFolder);
+	}
+
 	#endregion
 
 	#region Companions

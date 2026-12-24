@@ -119,9 +119,25 @@ public class ArchiveDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 		var actualAffectedRowsArchiveResult = await sut.Archive(photos, true);
 
 		actualAffectedRowsArchiveResult.Success.Should().Be(true);
-		actualAffectedRowsArchiveResult.Photos.Should().BeEmpty();
-		var savedPhotoEntities = await archiveDbContextProvider.CreateOrGetInstance().Photos.ToListAsync();
+		// The album steps of a dry run need the photos, they get them unsaved.
+		actualAffectedRowsArchiveResult.Photos.Should().ContainSingle().Which.Id.Should().Be(0);
+		var archiveDbContext = archiveDbContextProvider.CreateOrGetInstance();
+		archiveDbContext.ChangeTracker.HasChanges().Should().BeFalse();
+		var savedPhotoEntities = await archiveDbContext.Photos.ToListAsync();
 		savedPhotoEntities.Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task Archive_DryRunWithIndividualAlbum_ShouldSucceedWithoutSavingTheAlbum()
+	{
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var photos = new List<Photo> { PhotoFakes.WithTargetRelativePathAndOutput("", OutputPath) };
+
+		var archiveResult = await sut.Archive(photos, true);
+		var newAlbumResult = await sut.NewIndividualAlbum(AlbumNameFakes.Sample(1), archiveResult.Photos, true);
+
+		newAlbumResult.Should().Be(AlbumResult.Successful);
+		(await archiveDbContextProvider.CreateOrGetInstance().Albums.ToListAsync()).Should().BeEmpty();
 	}
 
 	[Fact]
