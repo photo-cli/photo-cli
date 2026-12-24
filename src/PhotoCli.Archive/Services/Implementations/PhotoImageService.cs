@@ -79,7 +79,7 @@ public class PhotoImageService : IPhotoImageService
 
 		if (!_fileSystem.File.Exists(fullPath))
 		{
-			return PhotoImageResult.Failure(PhotoImageStatus.FileNotFound, $"Photo file not found on disk: {relativePath}");
+			return FileNotFound(relativePath);
 		}
 
 		try
@@ -125,6 +125,11 @@ public class PhotoImageService : IPhotoImageService
 			_logger.LogDebug(ex, "ImageSharp can't decode {RelativePath}, falling back to ImageMagick", relativePath);
 			return await RenderWithImageMagick(fullPath, relativePath, size, cropSquare, jpegQuality, cancellationToken);
 		}
+		catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+		{
+			// Removed after the Exists check.
+			return FileNotFound(relativePath);
+		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			// I/O and processing errors, and any other failure (for example InvalidMemoryOperationException): one photo must not fail a whole batch.
@@ -132,6 +137,9 @@ public class PhotoImageService : IPhotoImageService
 			return PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Failed to load image: {relativePath}");
 		}
 	}
+
+	private static PhotoImageResult FileNotFound(string relativePath) =>
+		PhotoImageResult.Failure(PhotoImageStatus.FileNotFound, $"Photo file not found on disk: {relativePath}");
 
 	private static bool IsTooLarge(long width, long height) => width * height > MaxPixelCount;
 
@@ -188,6 +196,10 @@ public class PhotoImageService : IPhotoImageService
 			using var outputStream = new MemoryStream();
 			await image.WriteAsync(outputStream, MagickFormat.Jpeg, cancellationToken);
 			return PhotoImageResult.Success(outputStream.ToArray(), JpegMimeType);
+		}
+		catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
+		{
+			return FileNotFound(relativePath);
 		}
 		catch (MagickException ex)
 		{

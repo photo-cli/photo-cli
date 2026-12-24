@@ -643,4 +643,48 @@ public class PhotoImageServiceUnitTests
 	}
 
 	#endregion
+
+	#region File removed while rendering
+
+	[Theory]
+	[InlineData(typeof(FileNotFoundException))]
+	[InlineData(typeof(DirectoryNotFoundException))]
+	public async Task LoadAndResize_GivenFileRemovedAfterTheExistsCheck_ShouldReturnFileNotFound(Type exceptionType)
+	{
+		var mockFileSystem = new MockFileSystem();
+		var file = new Mock<IFile>();
+		file.Setup(s => s.Exists(It.IsAny<string>())).Returns(true);
+		file.Setup(s => s.OpenRead(It.IsAny<string>())).Throws((Exception)Activator.CreateInstance(exceptionType)!);
+		var fileSystem = new Mock<IFileSystem>();
+		fileSystem.Setup(s => s.Path).Returns(mockFileSystem.Path);
+		fileSystem.Setup(s => s.File).Returns(file.Object);
+		var sut = CreateSut(fileSystem.Object, ArchivePath);
+
+		var result = await sut.LoadAndResize("photo.jpg", 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.FileNotFound);
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenFileRemovedBeforeImageMagickReadsIt_ShouldReturnFileNotFound()
+	{
+		// ImageSharp can't decode HEIC, ImageMagick opens the file a second time.
+		var heicBytes = await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath);
+		var (mockFileSystem, relativePath) = FileSystemWithPhoto(heicBytes);
+		var file = new Mock<IFile>();
+		file.Setup(s => s.Exists(It.IsAny<string>())).Returns(true);
+		var openCount = 0;
+		file.Setup(s => s.OpenRead(It.IsAny<string>())).Returns((string path) => ++openCount == 1 ? mockFileSystem.File.OpenRead(path) : throw new FileNotFoundException());
+		var fileSystem = new Mock<IFileSystem>();
+		fileSystem.Setup(s => s.Path).Returns(mockFileSystem.Path);
+		fileSystem.Setup(s => s.File).Returns(file.Object);
+		var sut = CreateSut(fileSystem.Object, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.FileNotFound);
+		file.Verify(s => s.OpenRead(It.IsAny<string>()), Times.Exactly(2));
+	}
+
+	#endregion
 }
