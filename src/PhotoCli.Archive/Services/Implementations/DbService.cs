@@ -675,7 +675,8 @@ public class DbService : IDbService
 
 	public async Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit)
 	{
-		if (limit <= 0)
+		// SQLite refuses a NaN parameter, and a center that is not finite makes every distance NaN; a negative radius contains no photo.
+		if (limit <= 0 || !(radiusKm >= 0) || !double.IsFinite(latitude) || !double.IsFinite(longitude))
 		{
 			return [];
 		}
@@ -691,9 +692,15 @@ public class DbService : IDbService
 			query = query.Where(p => p.Longitude >= minLongitude && p.Longitude <= maxLongitude);
 		}
 
-		// Only the nearest `limit` photos are kept while reading, so memory doesn't grow with the number of photos in the area.
-		var farthestFirst = Comparer<(double DistanceKm, string Path)>.Create((a, b) => -a.CompareTo(b));
-		var nearest = new PriorityQueue<PhotoNearLocationResult, (double DistanceKm, string Path)>(limit + 1, farthestFirst);
+		// Only the nearest `limit` photos are kept while reading, so memory doesn't grow with the number of photos in the area. The queue starts empty and grows
+		// with the photos found, not with the limit. Photos at the same distance are ordered by path ordinally, the same way whatever the culture of the host.
+		var nearestFirst = Comparer<(double DistanceKm, string Path)>.Create((a, b) =>
+		{
+			var byDistance = a.DistanceKm.CompareTo(b.DistanceKm);
+			return byDistance != 0 ? byDistance : string.CompareOrdinal(a.Path, b.Path);
+		});
+		var farthestFirst = Comparer<(double DistanceKm, string Path)>.Create((a, b) => nearestFirst.Compare(b, a));
+		var nearest = new PriorityQueue<PhotoNearLocationResult, (double DistanceKm, string Path)>(farthestFirst);
 		var candidates = query.Select(p => new { p.Path, p.DateTaken, p.Latitude, p.Longitude, p.ReverseGeocodeFormatted }).AsAsyncEnumerable();
 		await foreach (var photo in candidates)
 		{
@@ -710,7 +717,7 @@ public class DbService : IDbService
 		}
 
 		return nearest.UnorderedItems
-			.OrderBy(item => item.Priority)
+			.OrderBy(item => item.Priority, nearestFirst)
 			.Select(item => item.Element)
 			.ToList();
 	}
