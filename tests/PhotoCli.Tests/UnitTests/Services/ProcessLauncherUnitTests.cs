@@ -38,6 +38,19 @@ public class ProcessLauncherUnitTests
 		await launch.Should().NotThrowAsync();
 	}
 
+	[Fact]
+	public async Task Launch_GivenCommandExitsWithNonZeroCode_ShouldThrow()
+	{
+		if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+			return;
+
+		var sut = CreateSut("/bin/sh", "-c 'exit 3' sh");
+
+		var launch = () => sut.Launch(["/archive/missing.jpg"]);
+
+		(await launch.Should().ThrowAsync<PhotoCliException>()).WithMessage("*exited with code 3*");
+	}
+
 	private static ProcessLauncher CreateSut(string command, string argumentPrefix)
 	{
 		var toolOptions = ToolOptionFakes.Create();

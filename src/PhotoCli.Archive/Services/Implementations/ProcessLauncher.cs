@@ -42,6 +42,8 @@ public class ProcessLauncher : IProcessLauncher
 			throw new PhotoCliException("Failed to start preview process");
 
 		await process.WaitForExitAsync();
+		if (process.ExitCode != 0)
+			throw new PhotoCliException($"Preview process `{_toolOptions.MacOsCommand}` exited with code {process.ExitCode} while opening {filePathsList.Count} file(s)");
 	}
 
 	/// <summary>
