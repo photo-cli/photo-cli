@@ -422,4 +422,167 @@ public class ArchiveQueryMcpToolsUnitTests
 	}
 
 	#endregion
+
+	#region GetPhoto
+
+	[Fact]
+	public async Task GetPhoto_GivenExistingPath_ShouldSerializeFullMetadataWithoutNullValues()
+	{
+		var photo = PhotoEntityFakes.CreateWithExifData(exifData: ExifDataFakes.WithReverseGeocodes(["Italy", "Arezzo"]), sha1Hash: "abc", id: 7)
+			with { DateTaken = new DateTime(2008, 10, 22, 16, 28, 39), Latitude = 43.4674, Longitude = 11.8851 };
+		_dbServiceMock.Setup(s => s.GetPhotoByPath("7.jpg")).ReturnsAsync(photo);
+
+		var result = await Sut.GetPhoto("7.jpg");
+
+		var json = JsonSerializer.Deserialize<JsonElement>(result);
+		using (new AssertionScope())
+		{
+			json.GetProperty("Id").GetInt64().Should().Be(7);
+			json.GetProperty("Path").GetString().Should().Be("7.jpg");
+			json.GetProperty("DateTaken").GetDateTime().Should().Be(new DateTime(2008, 10, 22, 16, 28, 39));
+			json.GetProperty("Latitude").GetDouble().Should().Be(43.4674);
+			json.GetProperty("Longitude").GetDouble().Should().Be(11.8851);
+			json.GetProperty("Address1").GetString().Should().Be("Italy");
+			json.GetProperty("Address2").GetString().Should().Be("Arezzo");
+			json.GetProperty("Sha1Hash").GetString().Should().Be("abc");
+			json.TryGetProperty("CreatedAt", out _).Should().BeTrue();
+			json.TryGetProperty("Address3", out _).Should().BeFalse("null values are left out");
+			json.TryGetProperty("Year", out _).Should().BeFalse("null values are left out");
+		}
+	}
+
+	[Fact]
+	public async Task GetPhoto_GivenMissingPath_ShouldReturnNotFoundText()
+	{
+		_dbServiceMock.Setup(s => s.GetPhotoByPath("x.jpg")).ReturnsAsync((PhotoEntity?)null);
+
+		var result = await Sut.GetPhoto("x.jpg");
+
+		result.Should().Be("No photo found with path: x.jpg");
+	}
+
+	#endregion
+
+	#region ListAlbums
+
+	[Fact]
+	public async Task ListAlbums_ShouldSerializeIdNameTypeNameCreatedAtAndConfiguration()
+	{
+		var album = AlbumEntityFakes.WithReverseGeocodeAndId(3, new AlbumReverseGeocode(Address1: "Italy"));
+		_dbServiceMock.Setup(s => s.GetAllAlbums()).ReturnsAsync([album]);
+
+		var result = await Sut.ListAlbums();
+
+		var json = JsonSerializer.Deserialize<JsonElement[]>(result)!.Should().ContainSingle().Subject;
+		using (new AssertionScope())
+		{
+			json.GetProperty("Id").GetInt32().Should().Be(3);
+			json.GetProperty("Name").GetString().Should().Be(album.Name);
+			json.GetProperty("Type").GetString().Should().Be("ReverseGeocode");
+			json.GetProperty("CreatedAt").GetDateTime().Should().Be(album.CreatedAt);
+			json.GetProperty("Configuration").GetString().Should().Be(album.Configuration);
+		}
+	}
+
+	#endregion
+
+	#region GetStatistics
+
+	[Theory]
+	[InlineData("week")]
+	[InlineData("")]
+	public async Task GetStatistics_GivenUnknownGroupBy_ShouldReturnUsageMessage(string groupBy)
+	{
+		_dbServiceMock.Setup(s => s.GetPhotoStatistics(groupBy)).ReturnsAsync([]);
+
+		var result = await Sut.GetStatistics(groupBy);
+
+		result.Should().Be($"Unknown groupBy value '{groupBy}'. Use: year, month, location, address1, address2, address3, address4");
+	}
+
+	[Theory]
+	[InlineData("year")]
+	[InlineData(" Year ")]
+	[InlineData("ADDRESS4")]
+	public async Task GetStatistics_GivenKnownGroupByOnEmptyArchive_ShouldReturnEmptyJsonArray(string groupBy)
+	{
+		_dbServiceMock.Setup(s => s.GetPhotoStatistics(groupBy)).ReturnsAsync([]);
+
+		var result = await Sut.GetStatistics(groupBy);
+
+		result.Should().Be("[]");
+	}
+
+	[Fact]
+	public async Task GetStatistics_GivenRows_ShouldSerializeThemWithoutNullValues()
+	{
+		_dbServiceMock.Setup(s => s.GetPhotoStatistics("year")).ReturnsAsync([new PhotoStatisticsRow(2008, null, null, 4)]);
+
+		var result = await Sut.GetStatistics();
+
+		result.Should().Be("[{\"Year\":2008,\"Count\":4}]");
+	}
+
+	#endregion
+
+	#region ViewPhotosByAlbumId
+
+	[Fact]
+	public async Task ViewPhotosByAlbumId_GivenExistingAlbum_ShouldReturnHeaderListAndImagePerPhoto()
+	{
+		var photos = new List<PhotoEntity>
+		{
+			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 1),
+			PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 16), 2),
+		};
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(4)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
+		SetupImageServiceReturnsJpeg();
+
+		var result = await Sut.ViewPhotosByAlbumId(4);
+
+		result.Content.Should().HaveCount(2 + 2 * 2);
+		((TextContentBlock)result.Content[0]).Text.Should().Be("Showing 2 photo(s) inline in date order.");
+		result.Content.OfType<ImageContentBlock>().Should().HaveCount(2);
+	}
+
+	[Fact]
+	public async Task ViewPhotosByAlbumId_GivenMissingAlbum_ShouldReturnNotFoundText()
+	{
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(99)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.AlbumNotFound, []));
+
+		var result = await Sut.ViewPhotosByAlbumId(99);
+
+		result.Content.Should().ContainSingle().Which.Should().BeOfType<TextContentBlock>()
+			.Which.Text.Should().Be("Album with id 99 not found.");
+	}
+
+	[Fact]
+	public async Task ViewPhotosByAlbumId_GivenInvalidConfiguration_ShouldReturnInvalidConfigurationText()
+	{
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(5)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.ExistingConfigurationNotInCorrectFormat, []));
+
+		var result = await Sut.ViewPhotosByAlbumId(5);
+
+		result.Content.Should().ContainSingle().Which.Should().BeOfType<TextContentBlock>()
+			.Which.Text.Should().Be("Album with id 5 has invalid configuration.");
+	}
+
+	#endregion
+
+	#region View arguments
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(-1)]
+	public async Task ViewPhoto_GivenNonPositiveMaxDimension_ShouldUseTheDefault(int maxDimension)
+	{
+		_dbServiceMock.Setup(s => s.GetPhotoByPath("1.jpg")).ReturnsAsync(PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 1));
+		SetupImageServiceReturnsJpeg();
+
+		await Sut.ViewPhoto("1.jpg", maxDimension);
+
+		_photoImageServiceMock.Verify(s => s.LoadAndResize("1.jpg", 1280, 80, It.IsAny<CancellationToken>()), Times.Once);
+	}
+
+	#endregion
 }
