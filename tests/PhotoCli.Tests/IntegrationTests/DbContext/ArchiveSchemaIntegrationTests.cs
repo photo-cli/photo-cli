@@ -270,6 +270,8 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	[InlineData("/Volumes/nas/a b?/100%/photo-cli.sqlite3", false, "file:///Volumes/nas/a%20b%3F/100%25/photo-cli.sqlite3")]
 	[InlineData("/fotoğraflar/photo-cli.sqlite3", false, "file:///foto%C4%9Fraflar/photo-cli.sqlite3")]
 	[InlineData(@"/back\slash/photo-cli.sqlite3", false, "file:///back%5Cslash/photo-cli.sqlite3")]
+	// Path.GetFullPath keeps the extended-length prefix: Windows reads //?/C:/... as the device path \\?\C:\...
+	[InlineData(@"\\?\C:\photos\photo-cli.sqlite3", true, "file:////%3F/C:/photos/photo-cli.sqlite3")]
 	public void SqliteFileUri_GivenFullPath_ShouldBuildUriSqliteReadsAsThatPath(string fullPath, bool isWindows, string expectedUri)
 	{
 		ServiceCollectionExtensions.SqliteFileUri(fullPath, isWindows).Should().Be(expectedUri);
