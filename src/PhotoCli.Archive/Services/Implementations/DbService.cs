@@ -238,6 +238,17 @@ public class DbService : IDbService
 				continue;
 			}
 
+			// Albums are found by name, so an address naming an existing album doesn't get a second album with that name: a single level address is also its
+			// formatted address, a city-state is its own region.
+			var sameNameAlbum = await GetAlbumByName(addressIndexValue);
+			if (sameNameAlbum != null)
+			{
+				var extendResult = await AddAddressToAlbum(sameNameAlbum, propertyName, addressIndexValue);
+				if (extendResult != AlbumResult.Successful)
+					return extendResult;
+				continue;
+			}
+
 			var albumAddress = new AlbumReverseGeocode();
 			SetPropertyStringValue(albumAddress, propertyName, addressIndexValue);
 			var albumConfiguration = SerializeConfiguration(new AlbumConfiguration(ReverseGeocode: albumAddress));
@@ -252,6 +263,38 @@ public class DbService : IDbService
 				return AlbumResult.DataInconsistency;
 		}
 
+		return AlbumResult.Successful;
+	}
+
+	/// <summary>
+	/// Adds an address level to the address album with the same name, which then holds the photos of both levels. A user defined album with that name is left as it is.
+	/// </summary>
+	private async Task<AlbumResult> AddAddressToAlbum(AlbumEntity album, string propertyName, string address)
+	{
+		if (album.Type != AlbumType.ReverseGeocode)
+		{
+			_logger.LogWarning("Address album {AlbumName} is not created, a user defined album has this name", address);
+			return AlbumResult.Successful;
+		}
+
+		if (!DeserializeConfiguration<AlbumConfiguration>(album.Configuration, out var configuration))
+			return AlbumResult.Successful;
+
+		var reverseGeocode = configuration.ReverseGeocode ?? new AlbumReverseGeocode();
+		if (GetNonNullAlbumReverseGeocodeKeyValues(reverseGeocode).ContainsKey(propertyName))
+		{
+			_logger.LogWarning("Address album {AlbumName} ({AlbumId}) has another {PropertyName}, it is left as it is", address, album.Id, propertyName);
+			return AlbumResult.Successful;
+		}
+
+		SetPropertyStringValue(reverseGeocode, propertyName, address);
+		album.Configuration = SerializeConfiguration(configuration with { ReverseGeocode = reverseGeocode });
+		album.ModifiedAt = DateTime.Now;
+		_archiveDbContext.Albums.Update(album);
+		var affectedRows = await _archiveDbContext.SaveChangesAsync();
+		if (affectedRows != 1)
+			return AlbumResult.DataInconsistency;
+		_logger.LogInformation("Address album {AlbumName} ({AlbumId}) also holds the photos of {PropertyName}", address, album.Id, propertyName);
 		return AlbumResult.Successful;
 	}
 
@@ -290,7 +333,13 @@ public class DbService : IDbService
 
 	public Task<AlbumEntity?> GetAlbumByName(string name)
 	{
-		return _archiveDbContext.Albums.SingleOrDefaultAsync(s => s.Name == name && !s.IsDeleted);
+		// The albums this version creates have unique names, an archive written by an earlier version can have an address album named like another album:
+		// the user's album first, then the oldest.
+		return _archiveDbContext.Albums
+			.Where(s => s.Name == name && !s.IsDeleted)
+			.OrderBy(s => s.Type == AlbumType.UserDefined ? 0 : 1)
+			.ThenBy(s => s.Id)
+			.FirstOrDefaultAsync();
 	}
 
 	public Task<AlbumEntity?> GetAlbumById(int albumId)

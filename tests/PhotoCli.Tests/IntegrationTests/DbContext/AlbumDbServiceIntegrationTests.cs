@@ -579,13 +579,17 @@ public class AlbumDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 		);
 	}
 
+	// Names are unique for the albums this version creates; an archive written by an earlier version can hold two address albums with the same name.
 	[Fact]
-	public async Task GetAlbumByName_GivenDuplicateAlbumNames_ShouldThrowInvalidOperationException()
+	public async Task GetAlbumByName_GivenDuplicateAlbumNames_ShouldReturnTheOldestAlbum()
 	{
 		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var oldest = await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
 		await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
-		await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
-		await Assert.ThrowsAsync<InvalidOperationException>(() => sut.GetAlbumByName(AlbumNameFakes.Sample(1)));
+
+		var album = await sut.GetAlbumByName(AlbumNameFakes.Sample(1));
+
+		album!.Id.Should().Be(oldest.Id);
 	}
 
 	#endregion
@@ -623,12 +627,15 @@ public class AlbumDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 
 
 	[Fact]
-	public async Task GetAlbumById_GivenDuplicateAlbumNames_ShouldThrowInvalidOperationException()
+	public async Task GetAlbumById_GivenDuplicateAlbumNames_ShouldReturnTheRequestedAlbum()
 	{
 		var (sut, archiveDbContextProvider) = DbServiceSetup();
 		await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
-		await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
-		await Assert.ThrowsAsync<InvalidOperationException>(() => sut.GetAlbumByName(AlbumNameFakes.Sample(1)));
+		var second = await AddAlbumWithName(AlbumNameFakes.Sample(1), archiveDbContextProvider);
+
+		var album = await sut.GetAlbumById(second.Id);
+
+		album!.Id.Should().Be(second.Id);
 	}
 
 	#endregion
