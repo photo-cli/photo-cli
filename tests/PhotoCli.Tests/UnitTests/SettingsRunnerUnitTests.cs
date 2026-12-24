@@ -49,12 +49,14 @@ public class SettingsRunnerUnitTests
 	{
 		toolOptions ??= ToolOptions.Default();
 		var fileSystem = new MockFileSystem();
+		fileSystem.Directory.CreateDirectory(AppContext.BaseDirectory);
 		var validatorMock = new Mock<IValidator<ToolOptions>>();
 		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(ValidationResultFakes.NoError);
 		var settingsRunner = new SettingsRunner(settingsOptions, toolOptions, fileSystem, validatorMock.Object, Mock.Of<IConsoleWriter>());
 		var actualExitCode = await settingsRunner.Execute();
 		actualExitCode.Should().Be(ExitCode.Success);
-		await using var settingsJsonFileStream = fileSystem.FileStream.New("appsettings.json", FileMode.Open);
+		// Must be read from the application directory, where Program reads appsettings.json, not from the current working directory.
+		await using var settingsJsonFileStream = fileSystem.FileStream.New(Path.Combine(AppContext.BaseDirectory, "appsettings.json"), FileMode.Open);
 		var newSavedToolOptionsRawDeserialized = await JsonSerializer.DeserializeAsync<ToolOptionsRaw>(settingsJsonFileStream);
 		return newSavedToolOptionsRawDeserialized;
 	}

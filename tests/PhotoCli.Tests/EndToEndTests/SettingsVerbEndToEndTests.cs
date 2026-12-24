@@ -2,7 +2,7 @@ namespace PhotoCli.Tests.EndToEndTests;
 
 public class SettingsVerbEndToEndTests : BaseEndToEndTests
 {
-	private const string AppSettingsJsonFileName = "appsettings.json";
+	private static readonly string AppSettingsJsonFileName = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
 
 	private const string DefaultAppSettingsValue = @"{
     ""LogLevel"": {

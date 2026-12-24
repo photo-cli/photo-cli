@@ -117,16 +117,9 @@ public class SettingsRunner : IConsoleRunner
 
 	private async Task PersistToSettingsFile(ToolOptions options)
 	{
-		string appSettingsFilePath;
-		if (Environment.CommandLine.Contains(".store"))
-		{
-			// Environment.CommandLine is the whole command line (verb and arguments), not a file path.
-			appSettingsFilePath = Path.Combine(AppContext.BaseDirectory, Constants.AppSettingsFileName);
-		}
-		else
-		{
-			appSettingsFilePath = Constants.AppSettingsFileName;
-		}
+		// Settings are read from AppContext.BaseDirectory (the default base path of ConfigurationBuilder.AddJsonFile in Program),
+		// so they must be written there too; a relative path would land in the current working directory and never be read back.
+		var appSettingsFilePath = Path.Combine(AppContext.BaseDirectory, Constants.AppSettingsFileName);
 
 		await using var stream = _fileSystem.FileStream.New(appSettingsFilePath, FileMode.Create);
 		await JsonSerializer.SerializeAsync(stream, options, new JsonSerializerOptions { WriteIndented = true });
