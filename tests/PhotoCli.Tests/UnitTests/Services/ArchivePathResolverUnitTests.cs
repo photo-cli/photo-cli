@@ -41,4 +41,55 @@ public class ArchivePathResolverUnitTests
 		sut.HasArchiveRoot.Should().BeFalse();
 		sut.Resolve("photo.jpg").Should().BeNull();
 	}
+
+	[Fact]
+	public void Resolve_GivenWindowsSeparators_ShouldResolveToTheNestedFile()
+	{
+		// An archive created on Windows stores its photo paths with backslashes.
+		_sut.Resolve(@"2008\10\22\photo.jpg").Should().Be(MockFileSystemHelper.Combine("/archive", "2008", "10", "22", "photo.jpg"));
+	}
+
+	[Fact]
+	public void Resolve_GivenMixedSeparators_ShouldResolveToTheNestedFile()
+	{
+		_sut.Resolve(@"2008/10\22/photo.jpg").Should().Be(MockFileSystemHelper.Combine("/archive", "2008", "10", "22", "photo.jpg"));
+	}
+
+	[Theory]
+	[InlineData(@"..\outside.jpg")]
+	[InlineData(@"..\..\etc\passwd")]
+	[InlineData(@"2020\..\..\outside.jpg")]
+	[InlineData(@"2020/..\..\outside.jpg")]
+	[InlineData(@"..\archive-other\photo.jpg")]
+	[InlineData(@"\etc\passwd")]
+	[InlineData(@"\\server\share\photo.jpg")]
+	public void Resolve_GivenWindowsSeparatorsEscapingArchive_ShouldReturnNull(string relativePath)
+	{
+		_sut.Resolve(relativePath).Should().BeNull();
+	}
+
+	[Fact]
+	public void Resolve_GivenDotSegmentsStayingInside_ShouldResolve()
+	{
+		_sut.Resolve("2020/../2021/./photo.jpg").Should().Be(MockFileSystemHelper.Combine("/archive", "2021", "photo.jpg"));
+	}
+
+	[Fact]
+	public void Resolve_GivenArchiveRootWithTrailingSeparator_ShouldResolve()
+	{
+		var sut = new ArchivePathResolver(new MockFileSystem(), new ArchiveDatabaseOptions(MockFileSystemHelper.Path("/archive/")));
+
+		sut.Resolve("2020/photo.jpg").Should().Be(MockFileSystemHelper.Combine("/archive", "2020", "photo.jpg"));
+		sut.Resolve("../archive-other/photo.jpg").Should().BeNull();
+	}
+
+	[Fact]
+	public void Resolve_GivenRelativeArchiveRoot_ShouldResolveAgainstTheCurrentDirectory()
+	{
+		var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>(), MockFileSystemHelper.Path("/home/user"));
+		var sut = new ArchivePathResolver(fileSystem, new ArchiveDatabaseOptions("archive"));
+
+		sut.Resolve("2020/photo.jpg").Should().Be(MockFileSystemHelper.Combine("/home/user", "archive", "2020", "photo.jpg"));
+		sut.Resolve("../photo.jpg").Should().BeNull();
+	}
 }

@@ -22,12 +22,19 @@ public class ArchivePathResolver : IArchivePathResolver
 
 	public string? Resolve(string relativePath)
 	{
-		if (_archiveRoot == null || relativePath.IsMissing() || _fileSystem.Path.IsPathRooted(relativePath))
+		if (_archiveRoot == null || relativePath.IsMissing())
 		{
 			return null;
 		}
 
-		var fullPath = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine(_archiveRoot, relativePath));
+		// An archive created on Windows stores its paths with backslashes. They are separators on every platform: archived file names never contain one.
+		var normalizedPath = relativePath.Replace('\\', _fileSystem.Path.DirectorySeparatorChar);
+		if (_fileSystem.Path.IsPathRooted(normalizedPath))
+		{
+			return null;
+		}
+
+		var fullPath = _fileSystem.Path.GetFullPath(_fileSystem.Path.Combine(_archiveRoot, normalizedPath));
 		return fullPath.StartsWith(_archiveRoot, StringComparison.Ordinal) ? fullPath : null;
 	}
 }
