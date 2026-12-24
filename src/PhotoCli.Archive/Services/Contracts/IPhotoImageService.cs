@@ -1,7 +1,7 @@
 namespace PhotoCli.Archive.Services.Contracts;
 
 /// <summary>
-/// Loads a photo from the archive path and downscales / re-encodes it as JPEG for inline delivery (MCP) or web renditions (serve).
+/// Loads a photo from the archive path and downscales / re-encodes it as JPEG for inline delivery (MCP), or for applications that render thumbnails and previews.
 /// </summary>
 public interface IPhotoImageService
 {
