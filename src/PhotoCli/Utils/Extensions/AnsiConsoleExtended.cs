@@ -1,4 +1,5 @@
 using Spectre.Console;
+using Spectre.Console.Rendering;
 
 namespace PhotoCli.Utils.Extensions;
 
@@ -72,8 +73,23 @@ public class AnsiConsoleExtended
 		_console.Write(table);
 	}
 
+	/// <summary>
+	/// Writes the value as it is on one line, for output that is read by scripts. The WriteLine of Spectre.Console would break it at the console width,
+	/// which is 80 columns when the output goes to a file or a pipe.
+	/// </summary>
 	public void RawWriteLine(string value)
 	{
-		_console.WriteLine(value);
+		_console.Write(new UnwrappedLine(value));
+	}
+
+	/// <summary>
+	/// A line without the text layout of Spectre.Console. It is still written through the console, so it doesn't mix with a progress status shown at the same time.
+	/// </summary>
+	private sealed class UnwrappedLine(string value) : Renderable
+	{
+		protected override IEnumerable<Segment> Render(RenderOptions options, int maxWidth)
+		{
+			return [new Segment(value), Segment.LineBreak];
+		}
 	}
 }

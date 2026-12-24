@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace PhotoCli.Tests.EndToEndTests;
@@ -249,6 +250,19 @@ public class ListVerbEndToEndTests : BaseEndToEndTests
 	#endregion
 
 	[Fact]
+	public async Task Run_WithRawOutputRedirected_WritesOnlyTheFullPathsOnePerLine()
+	{
+		// Runs the CLI as a process with a redirected output, as a script does: Spectre.Console then assumes a width of 80 columns and writes the progress status as text.
+		var args = CommandLineArgumentsFakes.ListBuildCommandLineOptions(ListType.PhotosByExactDate, TestImagesPathHelper.ArchiveFolder(), year: 2008, month: 10, rawOutput: true);
+		ItalyArezzoPhotos.Should().OnlyContain(path => path.Length > 80);
+
+		var (exitCode, output) = await RunProcess(args);
+
+		exitCode.Should().Be(ExitCode.Success);
+		output.Split(Environment.NewLine).Should().BeEquivalentTo([..ItalyArezzoPhotos, string.Empty]);
+	}
+
+	[Fact]
 	public async Task Run_WithNonExistentArchiveFolder_ReturnsNoArchiveDatabaseFoundExitCode()
 	{
 		var argsWith = CommandLineArgumentsFakes.ListBuildCommandLineOptions(ListType.Summary, TestImagesPathHelper.NotExistingFolder());
@@ -256,6 +270,26 @@ public class ListVerbEndToEndTests : BaseEndToEndTests
 	}
 
 	#region Helpers
+
+	private static async Task<(ExitCode ExitCode, string StandardOutput)> RunProcess(IEnumerable<string> args)
+	{
+		var startInfo = new ProcessStartInfo
+		{
+			FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+			WorkingDirectory = AppContext.BaseDirectory,
+			RedirectStandardOutput = true,
+		};
+		startInfo.ArgumentList.Add(typeof(Program).Assembly.Location);
+		foreach (var arg in args)
+		{
+			startInfo.ArgumentList.Add(arg);
+		}
+
+		using var process = Process.Start(startInfo)!;
+		var output = await process.StandardOutput.ReadToEndAsync();
+		await process.WaitForExitAsync();
+		return ((ExitCode)process.ExitCode, output);
+	}
 
 	private async Task RunAndVerifyOutputPaths(ICollection<string> args, string[] expectedPhotoPaths)
 	{

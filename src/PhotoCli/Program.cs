@@ -204,15 +204,18 @@ public static class Program
 		ExitCode exitCode;
 		try
 		{
-			exitCode = await AnsiConsole.Status()
-				.Spinner(Spinner.Known.Dots2)
-				.SpinnerStyle(Style.Parse("blue"))
-				.StartAsync("-",
-					async spectreStatusContext =>
-					{
-						consoleWriter.InitializeSpectreContext(spectreStatusContext);
-						return await consoleRunner.Execute();
-					});
+			// The list verb reports no progress, and scripts read its output: when the output is redirected, the status would be written into it as text.
+			exitCode = consoleRunner is ListRunner
+				? await consoleRunner.Execute()
+				: await AnsiConsole.Status()
+					.Spinner(Spinner.Known.Dots2)
+					.SpinnerStyle(Style.Parse("blue"))
+					.StartAsync("-",
+						async spectreStatusContext =>
+						{
+							consoleWriter.InitializeSpectreContext(spectreStatusContext);
+							return await consoleRunner.Execute();
+						});
 		}
 		catch (Exception e)
 		{
