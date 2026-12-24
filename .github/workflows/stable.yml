@@ -37,15 +37,16 @@ jobs:
       env:
         SONAR_TOKEN: ${{secrets.SONAR_TOKEN}}
 
+    # The version is set on the build: Pack and the tests use --no-build, and the assemblies report it (--version, User-Agent).
     - name: Build
-      run: dotnet build --configuration Release
+      run: dotnet build --configuration Release /p:Version=${VERSION}
 
     - name: Test
       env:
         PHOTO_CLI_BIG_DATA_CLOUD_API_KEY: ${{secrets.PHOTO_CLI_BIG_DATA_CLOUD_API_KEY}}
         PHOTO_CLI_GOOGLE_MAPS_API_KEY: ${{secrets.PHOTO_CLI_GOOGLE_MAPS_API_KEY}}
         PHOTO_CLI_LOCATIONIQ_API_KEY: ${{secrets.PHOTO_CLI_LOCATIONIQ_API_KEY}}
-      run: dotnet test --configuration Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=opencover
+      run: dotnet test --configuration Release /p:Version=${VERSION} --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=opencover
 
     - name: End SonarCloud scan
       run: dotnet sonarscanner end /d:sonar.token=${{secrets.SONAR_TOKEN}}
@@ -66,16 +67,16 @@ jobs:
       run: dotnet nuget push ./output/nupkg/photo-cli.${{env.VERSION}}.nupkg --api-key ${{steps.nuget-login.outputs.NUGET_API_KEY}} --source https://api.nuget.org/v3/index.json --skip-duplicate
 
     - name: Publish Windows x64
-      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime win-x64 --self-contained true --output ./output/win-x64 /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
+      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime win-x64 --self-contained true --output ./output/win-x64 /p:Version=${VERSION} /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
 
     - name: Publish Windows ARM64
-      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime win-arm64 --self-contained true --output ./output/win-arm64 /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
+      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime win-arm64 --self-contained true --output ./output/win-arm64 /p:Version=${VERSION} /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
 
     - name: Publish Linux x64
-      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime linux-x64 --self-contained true --output ./output/linux-x64 /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
+      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime linux-x64 --self-contained true --output ./output/linux-x64 /p:Version=${VERSION} /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
 
     - name: Publish Linux arm64
-      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime linux-arm64 --self-contained true --output ./output/linux-arm64 /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
+      run: dotnet publish src/PhotoCli/PhotoCli.csproj --configuration Release --runtime linux-arm64 --self-contained true --output ./output/linux-arm64 /p:Version=${VERSION} /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:DebugType=None
 
     - name: Create release
       id: create_release
@@ -155,6 +156,8 @@ jobs:
         context: .
         push: true
         target: runtime
+        build-args: |
+          VERSION=${{ env.VERSION }}
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/photocli:${{ env.VERSION }}
           ${{ secrets.DOCKERHUB_USERNAME }}/photocli:latest

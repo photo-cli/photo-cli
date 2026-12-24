@@ -8,10 +8,11 @@ COPY src/PhotoCli/PhotoCli.csproj src/PhotoCli/
 COPY src/PhotoCli.Archive/PhotoCli.Archive.csproj src/PhotoCli.Archive/
 RUN dotnet restore src/PhotoCli/PhotoCli.csproj
 
-# Copy everything and build
+# Copy everything and build. VERSION is the release version (a build argument of the release workflows); without it the assemblies report the SDK default.
 COPY . .
-RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Release -o /app/publish
-RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Debug -o /app/debug
+ARG VERSION
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Release -o /app/publish ${VERSION:+/p:Version=$VERSION}
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Debug -o /app/debug ${VERSION:+/p:Version=$VERSION}
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime

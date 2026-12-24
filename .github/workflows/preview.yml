@@ -81,6 +81,8 @@ jobs:
         context: .
         push: true
         target: runtime
+        build-args: |
+          VERSION=${{ env.VERSION }}
         tags: |
           ${{ secrets.DOCKERHUB_USERNAME }}/photocli:${{ env.VERSION }}
           ${{ secrets.DOCKERHUB_USERNAME }}/photocli:latest
