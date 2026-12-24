@@ -16,6 +16,12 @@ public class PhotoImageService : IPhotoImageService
 	private const string JpegMimeType = "image/jpeg";
 
 	/// <summary>
+	/// Largest image (width × height) rendered, checked from the file header before decoding: 200 megapixels covers the largest camera sensors and moderate
+	/// panoramas. A larger image, or a small file declaring huge dimensions (a decompression bomb), would take gigabytes of memory to decode.
+	/// </summary>
+	internal const long MaxPixelCount = 200_000_000;
+
+	/// <summary>
 	/// Only the decoders photos need. Other ImageSharp decoders (TIFF and others) are left out to keep the parsing surface small,
 	/// those files go to ImageMagick with an explicit format.
 	/// </summary>
@@ -69,6 +75,12 @@ public class PhotoImageService : IPhotoImageService
 		try
 		{
 			await using var inputStream = _fileSystem.File.OpenRead(fullPath);
+			var imageInfo = await Image.IdentifyAsync(ImageSharpDecoderOptions, inputStream, cancellationToken);
+			if (IsTooLarge(imageInfo.Width, imageInfo.Height))
+			{
+				return TooLarge(relativePath, imageInfo.Width, imageInfo.Height);
+			}
+			inputStream.Seek(0, SeekOrigin.Begin);
 			using var image = await Image.LoadAsync(ImageSharpDecoderOptions, inputStream, cancellationToken);
 
 			image.Mutate(x => x.AutoOrient());
@@ -103,12 +115,18 @@ public class PhotoImageService : IPhotoImageService
 			_logger.LogDebug(ex, "ImageSharp can't decode {RelativePath}, falling back to ImageMagick", relativePath);
 			return await RenderWithImageMagick(fullPath, relativePath, size, cropSquare, jpegQuality, cancellationToken);
 		}
-		catch (Exception ex) when (ex is IOException or ImageProcessingException)
+		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
+			// I/O and processing errors, and any other failure (for example InvalidMemoryOperationException): one photo must not fail a whole batch.
 			_logger.LogWarning(ex, "Failed to load image {RelativePath}", relativePath);
 			return PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Failed to load image: {relativePath}");
 		}
 	}
+
+	private static bool IsTooLarge(long width, long height) => width * height > MaxPixelCount;
+
+	private static PhotoImageResult TooLarge(string relativePath, long width, long height) =>
+		PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Image is too large to render ({width}×{height} pixels, at most {MaxPixelCount / 1_000_000} megapixels): {relativePath}");
 
 	/// <summary>
 	/// ImageSharp has no HEIC/HEIF decoder; ImageMagick (bundled native libraries with libheif) covers those formats.
@@ -127,8 +145,20 @@ public class PhotoImageService : IPhotoImageService
 			}
 			inputStream.Seek(0, SeekOrigin.Begin);
 
+			// Ping reads the dimensions from the header without decoding the pixels.
+			var readSettings = new MagickReadSettings { Format = format.Value };
+			using (var probe = new MagickImage())
+			{
+				probe.Ping(inputStream, readSettings);
+				if (IsTooLarge(probe.Width, probe.Height))
+				{
+					return TooLarge(relativePath, probe.Width, probe.Height);
+				}
+			}
+			inputStream.Seek(0, SeekOrigin.Begin);
+
 			using var image = new MagickImage();
-			await image.ReadAsync(inputStream, new MagickReadSettings { Format = format.Value }, cancellationToken);
+			await image.ReadAsync(inputStream, readSettings, cancellationToken);
 
 			image.AutoOrient();
 			var targetSize = (uint)size;
@@ -160,7 +190,7 @@ public class PhotoImageService : IPhotoImageService
 			_logger.LogWarning(ex, "ImageMagick native library is not available on this platform, cannot render {RelativePath}", relativePath);
 			return PhotoImageResult.Failure(PhotoImageStatus.UnsupportedFormat, $"Unsupported image format on this platform (cannot inline): {relativePath}");
 		}
-		catch (IOException ex)
+		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
 			_logger.LogWarning(ex, "Failed to load image {RelativePath}", relativePath);
 			return PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Failed to load image: {relativePath}");

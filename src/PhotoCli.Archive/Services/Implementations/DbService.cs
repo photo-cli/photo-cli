@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 
 namespace PhotoCli.Archive.Services.Implementations;
@@ -551,26 +552,27 @@ public class DbService : IDbService
 			return rows.Select(r => new PhotoStatisticsRow(r.Year, r.Month, null, r.Count)).ToList();
 		}
 
-		Func<PhotoEntity, string?> addressSelector = lowerGroup switch
+		Expression<Func<PhotoEntity, string?>>? addressSelector = lowerGroup switch
 		{
 			"location" or "address1" => p => p.Address1,
 			"address2" => p => p.Address2,
 			"address3" => p => p.Address3,
 			"address4" => p => p.Address4,
-			_ => null!,
+			_ => null,
 		};
 
 		if (addressSelector != null)
 		{
-			var photos = await _archiveDbContext.Photos
+			// Grouped and counted in SQL: only one row per address leaves the database.
+			var rows = await _archiveDbContext.Photos
 				.Where(p => !p.IsDeleted)
+				.Select(addressSelector)
+				.Where(address => address != null && address != "")
+				.GroupBy(address => address)
+				.Select(g => new { Address = g.Key, Count = g.Count() })
+				.OrderByDescending(r => r.Count).ThenBy(r => r.Address)
 				.ToListAsync();
-			return photos
-				.GroupBy(addressSelector)
-				.Where(g => !string.IsNullOrEmpty(g.Key))
-				.OrderByDescending(g => g.Count())
-				.Select(g => new PhotoStatisticsRow(null, null, g.Key, g.Count()))
-				.ToList();
+			return rows.Select(r => new PhotoStatisticsRow(null, null, r.Address, r.Count)).ToList();
 		}
 
 		return [];
@@ -578,20 +580,43 @@ public class DbService : IDbService
 
 	public async Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit)
 	{
-		var photos = await _archiveDbContext.Photos
-			.Where(p => !p.IsDeleted && p.Latitude != null && p.Longitude != null)
-			.Select(p => new { p.Path, p.DateTaken, p.Latitude, p.Longitude, p.ReverseGeocodeFormatted })
-			.ToListAsync();
+		if (limit <= 0)
+		{
+			return [];
+		}
 
-		return photos
-			.Select(p => new PhotoNearLocationResult(
-				p.Path,
-				p.DateTaken,
-				p.ReverseGeocodeFormatted,
-				Math.Round(GeoMath.HaversineKm(latitude, longitude, p.Latitude!.Value, p.Longitude!.Value), 3)))
-			.Where(p => p.DistanceKm <= radiusKm)
-			.OrderBy(p => p.DistanceKm)
-			.Take(limit)
+		// SQL keeps the photos inside the bounding box of the circle, then the exact distance decides. The box is a meter wider than the radius, as the
+		// distance is rounded to meters before it is compared.
+		var (minLatitude, maxLatitude, minLongitude, maxLongitude) = GeoMath.BoundingBox(latitude, longitude, radiusKm + 0.001);
+		var query = _archiveDbContext.Photos
+			.Where(p => !p.IsDeleted && p.Latitude != null && p.Longitude != null && p.Latitude >= minLatitude && p.Latitude <= maxLatitude);
+		// The box is clamped to -180..180: when it reaches either end the circle may cross the antimeridian, so longitude isn't filtered then.
+		if (minLongitude > -180 && maxLongitude < 180)
+		{
+			query = query.Where(p => p.Longitude >= minLongitude && p.Longitude <= maxLongitude);
+		}
+
+		// Only the nearest `limit` photos are kept while reading, so memory doesn't grow with the number of photos in the area.
+		var farthestFirst = Comparer<(double DistanceKm, string Path)>.Create((a, b) => -a.CompareTo(b));
+		var nearest = new PriorityQueue<PhotoNearLocationResult, (double DistanceKm, string Path)>(limit + 1, farthestFirst);
+		var candidates = query.Select(p => new { p.Path, p.DateTaken, p.Latitude, p.Longitude, p.ReverseGeocodeFormatted }).AsAsyncEnumerable();
+		await foreach (var photo in candidates)
+		{
+			var distanceKm = Math.Round(GeoMath.HaversineKm(latitude, longitude, photo.Latitude!.Value, photo.Longitude!.Value), 3);
+			if (distanceKm > radiusKm)
+			{
+				continue;
+			}
+			nearest.Enqueue(new PhotoNearLocationResult(photo.Path, photo.DateTaken, photo.ReverseGeocodeFormatted, distanceKm), (distanceKm, photo.Path));
+			if (nearest.Count > limit)
+			{
+				nearest.Dequeue();
+			}
+		}
+
+		return nearest.UnorderedItems
+			.OrderBy(item => item.Priority)
+			.Select(item => item.Element)
 			.ToList();
 	}
 

@@ -129,6 +129,7 @@ A test that calls a real reverse geocode service gets `[Trait(TestCategories.Cat
 1. Add a public method to `src/PhotoCli.Archive/McpTools/ArchiveQueryMcpTools.cs` when it only reads the archive, or `ArchiveLocalMcpTools.cs` when it acts on the host machine (starts processes, writes files). Local tools are registered only on the stdio transport; never put them in the query class, which other applications expose over the network.
 2. Decorate with the appropriate MCP tool attribute
 3. Delegate to an existing runner or service — MCP tools are thin facades only
+   Check arguments and bound results with `McpToolFormatting` (dates, coordinates, limits, list caps): the query tools are reachable by remote clients.
 4. Add tests in `tests/PhotoCli.Tests/UnitTests/ArchiveQueryMcpToolsUnitTests.cs` or `ArchiveLocalMcpToolsUnitTests.cs`
 
 ## Do Not

@@ -1,5 +1,5 @@
+using System.ComponentModel;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using System.Text;
 
 namespace PhotoCli.Archive.Services.Implementations;
@@ -8,19 +8,28 @@ public class ProcessLauncher : IProcessLauncher
 {
 	private readonly ToolOptions _toolOptions;
 	private readonly ILogger<ProcessLauncher> _logger;
+	private readonly bool _isSupportedPlatform;
 
-	public ProcessLauncher(ToolOptions toolOptions, ILogger<ProcessLauncher> logger)
+	public ProcessLauncher(ToolOptions toolOptions, ILogger<ProcessLauncher> logger) : this(toolOptions, logger, OperatingSystem.IsMacOS())
+	{
+	}
+
+	/// <param name="toolOptions">Viewer command and its argument prefix.</param>
+	/// <param name="logger">Logger.</param>
+	/// <param name="isSupportedPlatform">Whether the viewer command can run here (macOS); tests set it to run the launch on other platforms.</param>
+	internal ProcessLauncher(ToolOptions toolOptions, ILogger<ProcessLauncher> logger, bool isSupportedPlatform)
 	{
 		_toolOptions = toolOptions;
 		_logger = logger;
+		_isSupportedPlatform = isSupportedPlatform;
 	}
 
+	/// <exception cref="PhotoCliException">On platforms other than macOS, when the viewer command can't be started, or when it exits with a non-zero code.</exception>
 	public async Task Launch(IEnumerable<string> filePaths)
 	{
-		if (!RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+		if (!_isSupportedPlatform)
 		{
-			_logger.LogWarning("Process launch is only supported on macOS");
-			return;
+			throw new PhotoCliException("Opening photos in a viewer is only supported on macOS.");
 		}
 
 		var filePathsList = filePaths.ToList();
@@ -37,7 +46,16 @@ public class ProcessLauncher : IProcessLauncher
 		foreach (var filePath in filePathsList)
 			processStartInfo.ArgumentList.Add(filePath);
 
-		var process = Process.Start(processStartInfo);
+		Process? process;
+		try
+		{
+			process = Process.Start(processStartInfo);
+		}
+		catch (Win32Exception ex)
+		{
+			// For example a missing command, or an argument list over the system limit (ARG_MAX).
+			throw new PhotoCliException($"Failed to start preview process `{_toolOptions.MacOsCommand}` for {filePathsList.Count} file(s): {ex.Message}");
+		}
 		if (process == null)
 			throw new PhotoCliException("Failed to start preview process");
 

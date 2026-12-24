@@ -187,15 +187,86 @@ public class ArchiveQueryMcpToolsUnitTests
 		deserialized.Should().HaveCount(1);
 	}
 
-	[Fact]
-	public async Task ListPhotosByDateRange_GivenInvalidDateFormat_ShouldTreatAsNull()
+	[Theory]
+	[InlineData("not-a-date", null, "Invalid startDate 'not-a-date'")]
+	[InlineData("2020-01-01", "2020-13-45", "Invalid endDate '2020-13-45'")]
+	public async Task ListPhotosByDateRange_GivenInvalidDate_ShouldReturnErrorWithoutQuerying(string? startDate, string? endDate, string expectedError)
 	{
-		_dbServiceMock.Setup(s => s.GetPhotosByDateRange(null, null)).ReturnsAsync([]);
+		var result = await Sut.ListPhotosByDateRange(startDate, endDate);
 
-		var result = await Sut.ListPhotosByDateRange("not-a-date", "also-not-a-date");
+		result.Should().StartWith(expectedError);
+		_dbServiceMock.VerifyNoOtherCalls();
+	}
 
-		var deserialized = JsonSerializer.Deserialize<JsonElement[]>(result);
-		deserialized.Should().BeEmpty();
+	[Fact]
+	public async Task ListPhotosByExactDate_GivenMorePhotosThanTheCap_ShouldListTheFirstOnesAndSayHowManyMatched()
+	{
+		var photos = Enumerable.Range(1, 501).Select(id => PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), id)).ToList();
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+
+		var result = await Sut.ListPhotosByExactDate(2020);
+
+		var lines = result.Split('\n', 2);
+		lines[0].Should().Be("501 photos matched, listing the first 500. Narrow the query (a shorter date range, an album) to list the others.");
+		JsonSerializer.Deserialize<JsonElement[]>(lines[1]).Should().HaveCount(500);
+	}
+
+	#endregion
+
+	#region SearchPhotos
+
+	[Theory]
+	[InlineData(50, 50)]
+	[InlineData(0, 1)]
+	[InlineData(-5, 1)]
+	[InlineData(100_000, 500)]
+	public async Task SearchPhotos_GivenLimit_ShouldPassItClampedToTheDatabase(int limit, int expectedLimit)
+	{
+		_dbServiceMock.Setup(s => s.SearchPhotos(null, null, "Paris", expectedLimit)).ReturnsAsync([PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), 1)]);
+
+		var result = await Sut.SearchPhotos(location: "Paris", limit: limit);
+
+		JsonSerializer.Deserialize<JsonElement[]>(result).Should().HaveCount(1);
+	}
+
+	[Fact]
+	public async Task SearchPhotos_GivenInvalidDate_ShouldReturnErrorWithoutQuerying()
+	{
+		var result = await Sut.SearchPhotos(startDate: "yesterday");
+
+		result.Should().StartWith("Invalid startDate 'yesterday'");
+		_dbServiceMock.VerifyNoOtherCalls();
+	}
+
+	#endregion
+
+	#region FindNearLocation
+
+	[Theory]
+	[InlineData(91, 0, 10, "Invalid latitude")]
+	[InlineData(-90.5, 0, 10, "Invalid latitude")]
+	[InlineData(double.NaN, 0, 10, "Invalid latitude")]
+	[InlineData(0, 180.1, 10, "Invalid longitude")]
+	[InlineData(0, double.NaN, 10, "Invalid longitude")]
+	[InlineData(0, 0, 0, "Invalid radiusKm")]
+	[InlineData(0, 0, -1, "Invalid radiusKm")]
+	[InlineData(0, 0, double.NaN, "Invalid radiusKm")]
+	public async Task FindNearLocation_GivenInvalidArguments_ShouldReturnErrorWithoutQuerying(double latitude, double longitude, double radiusKm, string expectedError)
+	{
+		var result = await Sut.FindNearLocation(latitude, longitude, radiusKm);
+
+		result.Should().StartWith(expectedError);
+		_dbServiceMock.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task FindNearLocation_GivenHugeRadiusAndLimit_ShouldCapThem()
+	{
+		_dbServiceMock.Setup(s => s.FindPhotosNearLocation(48.85, 2.35, 20_038, 500)).ReturnsAsync([new PhotoNearLocationResult("1.jpg", null, null, 1.5)]);
+
+		var result = await Sut.FindNearLocation(48.85, 2.35, double.PositiveInfinity, int.MaxValue);
+
+		JsonSerializer.Deserialize<JsonElement[]>(result).Should().HaveCount(1);
 	}
 
 	#endregion
@@ -305,6 +376,20 @@ public class ArchiveQueryMcpToolsUnitTests
 
 		result.Content.Should().ContainSingle().Which.Should().BeOfType<TextContentBlock>()
 			.Which.Text.Should().Be("No photos found to view.");
+	}
+
+	#endregion
+
+	#region ViewPhotosByDateRange
+
+	[Fact]
+	public async Task ViewPhotosByDateRange_GivenInvalidDate_ShouldReturnErrorText()
+	{
+		var result = await Sut.ViewPhotosByDateRange(endDate: "31/12/2020");
+
+		result.Content.Should().ContainSingle().Which.Should().BeOfType<TextContentBlock>()
+			.Which.Text.Should().StartWith("Invalid endDate '31/12/2020'");
+		_dbServiceMock.VerifyNoOtherCalls();
 	}
 
 	#endregion

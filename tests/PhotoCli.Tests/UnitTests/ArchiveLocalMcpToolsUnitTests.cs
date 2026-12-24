@@ -202,4 +202,42 @@ public class ArchiveLocalMcpToolsUnitTests
 	}
 
 	#endregion
+
+	#region Limits and failures
+
+	[Fact]
+	public async Task OpenPhotosByDateRange_GivenInvalidDate_ShouldReturnErrorWithoutQueryingOrOpening()
+	{
+		var result = await Sut.OpenPhotosByDateRange("2020-01-01", "not-a-date");
+
+		result.Should().Be("Invalid endDate 'not-a-date': use an ISO 8601 date, e.g. 2023-01-31.");
+		_dbServiceMock.VerifyNoOtherCalls();
+		_processLauncherMock.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task OpenPhotosByExactDate_GivenMorePhotosThanTheCap_ShouldRefuseToOpenThem()
+	{
+		var photos = Enumerable.Range(1, 201).Select(id => PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), id)).ToList();
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+
+		var result = await Sut.OpenPhotosByExactDate(2020);
+
+		result.Should().Be("201 photos matched, open_* opens at most 200 at once. Narrow the query (a shorter date range, an album).");
+		_processLauncherMock.VerifyNoOtherCalls();
+	}
+
+	[Fact]
+	public async Task OpenPhotosByExactDate_GivenLauncherFails_ShouldReturnItsMessage()
+	{
+		var photos = new List<PhotoEntity> { PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 1, 1), 1) };
+		_dbServiceMock.Setup(s => s.GetPhotosByDate(2020, null, null)).ReturnsAsync(photos);
+		_processLauncherMock.Setup(s => s.Launch(It.IsAny<List<string>>())).ThrowsAsync(new PhotoCliException("Opening photos in a viewer is only supported on macOS."));
+
+		var result = await Sut.OpenPhotosByExactDate(2020);
+
+		result.Should().Be("Could not open the photos: Opening photos in a viewer is only supported on macOS.");
+	}
+
+	#endregion
 }

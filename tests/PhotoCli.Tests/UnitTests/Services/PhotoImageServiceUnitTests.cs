@@ -35,6 +35,90 @@ public class PhotoImageServiceUnitTests
 	}
 
 	[Fact]
+	public async Task LoadAndResize_GivenHeaderDeclaringMoreThanMaxPixels_ShouldReturnLoadFailedWithoutDecoding()
+	{
+		// A few hundred bytes declaring 20000×20000 pixels: decoding it would allocate more than a gigabyte.
+		var (fileSystem, relativePath) = FileSystemWithPhoto(CreatePngHeader(20_000, 20_000));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.LoadFailed);
+		result.ErrorMessage.Should().StartWith("Image is too large to render (20000×20000 pixels, at most 200 megapixels)");
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenUnexpectedExceptionWhileReading_ShouldReturnLoadFailed()
+	{
+		var mockFileSystem = new MockFileSystem();
+		var file = new Mock<IFile>();
+		file.Setup(s => s.Exists(It.IsAny<string>())).Returns(true);
+		file.Setup(s => s.OpenRead(It.IsAny<string>())).Throws(new UnauthorizedAccessException("denied"));
+		var fileSystem = new Mock<IFileSystem>();
+		fileSystem.Setup(s => s.Path).Returns(mockFileSystem.Path);
+		fileSystem.Setup(s => s.File).Returns(file.Object);
+		var sut = CreateSut(fileSystem.Object, ArchivePath);
+
+		var result = await sut.LoadAndResize("photo.jpg", 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.LoadFailed);
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenCanceledToken_ShouldThrowOperationCanceledException()
+	{
+		var (fileSystem, relativePath) = FileSystemWithPhoto(CreateJpeg(400, 300));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var load = () => sut.LoadAndResize(relativePath, 1280, JpegQuality, new CancellationToken(true));
+
+		await load.Should().ThrowAsync<OperationCanceledException>();
+	}
+
+	/// <summary>
+	/// PNG signature, an IHDR chunk with the given size and an IEND chunk, without any pixel data.
+	/// </summary>
+	private static byte[] CreatePngHeader(int width, int height)
+	{
+		using var stream = new MemoryStream();
+		stream.Write([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+		var header = new byte[13];
+		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(0), width);
+		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(header.AsSpan(4), height);
+		header[8] = 8; // bit depth
+		header[9] = 2; // color type: RGB
+		WritePngChunk(stream, "IHDR", header);
+		WritePngChunk(stream, "IEND", []);
+		return stream.ToArray();
+	}
+
+	private static void WritePngChunk(Stream stream, string type, byte[] data)
+	{
+		var lengthBytes = new byte[4];
+		System.Buffers.Binary.BinaryPrimitives.WriteInt32BigEndian(lengthBytes, data.Length);
+		stream.Write(lengthBytes);
+		var typeAndData = System.Text.Encoding.ASCII.GetBytes(type).Concat(data).ToArray();
+		stream.Write(typeAndData);
+		var crcBytes = new byte[4];
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt32BigEndian(crcBytes, Crc32(typeAndData));
+		stream.Write(crcBytes);
+	}
+
+	private static uint Crc32(byte[] bytes)
+	{
+		var crc = 0xFFFFFFFFu;
+		foreach (var b in bytes)
+		{
+			crc ^= b;
+			for (var bit = 0; bit < 8; bit++)
+			{
+				crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+			}
+		}
+		return ~crc;
+	}
+
+	[Fact]
 	public async Task LoadAndResize_GivenMissingArchivePath_ShouldReturnArchivePathMissing()
 	{
 		var sut = CreateSut(new MockFileSystem(), null);

@@ -9,5 +9,8 @@ public class ArchiveIsqLiteConnectionStringProvider : ISQLiteConnectionStringPro
 		_archiveDatabaseOptions = options;
 	}
 
-	public string Value => $"Filename={_archiveDatabaseOptions.CustomDatabasePath ?? $"{_archiveDatabaseOptions.Path}/{Constants.ArchiveSQLiteDatabaseFileName}"}";
+	/// <summary>
+	/// Read-write connection string, built by the archive library so every reader and writer quotes the path the same way.
+	/// </summary>
+	public string Value => ServiceCollectionExtensions.ArchiveConnectionString(_archiveDatabaseOptions, false);
 }

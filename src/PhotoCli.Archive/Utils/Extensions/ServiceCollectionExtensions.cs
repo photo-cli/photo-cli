@@ -1,4 +1,5 @@
 using System.IO.Abstractions;
+using System.Text;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -60,12 +61,46 @@ public static class ServiceCollectionExtensions
 		{
 			throw new ArgumentException("An immutable connection must be read-only.", nameof(immutable));
 		}
-		var dataSource = immutable ? $"{new Uri(System.IO.Path.GetFullPath(archiveDatabaseOptions.DatabaseFilePath)).AbsoluteUri}?immutable=1" : archiveDatabaseOptions.DatabaseFilePath;
+		var dataSource = immutable
+			? $"{SqliteFileUri(System.IO.Path.GetFullPath(archiveDatabaseOptions.DatabaseFilePath), OperatingSystem.IsWindows())}?immutable=1"
+			: archiveDatabaseOptions.DatabaseFilePath;
 		var builder = new SqliteConnectionStringBuilder { DataSource = dataSource };
 		if (readOnly)
 		{
 			builder.Mode = SqliteOpenMode.ReadOnly;
 		}
 		return builder.ToString();
+	}
+
+	/// <summary>
+	/// SQLite URI filename (https://sqlite.org/uri.html) of a full path, every byte but unreserved characters, '/' and ':' percent-encoded.
+	/// Built by hand: <see cref="Uri"/> turns a Windows UNC path (\\server\share\db) into an authority (file://server/share/db), which SQLite rejects;
+	/// SQLite reads <c>file:////server/share/db</c> as the UNC path.
+	/// </summary>
+	/// <param name="fullPath">Full path of the file.</param>
+	/// <param name="isWindows">Whether <paramref name="fullPath"/> is a Windows path (backslashes, drive letters, UNC).</param>
+	internal static string SqliteFileUri(string fullPath, bool isWindows)
+	{
+		var path = isWindows ? fullPath.Replace('\\', '/') : fullPath;
+		if (isWindows && !path.StartsWith('/'))
+		{
+			// A drive path: C:/photos becomes file:///C:/photos.
+			path = "/" + path;
+		}
+
+		var uri = new StringBuilder("file://");
+		foreach (var b in Encoding.UTF8.GetBytes(path))
+		{
+			var c = (char)b;
+			if (char.IsAsciiLetterOrDigit(c) || c is '-' or '.' or '_' or '~' or '/' or ':')
+			{
+				uri.Append(c);
+			}
+			else
+			{
+				uri.Append('%').Append(b.ToString("X2"));
+			}
+		}
+		return uri.ToString();
 	}
 }

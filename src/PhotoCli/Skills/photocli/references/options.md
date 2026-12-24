@@ -113,6 +113,7 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 | 35 | Stopped: day range exceeded | raise `--expected-day-range` |
 | 40–42 | Settings key not found / invalid value / bad LogLevel format | |
 | 50–57 | Album errors (exists, not found by id, name must be unique, no photos, no date range) | |
-| 60 | No archive database found | wrong `--input` for list |
+| 60 | No archive database found | wrong `--input` for list or mcp |
 | 61 | No photos to list | widen the filter |
 | 62 | Album not found by name | |
+| 63 | Archive database incompatible (mcp) | not a photo-cli archive, or written by another version: run `archive` with the current version to upgrade an older one |

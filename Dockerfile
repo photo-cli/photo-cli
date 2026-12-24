@@ -2,17 +2,17 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy project files and restore
+# Copy project files and restore for the image's own platform (linux-x64 or linux-arm64), so only its native libraries (ImageMagick, SQLite) are published
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/PhotoCli/PhotoCli.csproj src/PhotoCli/
 COPY src/PhotoCli.Archive/PhotoCli.Archive.csproj src/PhotoCli.Archive/
-RUN dotnet restore src/PhotoCli/PhotoCli.csproj
+RUN dotnet restore src/PhotoCli/PhotoCli.csproj --use-current-runtime
 
 # Copy everything and build. VERSION is the release version (a build argument of the release workflows); without it the assemblies report the SDK default.
 COPY . .
 ARG VERSION
-RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Release -o /app/publish ${VERSION:+/p:Version=$VERSION}
-RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Debug -o /app/debug ${VERSION:+/p:Version=$VERSION}
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Release -o /app/publish --use-current-runtime --self-contained false ${VERSION:+/p:Version=$VERSION}
+RUN dotnet publish src/PhotoCli/PhotoCli.csproj -c Debug -o /app/debug --use-current-runtime --self-contained false ${VERSION:+/p:Version=$VERSION}
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS runtime

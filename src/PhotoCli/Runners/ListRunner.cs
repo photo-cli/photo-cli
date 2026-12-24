@@ -15,10 +15,12 @@ public class ListRunner : BaseRunner, IConsoleRunner
 	private readonly IConsoleWriter _consoleWriter;
 	private readonly AnsiConsoleExtended _ansiConsoleExtended;
 	private readonly IProcessLauncher _processLauncher;
+	private readonly IArchivePathResolver _archivePathResolver;
 	private readonly ArchiveDatabaseOptions _archiveDatabaseOptions;
 
 	public ListRunner(ListOptions options, IDbService dbService, IFileSystem fileSystem, Statistics statistics, IConsoleWriter consoleWriter,
-		AnsiConsoleExtended ansiConsoleExtended, IProcessLauncher processLauncher, ArchiveDatabaseOptions archiveDatabaseOptions, ILogger<ListRunner> logger) : base(logger, fileSystem, statistics, consoleWriter)
+		AnsiConsoleExtended ansiConsoleExtended, IProcessLauncher processLauncher, IArchivePathResolver archivePathResolver, ArchiveDatabaseOptions archiveDatabaseOptions,
+		ILogger<ListRunner> logger) : base(logger, fileSystem, statistics, consoleWriter)
 	{
 		_options = options;
 		_dbService = dbService;
@@ -26,6 +28,7 @@ public class ListRunner : BaseRunner, IConsoleRunner
 		_consoleWriter = consoleWriter;
 		_ansiConsoleExtended = ansiConsoleExtended;
 		_processLauncher = processLauncher;
+		_archivePathResolver = archivePathResolver;
 		_archiveDatabaseOptions = archiveDatabaseOptions;
 		_logger = logger;
 	}
@@ -154,13 +157,24 @@ public class ListRunner : BaseRunner, IConsoleRunner
 		var photoPaths = new List<string>();
 		foreach (var photo in photos)
 		{
-			var fullPhotoPath = Path.Combine(inputArchivePath, photo.Path);
+			// Paths come from the archive database: one pointing outside the archive folder (rooted, or with "..") is skipped, as the MCP open tools do.
+			var resolvedPhotoPath = _archivePathResolver.Resolve(photo.Path);
+			if (resolvedPhotoPath == null)
+			{
+				_logger.LogWarning("Skipping photo path outside of the archive folder: {PhotoPath}", photo.Path);
+				continue;
+			}
+
 			if (runMacPreview)
-				photoPaths.Add(fullPhotoPath);
+			{
+				photoPaths.Add(resolvedPhotoPath);
+			}
 			else
-				_consoleWriter.RawWriteLine(fullPhotoPath);
+			{
+				_consoleWriter.RawWriteLine(_fileSystem.Path.Combine(inputArchivePath, photo.Path));
+			}
 		}
-		if (runMacPreview)
+		if (runMacPreview && photoPaths.Count > 0)
 		{
 			await _processLauncher.Launch(photoPaths);
 		}

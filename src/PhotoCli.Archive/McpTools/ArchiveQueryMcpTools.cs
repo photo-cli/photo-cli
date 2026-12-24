@@ -23,14 +23,15 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("Start date filter in ISO 8601 format (e.g. 2023-01-01). Optional.")] string? startDate = null,
 		[Description("End date filter in ISO 8601 format (e.g. 2023-12-31). Optional.")] string? endDate = null,
 		[Description("Text to search in the reverse geocode address (e.g. 'Paris', 'France'). Case-insensitive. Optional.")] string? location = null,
-		[Description("Maximum number of results to return. Default is 50.")] int limit = 50)
+		[Description("Maximum number of results to return, 1 to 500. Default is 50.")] int limit = 50)
 	{
-		var start = McpToolFormatting.ParseDate(startDate);
-		var end = McpToolFormatting.ParseDate(endDate);
+		if (!McpToolFormatting.TryParseDateRange(startDate, endDate, out var start, out var end, out var error))
+		{
+			return error;
+		}
 
-		var photos = await dbService.SearchPhotos(start, end, location, limit);
-		var result = photos.Select(p => new { p.Path, p.DateTaken, p.ReverseGeocodeFormatted, p.Latitude, p.Longitude });
-		return JsonSerializer.Serialize(result, StaticOptions.McpToolOptions);
+		var photos = await dbService.SearchPhotos(start, end, location, McpToolFormatting.ClampLimit(limit));
+		return SerializePhotos(photos);
 	}
 
 	[McpServerTool(Name = "get_photo")]
@@ -98,15 +99,20 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	public async Task<string> FindNearLocation(
 		[Description("Latitude of the center point (decimal degrees, e.g. 48.8566).")] double latitude,
 		[Description("Longitude of the center point (decimal degrees, e.g. 2.3522).")] double longitude,
-		[Description("Search radius in kilometers. Default is 10.")] double radiusKm = 10,
-		[Description("Maximum number of results to return. Default is 20.")] int limit = 20)
+		[Description("Search radius in kilometers, more than 0. Default is 10.")] double radiusKm = 10,
+		[Description("Maximum number of results to return, 1 to 500. Default is 20.")] int limit = 20)
 	{
-		var results = await dbService.FindPhotosNearLocation(latitude, longitude, radiusKm, limit);
+		if (!McpToolFormatting.TryValidateLocation(latitude, longitude, radiusKm, out var cappedRadiusKm, out var error))
+		{
+			return error;
+		}
+
+		var results = await dbService.FindPhotosNearLocation(latitude, longitude, cappedRadiusKm, McpToolFormatting.ClampLimit(limit));
 		return JsonSerializer.Serialize(results, StaticOptions.McpToolOptions);
 	}
 
 	[McpServerTool(Name = "list_photos_by_album_id")]
-	[Description("List photos belonging to an album by its numeric ID. Returns photo paths, dates, and location info.")]
+	[Description("List photos belonging to an album by its numeric ID. Returns photo paths, dates, and location info, at most 500 photos.")]
 	public async Task<string> ListPhotosByAlbumId(
 		[Description("The numeric ID of the album.")] int albumId)
 	{
@@ -121,7 +127,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	}
 
 	[McpServerTool(Name = "list_photos_by_album_name")]
-	[Description("List photos belonging to an album by its name. Returns photo paths, dates, and location info.")]
+	[Description("List photos belonging to an album by its name. Returns photo paths, dates, and location info, at most 500 photos.")]
 	public async Task<string> ListPhotosByAlbumName(
 		[Description("The name of the album.")] string albumName)
 	{
@@ -136,7 +142,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	}
 
 	[McpServerTool(Name = "list_photos_by_exact_date")]
-	[Description("List photos matching an exact date (year, month, day). All parameters are optional for broader matching.")]
+	[Description("List photos matching an exact date (year, month, day). All parameters are optional for broader matching. Returns at most 500 photos.")]
 	public async Task<string> ListPhotosByExactDate(
 		[Description("The year to filter by (e.g. 2023). Optional.")] int? year = null,
 		[Description("The month to filter by (1-12). Optional.")] byte? month = null,
@@ -147,13 +153,15 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 	}
 
 	[McpServerTool(Name = "list_photos_by_date_range")]
-	[Description("List photos within a date range. Both start and end dates are inclusive.")]
+	[Description("List photos within a date range. Both start and end dates are inclusive. Returns at most 500 photos.")]
 	public async Task<string> ListPhotosByDateRange(
 		[Description("Start date in ISO 8601 format (e.g. 2023-01-01). Optional.")] string? startDate = null,
 		[Description("End date in ISO 8601 format (e.g. 2023-12-31). Optional.")] string? endDate = null)
 	{
-		var start = McpToolFormatting.ParseDate(startDate);
-		var end = McpToolFormatting.ParseDate(endDate);
+		if (!McpToolFormatting.TryParseDateRange(startDate, endDate, out var start, out var end, out var error))
+		{
+			return error;
+		}
 
 		var photos = await dbService.GetPhotosByDateRange(start, end);
 		return SerializePhotos(photos);
@@ -198,8 +206,10 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 		[Description("Maximum long-edge size in pixels for each inline image. Default 1280, max 2048.")] int? maxDimension = null,
 		CancellationToken cancellationToken = default)
 	{
-		var start = McpToolFormatting.ParseDate(startDate);
-		var end = McpToolFormatting.ParseDate(endDate);
+		if (!McpToolFormatting.TryParseDateRange(startDate, endDate, out var start, out var end, out var error))
+		{
+			return TextResult(error);
+		}
 
 		var photos = await dbService.GetPhotosByDateRange(start, end);
 		return await ViewPhotos(photos, maxCount, maxDimension, cancellationToken);
@@ -287,7 +297,7 @@ public class ArchiveQueryMcpTools(IDbService dbService, IPhotoImageService photo
 
 	private static CallToolResult TextResult(string text) => new() { Content = [new TextContentBlock { Text = text }] };
 
-	private static string SerializePhotos(List<PhotoEntity> photos) => McpToolFormatting.SerializePhotos(photos);
+	private static string SerializePhotos(IReadOnlyCollection<PhotoEntity> photos) => McpToolFormatting.SerializePhotos(photos);
 
 	private static bool IsKnownGroupBy(string groupBy) =>
 		groupBy.Trim().ToLowerInvariant() is "year" or "month" or "location" or "address1" or "address2" or "address3" or "address4";

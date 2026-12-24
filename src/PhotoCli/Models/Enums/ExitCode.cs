@@ -55,8 +55,9 @@ public enum ExitCode
 	NoDataRangeFoundOnPhotos = 56,
 	ExistingAlbumConfigurationNotValid = 57,
 
-	// List
+	// List & MCP
 	NoArchiveDatabaseFound = 60,
 	NoPhotoFoundToList = 61,
 	AlbumNotFoundByName = 62,
+	ArchiveDatabaseIncompatible = 63,
 }

@@ -48,4 +48,21 @@
         <RuntimeHostConfigurationOption Include="rollForward" Value="LatestMajor" />
     </ItemGroup>
 
+    <!--
+        Magick.NET (HEIC previews of the MCP view tools) brings a 20-40 MB native library for each of 8 platforms. A portable build (the dotnet tool,
+        which Homebrew installs too) keeps only the platforms below; elsewhere the view tools report HEIC photos as unsupported on this platform.
+        A build for one runtime identifier (standalone releases, Docker) already gets that platform's library only.
+    -->
+    <PropertyGroup>
+        <MagickNativeRuntimeIdentifiers>osx-arm64;linux-x64;linux-arm64;win-x64</MagickNativeRuntimeIdentifiers>
+    </PropertyGroup>
+
+    <Target Name="KeepMagickNativeLibrariesOfSupportedPlatforms" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == ''">
+        <ItemGroup>
+            <_MagickNativeLibraryToRemove Include="@(RuntimeTargetsCopyLocalItems)"
+                                          Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'Magick.NET-Q8-AnyCPU' and !$([System.String]::Copy(';$(MagickNativeRuntimeIdentifiers);').Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+            <RuntimeTargetsCopyLocalItems Remove="@(_MagickNativeLibraryToRemove)" />
+        </ItemGroup>
+    </Target>
+
 </Project>

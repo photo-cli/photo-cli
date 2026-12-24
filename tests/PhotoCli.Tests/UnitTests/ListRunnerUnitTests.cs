@@ -114,6 +114,29 @@ public class ListRunnerUnitTests
 		VerifyNoOtherCalls();
 	}
 
+	[Fact]
+	public async Task Execute_PhotosWithPathOutsideTheArchive_ShouldSkipThem()
+	{
+		const int albumId = 1;
+		var options = ListOptionsFakes.PhotosByAlbum(albumId, ArchivePath, rawOutput: true);
+		var photos = new List<PhotoEntity>
+		{
+			PhotoEntityFakes.Sample(1) with { Path = "2020/inside.jpg" },
+			PhotoEntityFakes.Sample(2) with { Path = "../outside.jpg" },
+			PhotoEntityFakes.Sample(3) with { Path = MockFileSystemHelper.Path("/etc/rooted.jpg") },
+		};
+		_dbServiceMock.Setup(s => s.GetAlbumPhotosById(albumId)).ReturnsAsync(new AlbumPhotoResult(AlbumPhotoResultStatus.Successful, photos));
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_consoleWriterMock.Verify(v => v.RawWriteLine(Path.Combine(ArchivePath, "2020/inside.jpg")), Times.Once);
+		_consoleWriterMock.Verify(v => v.RawWriteLine(It.IsAny<string>()), Times.Once);
+		_dbServiceMock.Verify(v => v.GetAlbumPhotosById(albumId), Times.Once);
+		VerifyNoOtherCalls();
+	}
+
 	public static TheoryData<int?, byte?, byte?> PhotoByDateYearMonthDays = new()
 	{
 		{ 2000, null, null },
@@ -275,7 +298,7 @@ public class ListRunnerUnitTests
 		_dbServiceMock.Setup(s => s.TotalReverseGeocodeCacheCount()).ReturnsAsync(0);
 
 		var sut = new ListRunner(options, _dbServiceMock.Object, _fileSystemMock, StatisticsFakes.Empty(), _consoleWriterMock.Object, _ansiConsoleExtendedMock.Object, _processLauncherMock.Object,
-			new ArchiveDatabaseOptions(ArchivePath, customDbPath), NullLogger<ListRunner>.Instance);
+			new ArchivePathResolver(_fileSystemMock, new ArchiveDatabaseOptions(ArchivePath)), new ArchiveDatabaseOptions(ArchivePath, customDbPath), NullLogger<ListRunner>.Instance);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.Success);
@@ -293,7 +316,7 @@ public class ListRunnerUnitTests
 		var options = ListOptionsFakes.SummaryWithCustomDatabasePath(customDbPath);
 
 		var sut = new ListRunner(options, _dbServiceMock.Object, _fileSystemMock, StatisticsFakes.Empty(), _consoleWriterMock.Object, _ansiConsoleExtendedMock.Object, _processLauncherMock.Object,
-			new ArchiveDatabaseOptions(ArchivePath, customDbPath), NullLogger<ListRunner>.Instance);
+			new ArchivePathResolver(_fileSystemMock, new ArchiveDatabaseOptions(ArchivePath)), new ArchiveDatabaseOptions(ArchivePath, customDbPath), NullLogger<ListRunner>.Instance);
 		var exitCode = await sut.Execute();
 
 		exitCode.Should().Be(ExitCode.NoArchiveDatabaseFound);
@@ -386,8 +409,9 @@ public class ListRunnerUnitTests
 			_fileSystemMock.AddFile(databasePath, new MockFileData(string.Empty));
 		}
 
+		var archiveDatabaseOptions = new ArchiveDatabaseOptions(ArchivePath);
 		return new ListRunner(options, _dbServiceMock.Object, _fileSystemMock, StatisticsFakes.Empty(), _consoleWriterMock.Object, _ansiConsoleExtendedMock.Object, _processLauncherMock.Object,
-			new ArchiveDatabaseOptions(ArchivePath), NullLogger<ListRunner>.Instance);
+			new ArchivePathResolver(_fileSystemMock, archiveDatabaseOptions), archiveDatabaseOptions, NullLogger<ListRunner>.Instance);
 	}
 
 	private void VerifyNoOtherCalls()

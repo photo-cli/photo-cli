@@ -799,7 +799,9 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `view_photos_by_album_id`   | Show photos in an album (by numeric ID) inline in the chat (downscaled). Capped at `maxCount`.       |
 | `view_photos_by_album_name` | Show photos in an album (by name) inline in the chat (downscaled). Capped at `maxCount`.             |
 
-The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview. HEIC/HEIF photos are decoded through ImageMagick (on Windows, Linux and Apple silicon macOS), and inline copies carry no location or camera metadata.
+The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview (at most 200 photos at once; on other platforms they report that opening isn't supported). HEIC/HEIF photos are decoded through ImageMagick, and inline copies carry no location or camera metadata. The dotnet tool (and Homebrew) bundles ImageMagick for Apple silicon macOS, Linux x64 and arm64, and Windows x64; the standalone executables and Docker images bundle it for their own platform. Elsewhere the `view_*` tools report HEIC photos as unsupported. Photos over 200 megapixels aren't rendered.
+
+Every tool checks its arguments: a date that isn't ISO 8601, a latitude or longitude out of range, or a radius that isn't positive returns an error instead of a broader query. `search_photos` and `find_near_location` return at most 500 results, and the `list_photos_*` tools list at most 500 photos, saying how many matched when there are more.
 
 ### Setup
 
@@ -891,6 +893,8 @@ photo-cli help mcp
 |--------------------------|-------|---------------------------------------------------------------------------------------------------------|
 | `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to current directory. |
 | `--custom-database-path` | `-j`  | Custom file system path directly to the SQLite database file, bypassing the default location within the archive folder. |
+
+The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
 
 ## Agent Skill
 
@@ -3322,6 +3326,7 @@ Process exit codes listed below;
 | NoArchiveDatabaseFound                          | 60    | The archive database file was not found at the expected location.                               |
 | NoPhotoFoundToList                              | 61    | No photos matched the specified query filters.                                                  |
 | AlbumNotFoundByName                             | 62    | No album with the specified name was found in the database.                                     |
+| ArchiveDatabaseIncompatible                     | 63    | The `mcp` server can't read the archive database: it isn't a photo-cli archive, or a newer or older version wrote it. |
 
 ## Contributing
 

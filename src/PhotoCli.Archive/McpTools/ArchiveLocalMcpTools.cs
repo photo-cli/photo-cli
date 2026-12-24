@@ -57,8 +57,10 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 		[Description("Start date in ISO 8601 format (e.g. 2023-01-01). Optional.")] string? startDate = null,
 		[Description("End date in ISO 8601 format (e.g. 2023-12-31). Optional.")] string? endDate = null)
 	{
-		var start = McpToolFormatting.ParseDate(startDate);
-		var end = McpToolFormatting.ParseDate(endDate);
+		if (!McpToolFormatting.TryParseDateRange(startDate, endDate, out var start, out var end, out var error))
+		{
+			return error;
+		}
 
 		var photos = await dbService.GetPhotosByDateRange(start, end);
 		return await OpenPhotos(photos);
@@ -69,6 +71,12 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 		if (photos.Count == 0)
 		{
 			return "No photos found to open.";
+		}
+
+		var tooManyPhotos = McpToolFormatting.TooManyPhotosToOpen(photos.Count);
+		if (tooManyPhotos != null)
+		{
+			return tooManyPhotos;
 		}
 
 		if (!archivePathResolver.HasArchiveRoot)
@@ -82,7 +90,14 @@ public class ArchiveLocalMcpTools(IDbService dbService, IProcessLauncher process
 			return "No photo paths are inside the archive folder.";
 		}
 
-		await processLauncher.Launch(photoPaths);
+		try
+		{
+			await processLauncher.Launch(photoPaths);
+		}
+		catch (PhotoCliException ex)
+		{
+			return $"Could not open the photos: {ex.Message}";
+		}
 		return $"Opened {photoPaths.Count} photo(s) in the default viewer.";
 	}
 }

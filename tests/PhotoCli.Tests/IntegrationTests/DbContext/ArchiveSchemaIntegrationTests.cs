@@ -156,6 +156,30 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	}
 
 	[Theory]
+	[InlineData(@"\\nas\share\photos\photo-cli.sqlite3", true, "file:////nas/share/photos/photo-cli.sqlite3")]
+	[InlineData(@"C:\Users\me\my photos #1\photo-cli.sqlite3", true, "file:///C:/Users/me/my%20photos%20%231/photo-cli.sqlite3")]
+	[InlineData("/Volumes/nas/a b?/100%/photo-cli.sqlite3", false, "file:///Volumes/nas/a%20b%3F/100%25/photo-cli.sqlite3")]
+	[InlineData("/fotoğraflar/photo-cli.sqlite3", false, "file:///foto%C4%9Fraflar/photo-cli.sqlite3")]
+	[InlineData(@"/back\slash/photo-cli.sqlite3", false, "file:///back%5Cslash/photo-cli.sqlite3")]
+	public void SqliteFileUri_GivenFullPath_ShouldBuildUriSqliteReadsAsThatPath(string fullPath, bool isWindows, string expectedUri)
+	{
+		ServiceCollectionExtensions.SqliteFileUri(fullPath, isWindows).Should().Be(expectedUri);
+	}
+
+	[Fact]
+	public async Task ArchiveConnectionString_GivenImmutableAndSpecialCharactersInPath_ShouldOpenThatFile()
+	{
+		var folder = Path.Combine(_folder, OperatingSystem.IsWindows() ? "a b #1 % ğ" : "a b #1 ?% ğ");
+		Directory.CreateDirectory(folder);
+		var databasePath = Path.Combine(folder, Constants.ArchiveSQLiteDatabaseFileName);
+		File.Copy(Path.Combine("TestImages", "ArchiveUnix", Constants.ArchiveSQLiteDatabaseFileName), databasePath);
+
+		await using var immutable = CreateContext(databasePath, true, immutable: true);
+
+		(await ArchiveSchema.Check(immutable)).Status.Should().Be(ArchiveSchemaStatus.Compatible);
+	}
+
+	[Theory]
 	[InlineData(new[] { "1_a", "2_b" }, new[] { "1_a", "2_b" }, ArchiveSchemaStatus.Compatible)]
 	[InlineData(new[] { "1_a", "2_b" }, new[] { "1_a" }, ArchiveSchemaStatus.OlderThanSupported)]
 	[InlineData(new[] { "1_a", "2_b" }, new[] { "1_a", "2_b", "3_c" }, ArchiveSchemaStatus.NewerThanSupported)]

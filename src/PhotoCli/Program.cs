@@ -360,7 +360,10 @@ public static class Program
 			{
 				var archiveDatabaseOptions = archiveDatabaseOptionsFactory(toolOptionsRaw);
 				if (archiveDatabaseOptions != null)
+				{
 					services.AddSingleton(archiveDatabaseOptions);
+					services.AddSingleton<IArchivePathResolver, ArchivePathResolver>();
+				}
 			}
 		});
 		return builder.UseConsoleLifetime().Build();
@@ -410,12 +413,29 @@ public static class Program
 
 	private static async Task<int> RunMcpServer(McpOptions options)
 	{
-		var config = AppSettingsLocation.BuildConfiguration(new FileSystem());
+		var fileSystem = new FileSystem();
+		var config = AppSettingsLocation.BuildConfiguration(fileSystem);
 		var toolOptionsRaw = config.Get<ToolOptionsRaw>() ?? new ToolOptionsRaw();
+		var toolOptions = new ToolOptions(toolOptionsRaw);
+
+		// Standard output is the MCP channel: startup errors go to standard error.
+		var toolOptionsValidator = new ToolOptionsValidator(Microsoft.Extensions.Logging.Abstractions.NullLogger<ToolOptionsValidator>.Instance);
+		var toolOptionsExitCode = McpServerStartup.ValidateToolOptions(toolOptions, toolOptionsValidator, fileSystem, Console.Error);
+		if (toolOptionsExitCode.HasValue)
+		{
+			return (int)toolOptionsExitCode.Value;
+		}
+
 		var archiveDatabaseOptions = ArchiveDatabaseOptionsFactory.FromMcp(options, toolOptionsRaw);
+		var (databaseExitCode, immutable) = await McpServerStartup.CheckArchiveDatabase(archiveDatabaseOptions, fileSystem, Console.Error);
+		if (databaseExitCode.HasValue)
+		{
+			return (int)databaseExitCode.Value;
+		}
+
 		var builder = Host.CreateApplicationBuilder();
 		builder.Logging.ClearProviders();
-		builder.Services.AddArchiveReadServices(archiveDatabaseOptions, readOnly: false);
+		builder.Services.AddArchiveReadServices(archiveDatabaseOptions, readOnly: true, toolOptions, immutable);
 		builder.Services.AddArchiveLocalServices();
 
 		// stdio runs on the user's machine for a local client, so it also gets the tools that open photos in the local viewer.

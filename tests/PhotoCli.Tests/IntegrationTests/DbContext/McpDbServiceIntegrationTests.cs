@@ -285,6 +285,23 @@ public class McpDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 		actualRows.Should().BeEquivalentTo(expectedRows, c => c.WithStrictOrdering());
 	}
 
+	[Theory]
+	[InlineData("address2", new[] { "Istanbul", "Izmir" })]
+	[InlineData("address3", new[] { "Kadikoy" })]
+	[InlineData("address4", new string[0])]
+	public async Task GetPhotoStatistics_GivenDeeperAddressLevel_ShouldGroupByThatLevelOrderingEqualCountsByName(string groupBy, string[] expectedAddresses)
+	{
+		var sut = await DbServiceSetupWithPhotos([
+			CreateWithAddressesAndId(["Turkey", "Izmir"], 1),
+			CreateWithAddressesAndId(["Turkey", "Istanbul", "Kadikoy"], 2),
+			CreateWithAddressesAndId(["Turkey"], 3),
+		]);
+
+		var actualRows = await sut.GetPhotoStatistics(groupBy);
+
+		actualRows.Should().Equal(expectedAddresses.Select(address => new PhotoStatisticsRow(null, null, address, 1)));
+	}
+
 	#endregion
 
 	#region Breaking Flows
@@ -354,6 +371,65 @@ public class McpDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 		results.Select(r => r.Path).Should().Equal("1.jpg", "2.jpg");
 	}
 
+	[Fact]
+	public async Task FindPhotosNearLocation_GivenCircleCrossingTheAntimeridian_ShouldReturnPhotosOnBothSides()
+	{
+		var eastPhoto = CreateWithCoordinateAndId(0.0, 179.9, 1);
+		var westPhoto = CreateWithCoordinateAndId(0.0, -179.9, 2);
+		var farPhoto = CreateWithCoordinateAndId(0.0, -170.0, 3);
+		var sut = await DbServiceSetupWithPhotos([westPhoto, farPhoto, eastPhoto]);
+
+		var results = await sut.FindPhotosNearLocation(0.0, 179.95, 50.0, 10);
+
+		results.Select(r => r.Path).Should().Equal("1.jpg", "2.jpg");
+	}
+
+	[Fact]
+	public async Task FindPhotosNearLocation_GivenCenterNearThePole_ShouldReturnPhotosAcrossThePole()
+	{
+		var acrossThePole = CreateWithCoordinateAndId(89.9, 180.0, 1);
+		var sut = await DbServiceSetupWithPhotos([acrossThePole]);
+
+		var results = await sut.FindPhotosNearLocation(89.9, 0.0, 50.0, 10);
+
+		results.Should().ContainSingle().Which.Path.Should().Be("1.jpg");
+	}
+
+	[Fact]
+	public async Task FindPhotosNearLocation_GivenPhotoJustOutsideTheRadius_ShouldNotReturnIt()
+	{
+		// One degree of latitude is about 111.2 km.
+		var inside = CreateWithCoordinateAndId(41.0, 30.0, 1);
+		var outside = CreateWithCoordinateAndId(41.02, 30.0, 2);
+		var sut = await DbServiceSetupWithPhotos([inside, outside]);
+
+		var results = await sut.FindPhotosNearLocation(40.0, 30.0, 112.0, 10);
+
+		results.Should().ContainSingle().Which.Path.Should().Be("1.jpg");
+	}
+
+	[Fact]
+	public async Task FindPhotosNearLocation_GivenPhotoJustInsideTheRadius_ShouldReturnIt()
+	{
+		// 111.99 km north of the center: inside a 112 km radius, near the edge of the SQL bounding box.
+		var justInside = CreateWithCoordinateAndId(41.00714, 30.0, 1);
+		var sut = await DbServiceSetupWithPhotos([justInside]);
+
+		var results = await sut.FindPhotosNearLocation(40.0, 30.0, 112.0, 10);
+
+		results.Should().ContainSingle().Which.DistanceKm.Should().BeLessThan(112.0);
+	}
+
+	[Fact]
+	public async Task FindPhotosNearLocation_GivenZeroLimit_ShouldReturnNothing()
+	{
+		var sut = await DbServiceSetupWithPhotos([CreateWithCoordinateAndId(40.0, 30.0, 1)]);
+
+		var results = await sut.FindPhotosNearLocation(40.0, 30.0, 100.0, 0);
+
+		results.Should().BeEmpty();
+	}
+
 	#endregion
 
 	#region Breaking Flows
@@ -396,6 +472,11 @@ public class McpDbServiceIntegrationTests : DbServiceIntegrationTestsBase
 	private static PhotoEntity CreateWithAddress1AndId(string address1, long id)
 	{
 		return PhotoEntityFakes.CreateWithExifData(exifData: ExifDataFakes.WithReverseGeocodes([address1]), id: id);
+	}
+
+	private static PhotoEntity CreateWithAddressesAndId(string[] addresses, long id)
+	{
+		return PhotoEntityFakes.CreateWithExifData(exifData: ExifDataFakes.WithReverseGeocodes(addresses), id: id);
 	}
 
 	private static PhotoEntity CreateWithCoordinateAndId(double latitude, double longitude, long id)
