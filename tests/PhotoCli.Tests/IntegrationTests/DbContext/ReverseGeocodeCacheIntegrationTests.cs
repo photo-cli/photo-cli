@@ -53,6 +53,40 @@ public class ReverseGeocodeCacheIntegrationTests : DbServiceIntegrationTestsBase
 		await GetReverseGeocodeCacheShouldReturnDeserializedMatchingResponseOnDb(ReverseGeocodeProvider.OpenStreetMapFoundation, OpenStreetMapFullResponseFakes.Valid);
 	}
 
+	public static TheoryData<string?[], string?, string?> CachedLanguagesWithRequestedAndExpectedLanguage = new()
+	{
+		// A request without a language matches every language: prefers a response saved without one.
+		{ ["tr", null, "de"], null, null },
+		{ ["tr", "de"], null, "de" },
+		// Duplicate rows of the same language (the cache has no unique index): the newest one.
+		{ ["tr", "tr"], "tr", "tr" },
+		{ [null, null], null, null },
+		{ [null, "tr", "de"], "tr", "tr" },
+	};
+
+	[Theory]
+	[MemberData(nameof(CachedLanguagesWithRequestedAndExpectedLanguage))]
+	public async Task GetReverseGeocodeCache_GivenSeveralMatchingRows_ShouldReturnTheRequestedLanguageAndTheNewestRow(string?[] cachedLanguages, string? requestedLanguage,
+		string? expectedLanguage)
+	{
+		var coordinate = CoordinateFakes.SampleRounded(1);
+		var (sut, archiveDbContextProvider) = DbServiceSetup();
+		var archiveDbContext = archiveDbContextProvider.CreateOrGetInstance();
+		for (var index = 0; index < cachedLanguages.Length; index++)
+		{
+			// The response records which row it came from: its language and its insert order.
+			var response = new[] { cachedLanguages[index] ?? "none", index.ToString() };
+			await archiveDbContext.ReverseGeocodeCache.AddAsync(new ReverseGeocodeCacheEntity(ReverseGeocodeProvider.BigDataCloud, coordinate.Latitude, coordinate.Longitude,
+				JsonSerializer.SerializeToUtf8Bytes(response), ToolOptionFakes.CoordinatePrecisionDefault, cachedLanguages[index], DateTime.Today));
+			await archiveDbContext.SaveChangesAsync();
+		}
+		var expectedIndex = Array.LastIndexOf(cachedLanguages, expectedLanguage);
+
+		var actual = await sut.GetReverseGeocodeCache<string[]>(new ReverseGeocodeRequest(coordinate, requestedLanguage), ReverseGeocodeProvider.BigDataCloud);
+
+		actual.Should().Equal(expectedLanguage ?? "none", expectedIndex.ToString());
+	}
+
 	private async Task GetReverseGeocodeCacheShouldReturnDeserializedMatchingResponseOnDb<T>(ReverseGeocodeProvider reverseGeocodeProvider, Func<Coordinate, T> coordinateResponseSelector)
 	{
 		List<Coordinate> coordinates = [CoordinateFakes.SampleRounded(1), CoordinateFakes.SampleRounded(2), CoordinateFakes.SampleRounded(3)];

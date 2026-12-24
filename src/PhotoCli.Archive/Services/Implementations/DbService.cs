@@ -256,18 +256,24 @@ public class DbService : IDbService
 	public async Task<TResponse?> GetReverseGeocodeCache<TResponse>(ReverseGeocodeRequest request, ReverseGeocodeProvider provider)
 	{
 		var coordinate = request.Coordinate;
+		var language = request.Language;
 
+		// The cache has no unique index, and a request without a language matches every language: several rows can match. Prefer the requested language
+		// (a request without a language prefers rows saved without one), then the newest row.
 		var geocodeCacheEntity = await _archiveDbContext.ReverseGeocodeCache.FromSqlInterpolated(@$"
 			SELECT * FROM ReverseGeocodeCache WHERE
 			ROUND(Latitude, {_toolOptions.CoordinatePrecision}) = {coordinate.Latitude} AND
 			ROUND(Longitude, {_toolOptions.CoordinatePrecision}) = {coordinate.Longitude} AND
 			Provider = {provider} AND Precision = {_toolOptions.CoordinatePrecision} AND
 			(
-				{request.Language} IS NULL
+				{language} IS NULL
 			    OR
-			    Language = {request.Language}
+			    Language = {language}
 			)
-		").SingleOrDefaultAsync();
+		")
+			.OrderByDescending(e => e.Language == language)
+			.ThenByDescending(e => e.Id)
+			.FirstOrDefaultAsync();
 
 		return geocodeCacheEntity != null ? JsonSerializer.Deserialize<TResponse>(geocodeCacheEntity.Response) : default;
 	}
