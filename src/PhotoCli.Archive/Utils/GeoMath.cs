@@ -11,6 +11,8 @@ public static class GeoMath
 		var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2)
 		        + Math.Cos(ToRad(lat1)) * Math.Cos(ToRad(lat2))
 		        * Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+		// Rounding can push a just above 1 for antipodal points, the square root of 1 - a would then be NaN.
+		a = Math.Clamp(a, 0, 1);
 		return EarthRadiusKm * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
 	}
 

@@ -49,6 +49,88 @@ public class GeoMathUnitTests
 		box.MinLongitude.Should().BeLessThan(179.95);
 	}
 
+	[Fact]
+	public void BoundingBox_GivenCircleCrossingTheAntimeridianWestward_ShouldClampMinLongitude()
+	{
+		var box = GeoMath.BoundingBox(0, -179.95, 50);
+
+		box.MinLongitude.Should().Be(-180);
+		box.MaxLongitude.Should().BeGreaterThan(-179.95);
+	}
+
+	[Fact]
+	public void BoundingBox_GivenCircleAroundTheSouthPole_ShouldCoverEveryLongitude()
+	{
+		var box = GeoMath.BoundingBox(-89.9, 0, 50);
+
+		box.MinLatitude.Should().Be(-90);
+		box.MinLongitude.Should().Be(-180);
+		box.MaxLongitude.Should().Be(180);
+	}
+
+	[Fact]
+	public void BoundingBox_GivenZeroRadius_ShouldCollapseToThePoint()
+	{
+		var box = GeoMath.BoundingBox(40, 30, 0);
+
+		box.MinLatitude.Should().BeApproximately(40, 1e-12);
+		box.MaxLatitude.Should().BeApproximately(40, 1e-12);
+		box.MinLongitude.Should().BeApproximately(30, 1e-12);
+		box.MaxLongitude.Should().BeApproximately(30, 1e-12);
+	}
+
+	[Fact]
+	public void HaversineKm_GivenSamePoint_ShouldBeZero()
+	{
+		GeoMath.HaversineKm(48.8566, 2.3522, 48.8566, 2.3522).Should().Be(0);
+	}
+
+	[Fact]
+	public void HaversineKm_GivenParisAndLondon_ShouldBeAbout343Km()
+	{
+		GeoMath.HaversineKm(48.8566, 2.3522, 51.5074, -0.1278).Should().BeApproximately(343.5, 0.5);
+	}
+
+	[Fact]
+	public void HaversineKm_GivenPointsAcrossTheAntimeridian_ShouldTakeTheShortWay()
+	{
+		GeoMath.HaversineKm(0, 179.9, 0, -179.9).Should().BeApproximately(22.24, 0.01);
+	}
+
+	/// <summary>
+	/// Half of the circumference of the sphere of <see cref="GeoMath.HaversineKm"/>.
+	/// </summary>
+	private const double HalfCircumferenceKm = Math.PI * 6371.0;
+
+	[Theory]
+	[InlineData(-57.35, 0, 57.35, 180)]
+	[InlineData(57.35, 180, -57.35, 0)]
+	[InlineData(0, 0, 0, 180)]
+	[InlineData(90, 0, -90, 0)]
+	[InlineData(45, -45.7, -45, 134.3)]
+	public void HaversineKm_GivenAntipodalPoints_ShouldReturnHalfTheCircumference(double latitude1, double longitude1, double latitude2, double longitude2)
+	{
+		GeoMath.HaversineKm(latitude1, longitude1, latitude2, longitude2).Should().BeApproximately(HalfCircumferenceKm, 0.001);
+	}
+
+	[Fact]
+	public void HaversineKm_GivenAntipodesOnAGrid_ShouldNeverReturnNaN()
+	{
+		// Rounding can push the haversine of antipodal points just above 1, the square root of 1 - a is then NaN.
+		using (new AssertionScope())
+		{
+			foreach (var longitude in new[] { -179.3, -45.7, 0, 12.5, 150.9 })
+			{
+				var antipodeLongitude = longitude > 0 ? longitude - 180 : longitude + 180;
+				for (var latitude = -89.0; latitude <= 89; latitude += 0.37)
+				{
+					GeoMath.HaversineKm(latitude, longitude, -latitude, antipodeLongitude).Should().BeApproximately(HalfCircumferenceKm, 0.001,
+						string.Create(CultureInfo.InvariantCulture, $"({latitude}, {longitude})"));
+				}
+			}
+		}
+	}
+
 	/// <summary>
 	/// Point at a distance and bearing from a start point, on the sphere of <see cref="GeoMath.HaversineKm"/>.
 	/// </summary>
