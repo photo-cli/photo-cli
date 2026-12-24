@@ -22,6 +22,8 @@ internal static class McpToolFormatting
 
 	/// <summary>
 	/// Parses an optional date argument. An empty value is no filter; a value that isn't a date is an error, never silently no filter.
+	/// Photo taken dates are the camera's clock time without an offset, so the written date and time are kept: a 'Z' or an offset in the value doesn't
+	/// shift it to the server's time zone.
 	/// </summary>
 	public static bool TryParseDate(string? value, string parameterName, out DateTime? date, [NotNullWhen(false)] out string? error)
 	{
@@ -32,9 +34,9 @@ internal static class McpToolFormatting
 			return true;
 		}
 
-		if (DateTime.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, out var parsed))
+		if (DateTimeOffset.TryParse(value, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal, out var parsed))
 		{
-			date = parsed;
+			date = parsed.DateTime;
 			return true;
 		}
 
