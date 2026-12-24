@@ -6,7 +6,13 @@ using MetadataExtractor.Formats.Icc;
 using MetadataExtractor.Formats.Jfif;
 using MetadataExtractor.Formats.Jpeg;
 using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats;
+using SixLabors.ImageSharp.Formats.Bmp;
+using SixLabors.ImageSharp.Formats.Gif;
 using SixLabors.ImageSharp.Formats.Jpeg;
+using SixLabors.ImageSharp.Formats.Png;
+using SixLabors.ImageSharp.Formats.Tiff;
+using SixLabors.ImageSharp.Formats.Webp;
 using SixLabors.ImageSharp.Metadata.Profiles.Exif;
 using SixLabors.ImageSharp.Metadata.Profiles.Iptc;
 using SixLabors.ImageSharp.Metadata.Profiles.Xmp;
@@ -385,6 +391,202 @@ public class PhotoImageServiceUnitTests
 		imageInfo.Metadata.ExifProfile.Should().BeNull();
 		imageInfo.Metadata.XmpProfile.Should().BeNull();
 		imageInfo.Metadata.IptcProfile.Should().BeNull();
+	}
+
+	#endregion
+
+	#region Formats
+
+	private static readonly Rgba32 Red = new(220, 20, 20);
+
+	private static byte[] Encode(Image image, string format)
+	{
+		IImageEncoder encoder = format switch
+		{
+			"png" => new PngEncoder(),
+			"webp" => new WebpEncoder { FileFormat = WebpFileFormatType.Lossless },
+			"gif" => new GifEncoder(),
+			"bmp" => new BmpEncoder(),
+			"tiff" => new TiffEncoder(),
+			_ => new JpegEncoder { Quality = 90 },
+		};
+		using var memoryStream = new MemoryStream();
+		image.Save(memoryStream, encoder);
+		return memoryStream.ToArray();
+	}
+
+	private static void ShouldBeRed(Image<Rgba32> image)
+	{
+		var center = image[image.Width / 2, image.Height / 2];
+		((int)center.R).Should().BeCloseTo(Red.R, 12);
+		((int)center.G).Should().BeCloseTo(Red.G, 12);
+		((int)center.B).Should().BeCloseTo(Red.B, 12);
+	}
+
+	[Theory]
+	[InlineData("png")]
+	[InlineData("webp")]
+	[InlineData("gif")]
+	[InlineData("bmp")]
+	[InlineData("tiff")]
+	public async Task LoadAndResize_GivenSupportedFormat_ShouldReturnDownscaledJpeg(string format)
+	{
+		using var image = new Image<Rgba32>(800, 400, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 200, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		result.MimeType.Should().Be("image/jpeg");
+		result.Bytes.Should().StartWith(new byte[] { 0xFF, 0xD8, 0xFF });
+		using var output = Image.Load<Rgba32>(result.Bytes!);
+		output.Width.Should().Be(200);
+		output.Height.Should().Be(100);
+		ShouldBeRed(output);
+	}
+
+	[Theory]
+	[InlineData("jpeg")]
+	[InlineData("tiff")]
+	public async Task LoadAndResize_GivenImageSmallerThanMaxDimension_ShouldKeepItsSize(string format)
+	{
+		using var image = new Image<Rgba32>(100, 50, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load(result.Bytes!);
+		output.Width.Should().Be(100);
+		output.Height.Should().Be(50);
+	}
+
+	[Theory]
+	[InlineData("jpeg")]
+	[InlineData("tiff")]
+	public async Task LoadAndCropSquare_GivenPortraitImage_ShouldReturnSquareJpeg(string format)
+	{
+		using var image = new Image<Rgba32>(300, 600, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndCropSquare(relativePath, 120, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load<Rgba32>(result.Bytes!);
+		output.Width.Should().Be(120);
+		output.Height.Should().Be(120);
+		ShouldBeRed(output);
+	}
+
+	[Theory]
+	[InlineData("jpeg")]
+	[InlineData("tiff")]
+	public async Task LoadAndCropSquare_GivenImageSmallerThanSize_ShouldUpscaleToTheSquare(string format)
+	{
+		// Thumbnails always have the requested size, a small photo is upscaled to fill it.
+		using var image = new Image<Rgba32>(100, 50, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndCropSquare(relativePath, 360, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load(result.Bytes!);
+		output.Width.Should().Be(360);
+		output.Height.Should().Be(360);
+	}
+
+	[Fact]
+	public async Task LoadAndCropSquare_GivenHeic_ShouldDecodeWithImageMagickAndReturnSquareJpeg()
+	{
+		var heicBytes = await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(heicBytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndCropSquare(relativePath, 200, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load(result.Bytes!);
+		output.Width.Should().Be(200);
+		output.Height.Should().Be(200);
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenTiffHeaderDeclaringMoreThanMaxPixels_ShouldReturnLoadFailedWithoutDecoding()
+	{
+		// TIFF goes to ImageMagick, which reads the size from the header (Ping) before decoding.
+		var (fileSystem, relativePath) = FileSystemWithPhoto(CreateTiffHeader(20_000, 20_000));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.LoadFailed);
+		result.ErrorMessage.Should().StartWith("Image is too large to render (20000×20000 pixels, at most 200 megapixels)");
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenAnimatedGif_ShouldRenderTheFirstFrame()
+	{
+		using var image = new Image<Rgba32>(64, 64, Red);
+		using var blueFrame = new Image<Rgba32>(64, 64, new Rgba32(20, 20, 220));
+		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
+		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, "gif"));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+		using var output = Image.Load<Rgba32>(result.Bytes!);
+		output.Frames.Count.Should().Be(1);
+		ShouldBeRed(output);
+	}
+
+	/// <summary>
+	/// Little-endian TIFF with one 8-bit grayscale strip of the given size, and only a few bytes of pixel data.
+	/// </summary>
+	private static byte[] CreateTiffHeader(int width, int height)
+	{
+		(ushort Tag, ushort Type, uint Value)[] entries =
+		[
+			(256, 4, (uint)width), // ImageWidth, LONG
+			(257, 4, (uint)height), // ImageLength, LONG
+			(258, 3, 8), // BitsPerSample, SHORT
+			(259, 3, 1), // Compression: none
+			(262, 3, 1), // PhotometricInterpretation: black is zero
+			(273, 4, 0), // StripOffsets, set below
+			(277, 3, 1), // SamplesPerPixel
+			(278, 4, (uint)height), // RowsPerStrip
+			(279, 4, (uint)width * (uint)height), // StripByteCounts
+		];
+		const int ifdOffset = 8;
+		var dataOffset = ifdOffset + 2 + entries.Length * 12 + 4;
+		var bytes = new byte[dataOffset + 16];
+		"II"u8.CopyTo(bytes);
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(2), 42);
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(bytes.AsSpan(4), ifdOffset);
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(bytes.AsSpan(ifdOffset), (ushort)entries.Length);
+		for (var i = 0; i < entries.Length; i++)
+		{
+			var entry = bytes.AsSpan(ifdOffset + 2 + i * 12);
+			var (tag, type, value) = entries[i];
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(entry, tag);
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(entry[2..], type);
+			System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(entry[4..], 1);
+			var entryValue = tag == 273 ? (uint)dataOffset : value;
+			if (type == 3)
+			{
+				System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(entry[8..], (ushort)entryValue);
+			}
+			else
+			{
+				System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(entry[8..], entryValue);
+			}
+		}
+		return bytes;
 	}
 
 	#endregion
