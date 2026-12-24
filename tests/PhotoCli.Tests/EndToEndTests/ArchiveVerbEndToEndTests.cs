@@ -137,6 +137,7 @@ public class ArchiveVerbEndToEndTests : BaseEndToEndTests
 		}
 	};
 
+	[Trait(TestCategories.Category, TestCategories.LiveApi)]
 	[Theory]
 	[MemberData(nameof(SingleFolderWithReverseGeocoding))]
 	[MemberData(nameof(SubFoldersWithReverseGeocoding))]

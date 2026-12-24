@@ -7,6 +7,7 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 		CommandLineArgumentsFakes.AddressBuildCommandLineOptions(TestImagesPathHelper.HasGpsCoordinate.FilePath, AddressListType.FullResponse, ReverseGeocodeProvider.BigDataCloud, BigDataCloudAdminLevelsFakes.Valid())
 	};
 
+	[Trait(TestCategories.Category, TestCategories.LiveApi)]
 	[Theory]
 	[MemberData(nameof(FullResponse))]
 	public async Task Full_Response_Should_Be_Valid_BigDataCloud_Response(string[] args)
@@ -22,6 +23,7 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 		CommandLineArgumentsFakes.AddressBuildCommandLineOptions(TestImagesPathHelper.HasGpsCoordinate.FilePath, AddressListType.SelectedProperties, ReverseGeocodeProvider.BigDataCloud, new List<int> { 2, 4, 6, 8 })
 	};
 
+	[Trait(TestCategories.Category, TestCategories.LiveApi)]
 	[Theory]
 	[MemberData(nameof(SelectedProperties))]
 	public async Task Listing_Selected_Properties_Each_Line_Should_Be_Valid_Word(string[] args)
@@ -36,6 +38,7 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 		CommandLineArgumentsFakes.AddressBuildCommandLineOptions(TestImagesPathHelper.HasGpsCoordinate.FilePath, AddressListType.AllAvailableProperties, ReverseGeocodeProvider.BigDataCloud, new List<int> { 2, 4, 6, 8 })
 	};
 
+	[Trait(TestCategories.Category, TestCategories.LiveApi)]
 	[Theory]
 	[MemberData(nameof(AllProperties))]
 	public async Task Listing_All_Properties_Each_Line_Should_Match_With_AdminLevel_And_Its_Value(string[] args)
@@ -59,7 +62,9 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 	public static TheoryData<string[], string> NotExistingImage = new()
 	{
 		{
-			CommandLineArgumentsFakes.AddressBuildCommandLineOptions("file-doesnt-exits.jpg", AddressListType.AllAvailableProperties, ReverseGeocodeProvider.BigDataCloud, BigDataCloudAdminLevelsFakes.Valid()),
+			// A placeholder key, so the test doesn't need a real one: the missing file stops the run before any request is sent.
+			CommandLineArgumentsFakes.AddressBuildCommandLineOptions("file-doesnt-exits.jpg", AddressListType.AllAvailableProperties, ReverseGeocodeProvider.BigDataCloud, BigDataCloudAdminLevelsFakes.Valid(),
+				"placeholder-key"),
 			"Process failed with a error code 26 (InputFileNotExists)"
 		}
 	};

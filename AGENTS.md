@@ -53,6 +53,9 @@ dotnet test --configuration Release --no-build --filter "FullyQualifiedName~Arch
 # Run a single test method
 dotnet test --configuration Release --no-build --filter "FullyQualifiedName~ArchiveRunnerUnitTests.MethodName"
 
+# Skip the tests calling the real reverse geocode services (they need the PHOTO_CLI_*_API_KEY environment variables)
+dotnet test --configuration Release --no-build --filter "Category!=LiveApi"
+
 # Run with coverage
 dotnet test --configuration Release --no-build /p:CollectCoverage=true /p:CoverletOutputFormat=opencover
 ```
@@ -101,6 +104,8 @@ Three test categories — keep them separate:
 - `CsvFileHelper` — parses CSV output for assertions
 
 Use **FluentAssertions** for all assertions. Use **Moq** for mocks. Test class names follow `<Subject>UnitTests` / `<Subject>IntegrationTests` / `<Subject>EndToEndTests`.
+
+A test that calls a real reverse geocode service gets `[Trait(TestCategories.Category, TestCategories.LiveApi)]`. Pull request builds skip those tests (they have no API keys); pushes and releases run them.
 
 ## Key Patterns
 

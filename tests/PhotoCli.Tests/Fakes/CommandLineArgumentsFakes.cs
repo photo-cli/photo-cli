@@ -10,6 +10,7 @@ public static class CommandLineArgumentsFakes
 	private const char NoCoordinateActionOptionNameShort = 'c';
 	private const char InvalidFormatActionOptionNameShort = 'x';
 	private const char BigDataCloudAdminLevelsOptionNameShort = 'u';
+	private const char BigDataCloudApiKeyOptionNameShort = 'b';
 
 	public static string[] SplitCommandLineArgs(string commandLine)
 	{
@@ -101,13 +102,16 @@ public static class CommandLineArgumentsFakes
 	}
 
 	public static string[] AddressBuildCommandLineOptions(string inputPath, AddressListType addressListType, ReverseGeocodeProvider reverseGeocodeProvider,
-		IEnumerable<int>? bigDataCloudAdminLevels = null)
+		IEnumerable<int>? bigDataCloudAdminLevels = null, string? bigDataCloudApiKey = null)
 	{
 		var args = new List<string> { "address" };
 
 		AddArgumentWithParameter(InputPathOptionNameShort, inputPath, args);
 		AddArgumentWithParameter('t', addressListType.ToString(), args);
 		AddArgumentWithParameter(ReverseGeocodeProvidersOptionNameShort, reverseGeocodeProvider.ToString(), args);
+
+		if (bigDataCloudApiKey != null)
+			AddArgumentWithParameter(BigDataCloudApiKeyOptionNameShort, bigDataCloudApiKey, args);
 
 		if (bigDataCloudAdminLevels != null)
 		{

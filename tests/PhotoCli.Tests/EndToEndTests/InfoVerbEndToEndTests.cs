@@ -123,10 +123,23 @@ public class InfoVerbEndToEndTests : BaseEndToEndTests
 
 	[Theory]
 	[MemberData(nameof(SingleFolderOnlyPhotoTakenDate))]
-	[MemberData(nameof(SingleFolderPhotoTakenDateAndAddress))]
 	[MemberData(nameof(SubFoldersOnlyPhotoTakenDate))]
-	[MemberData(nameof(SubFoldersPhotoTakenDateAndAddress))]
 	public async Task Running_InfoVerbArguments_ShouldCreateAndVerifyPhotosAndReportCsvOnFileSystem(string[] args, List<PhotoCsv> expectedPhotoCsvModels, Statistics expectedStatistics)
+	{
+		await RunAndVerifyPhotosAndReportCsv(args, expectedPhotoCsvModels, expectedStatistics);
+	}
+
+	[Trait(TestCategories.Category, TestCategories.LiveApi)]
+	[Theory]
+	[MemberData(nameof(SingleFolderPhotoTakenDateAndAddress))]
+	[MemberData(nameof(SubFoldersPhotoTakenDateAndAddress))]
+	public async Task Running_InfoVerbArgumentsWithReverseGeocode_ShouldCreateAndVerifyPhotosAndReportCsvOnFileSystem(string[] args, List<PhotoCsv> expectedPhotoCsvModels,
+		Statistics expectedStatistics)
+	{
+		await RunAndVerifyPhotosAndReportCsv(args, expectedPhotoCsvModels, expectedStatistics);
+	}
+
+	private async Task RunAndVerifyPhotosAndReportCsv(string[] args, List<PhotoCsv> expectedPhotoCsvModels, Statistics expectedStatistics)
 	{
 		CleanArtifacts();
 		var actualStatistics = await RunMainOutputAsStatistics(args);

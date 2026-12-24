@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace PhotoCli.Tests.EndToEndTests;
 
+[Trait(TestCategories.Category, TestCategories.LiveApi)]
 public class CopyVerbAddressEndToEndTests : BaseCopyVerbEndToEndTests
 {
 	#region Single FolderFlattenAllSubFoldersWithDayNamingUsingPaddingZeroCharacterAllNamesAreSameLength

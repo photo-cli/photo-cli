@@ -1,5 +1,6 @@
 namespace PhotoCli.Tests.IntegrationTests.HttpClientTests;
 
+[Trait(TestCategories.Category, TestCategories.LiveApi)]
 public class OpenStreetMapReverseGeocodeServiceHttpClientTests
 {
 	[Fact]
