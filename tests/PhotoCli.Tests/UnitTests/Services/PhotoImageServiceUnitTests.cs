@@ -590,4 +590,57 @@ public class PhotoImageServiceUnitTests
 	}
 
 	#endregion
+
+	#region Arguments
+
+	[Theory]
+	[InlineData("jpeg", 0)]
+	[InlineData("jpeg", -1)]
+	[InlineData("tiff", -1)]
+	[InlineData("tiff", int.MinValue)]
+	public async Task Render_GivenNonPositiveSize_ShouldThrowArgumentOutOfRangeException(string format, int size)
+	{
+		using var image = new Image<Rgba32>(100, 50, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var resize = () => sut.LoadAndResize(relativePath, size, JpegQuality);
+		var cropSquare = () => sut.LoadAndCropSquare(relativePath, size, JpegQuality);
+
+		await resize.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("maxDimension");
+		await cropSquare.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("size");
+	}
+
+	[Theory]
+	[InlineData("jpeg", 0)]
+	[InlineData("jpeg", 101)]
+	[InlineData("tiff", -1)]
+	[InlineData("tiff", 101)]
+	public async Task Render_GivenJpegQualityOutOfRange_ShouldThrowArgumentOutOfRangeException(string format, int jpegQuality)
+	{
+		using var image = new Image<Rgba32>(100, 50, Red);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var resize = () => sut.LoadAndResize(relativePath, 1280, jpegQuality);
+		var cropSquare = () => sut.LoadAndCropSquare(relativePath, 120, jpegQuality);
+
+		await resize.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("jpegQuality");
+		await cropSquare.Should().ThrowAsync<ArgumentOutOfRangeException>().WithParameterName("jpegQuality");
+	}
+
+	[Theory]
+	[InlineData(1)]
+	[InlineData(100)]
+	public async Task Render_GivenJpegQualityBounds_ShouldRender(int jpegQuality)
+	{
+		var (fileSystem, relativePath) = FileSystemWithPhoto(CreateJpeg(100, 50));
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndCropSquare(relativePath, 1, jpegQuality);
+
+		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
+	}
+
+	#endregion
 }

@@ -45,12 +45,22 @@ public class PhotoImageService : IPhotoImageService
 
 	public Task<PhotoImageResult> LoadAndResize(string relativePath, int maxDimension, int jpegQuality, CancellationToken cancellationToken = default)
 	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxDimension);
+		ThrowIfJpegQualityOutOfRange(jpegQuality);
 		return Render(relativePath, maxDimension, false, jpegQuality, cancellationToken);
 	}
 
 	public Task<PhotoImageResult> LoadAndCropSquare(string relativePath, int size, int jpegQuality, CancellationToken cancellationToken = default)
 	{
+		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
+		ThrowIfJpegQualityOutOfRange(jpegQuality);
 		return Render(relativePath, size, true, jpegQuality, cancellationToken);
+	}
+
+	private static void ThrowIfJpegQualityOutOfRange(int jpegQuality)
+	{
+		ArgumentOutOfRangeException.ThrowIfLessThan(jpegQuality, 1);
+		ArgumentOutOfRangeException.ThrowIfGreaterThan(jpegQuality, 100);
 	}
 
 	private async Task<PhotoImageResult> Render(string relativePath, int size, bool cropSquare, int jpegQuality, CancellationToken cancellationToken)
