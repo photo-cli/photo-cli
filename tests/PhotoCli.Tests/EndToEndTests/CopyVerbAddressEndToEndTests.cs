@@ -534,7 +534,10 @@ public class CopyVerbAddressEndToEndTests : BaseCopyVerbEndToEndTests
 
 	#region Utils
 
-	private const string AnyFolderLevelRegex = @"([\w\s\/\-]*\/)?";
+	// Reverse geocoded names can contain any character valid in a file or folder name, and providers change them over time (e.g. "Madrid, Comunidad de", "L'Aquila", "St. Gallen").
+	// So instead of listing the characters an address may have, only the characters that are invalid in a path on some platform are rejected. Path separators are allowed.
+	private const string PathCharRegex = @"[^\x00-\x1F:*?""<>|]";
+	private const string AnyFolderLevelRegex = "(" + PathCharRegex + @"*\/)?";
 
 	private static string BuildRegex(PathCheckRegexType pathCheckRegexType, params string[] otherPossibleRegexToMatch)
 	{
@@ -549,18 +552,18 @@ public class CopyVerbAddressEndToEndTests : BaseCopyVerbEndToEndTests
 				break;
 			case PathCheckRegexType.GroupByAddressFolderNamingByDay:
 				if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
-					regex = @"([\w\s\/\-]*)\/\d{4}\.\d{2}\.\d{2}(-\d+)?";
+					regex = "(" + PathCharRegex + @"*)\/\d{4}\.\d{2}\.\d{2}(-\d+)?";
 				else
-					regex = @"([\w\s\\\-]*)\\\d{4}\.\d{2}\.\d{2}(-\d+)?";
+					regex = "(" + PathCharRegex + @"*)\\\d{4}\.\d{2}\.\d{2}(-\d+)?";
 				break;
 			case PathCheckRegexType.SubFolderAddressWithNumberNaming:
-				regex = @"([\w\s\/\-]*)(-\d+)?";
+				regex = "(" + PathCharRegex + @"*)(-\d+)?";
 				break;
 			case PathCheckRegexType.SubFolderDayWithNumberNaming:
-				regex = @"([\w\s\/\-]*\/)?\d{4}\.\d{2}\.\d{2}(-\d+)?";
+				regex = AnyFolderLevelRegex + @"\d{4}\.\d{2}\.\d{2}(-\d+)?";
 				break;
 			case PathCheckRegexType.SubFolderDayAddressWithNumberNaming:
-				regex = @"([\w\s\/\-]*\/)?\d{4}\.\d{2}\.\d{2}([\w\s\/\-]*)(-\d+)?";
+				regex = AnyFolderLevelRegex + @"\d{4}\.\d{2}\.\d{2}(" + PathCharRegex + @"*)(-\d+)?";
 				break;
 			default:
 				throw new ArgumentOutOfRangeException(nameof(pathCheckRegexType), pathCheckRegexType, null);

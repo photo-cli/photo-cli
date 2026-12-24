@@ -23,6 +23,6 @@ public record BigDataCloudAdministrative
 	[JsonPropertyName("wikidataId")]
 	public string? WikiDataId { get; set; }
 
-	[JsonPropertyName("geoNameId")]
+	[JsonPropertyName("geonameId")]
 	public int? GeoNameId { get; set; }
 }

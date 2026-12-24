@@ -16,7 +16,7 @@ public class OpenStreetMapReverseGeocodeServiceHttpClientTests
 
 		var openStreetMapRequest = new ReverseGeocodeRequest(CoordinateFakes.Ankara());
 		var openStreetMapResponse = await sut.SerializeFullResponse(openStreetMapRequest);
-		openStreetMapResponse.Verify(ReverseGeocodeProvider.OpenStreetMapFoundation);
+		openStreetMapResponse.Verify();
 	}
 
 	private static HttpClient OpenStreetMapRealHttpClient()

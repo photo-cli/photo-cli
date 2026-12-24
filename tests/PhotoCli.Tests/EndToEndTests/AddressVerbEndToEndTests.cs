@@ -27,7 +27,8 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 	public async Task Listing_Selected_Properties_Each_Line_Should_Be_Valid_Word(string[] args)
 	{
 		var actualOutput = await RunMainRaw(args);
-		OutputEachLineShouldMatchWithRegex(actualOutput, @"^[\w0-9- ]*$");
+		// Address names can contain any character (e.g. "Madrid, Comunidad de", "L'Aquila"), so only check that each line is a non-empty bare value, not a "key: value" pair.
+		OutputEachLineShouldMatchWithRegex(actualOutput, @"^(?!AdminLevel\d+: ).+$");
 	}
 
 	public static TheoryData<string[]> AllProperties = new()
@@ -40,7 +41,8 @@ public class AddressVerbEndToEndTests : BaseEndToEndTests
 	public async Task Listing_All_Properties_Each_Line_Should_Match_With_AdminLevel_And_Its_Value(string[] args)
 	{
 		var actualOutput = await RunMainRaw(args);
-		OutputEachLineShouldMatchWithRegex(actualOutput, @"^AdminLevel\d: [\w0-9- ]*$");
+		// Admin levels can have two digits (e.g. 10) and address names can contain any character, see Listing_Selected_Properties_Each_Line_Should_Be_Valid_Word.
+		OutputEachLineShouldMatchWithRegex(actualOutput, @"^AdminLevel\d+: .+$");
 	}
 
 	private static void OutputEachLineShouldMatchWithRegex(string actualOutput, string regex)

@@ -19,7 +19,7 @@ public class LocationIqReverseGeocodeServiceHttpClientTests : IClassFixture<SetE
 		var coordinate = CoordinateFakes.Ankara();
 		var openStreetMapRequest = new ReverseGeocodeRequest(coordinate);
 		var openStreetMapResponse = await sut.SerializeFullResponse(openStreetMapRequest);
-		openStreetMapResponse.Verify(ReverseGeocodeProvider.LocationIq);
+		openStreetMapResponse.Verify();
 	}
 
 	private static HttpClient CreateHttpClient()

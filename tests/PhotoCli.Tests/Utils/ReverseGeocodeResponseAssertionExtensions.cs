@@ -1,5 +1,11 @@
 namespace PhotoCli.Tests.Utils;
 
+/// <summary>
+/// Verifies live reverse geocode responses against the contract photo-cli relies on, not against the data of one coordinate at one point in time.
+/// Providers keep editing their map data: entries get reordered, and optional fields appear or disappear depending on what is found at a coordinate.
+/// So fields the provider returns on every response, and fields photo-cli reads, are required; optional fields only need to be present on any entry of a list,
+/// which still proves their JSON mapping works.
+/// </summary>
 public static class ReverseGeocodeResponseAssertionExtensions
 {
 	public static void Verify(this BigDataCloudResponse? response)
@@ -9,43 +15,58 @@ public static class ReverseGeocodeResponseAssertionExtensions
 
 		using (new AssertionScope())
 		{
-			response.LocalityInfo.Should().NotBeNull();
-			response.LocalityInfo?.Administrative.Should().NotBeNull().And.NotBeEmpty();
-			response.LocalityInfo?.Informative.Should().NotBeNull().And.NotBeEmpty();
-
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.Description.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.Name.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.Order.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.AdminLevel.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.IsoCode.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.IsoName.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.GeoNameId.Should();
-			response.LocalityInfo?.Administrative?.FirstOrDefault()?.WikiDataId.Should();
-
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.Description.Should().NotBeNull();
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.Name.Should().NotBeNull();
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.Order.Should().NotBeNull();
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.IsoCode.Should().NotBeNull();
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.GeoNameId.Should().NotBeNull();
-			response.LocalityInfo?.Informative?.FirstOrDefault()?.WikiDataId.Should().NotBeNull();
-
 			response.Latitude.Should().NotBeNull();
 			response.Longitude.Should().NotBeNull();
 			response.PlusCode.Should().NotBeNull();
 			response.LocalityLanguageRequested.Should().NotBeNull();
 			response.Continent.Should().NotBeNull();
 			response.ContinentCode.Should().NotBeNull();
-			response.Longitude.Should().NotBeNull();
 			response.CountryName.Should().NotBeNull();
 			response.CountryCode.Should().NotBeNull();
 			response.PrincipalSubdivision.Should().NotBeNull();
 			response.City.Should().NotBeNull();
 			response.Locality.Should().NotBeNull();
 			response.Postcode.Should().NotBeNull();
+
+			response.LocalityInfo.Should().NotBeNull();
+
+			var administrative = response.LocalityInfo?.Administrative;
+			administrative.Should().NotBeNullOrEmpty();
+			if (administrative != null)
+			{
+				// Read by BigDataCloudReverseGeocodeService to build the address, so every entry needs them.
+				administrative.Should().AllSatisfy(a =>
+				{
+					a.AdminLevel.Should().NotBeNull();
+					a.Order.Should().NotBeNull();
+					(a.Name ?? a.IsoName).Should().NotBeNullOrWhiteSpace();
+				});
+
+				// Optional per entry, e.g. only ISO 3166 levels (country, region) have ISO fields.
+				administrative.Should().Contain(a => a.Name != null);
+				administrative.Should().Contain(a => a.Description != null);
+				administrative.Should().Contain(a => a.IsoName != null);
+				administrative.Should().Contain(a => a.IsoCode != null);
+				administrative.Should().Contain(a => a.WikiDataId != null);
+				administrative.Should().Contain(a => a.GeoNameId != null);
+			}
+
+			// Not read by photo-cli, only shown by the full response listing; which entries exist (postal code, time zone, continent, ...) and their order changes.
+			var informative = response.LocalityInfo?.Informative;
+			informative.Should().NotBeNullOrEmpty();
+			if (informative != null)
+			{
+				informative.Should().AllSatisfy(i =>
+				{
+					i.Name.Should().NotBeNullOrWhiteSpace();
+					i.Order.Should().NotBeNull();
+				});
+				informative.Should().Contain(i => i.Description != null);
+			}
 		}
 	}
 
-	public static void Verify(this OpenStreetMapResponse? response, ReverseGeocodeProvider reverseGeocodeProvider)
+	public static void Verify(this OpenStreetMapResponse? response)
 	{
 		if (response == null)
 			throw new ArgumentNullException(nameof(response));
@@ -59,21 +80,21 @@ public static class ReverseGeocodeResponseAssertionExtensions
 			response.OsmType.Should().NotBeNull();
 			response.Licence.Should().NotBeNull();
 			response.OsmId.Should().NotBeNull();
-			response.BoundingBox.Should().NotBeNull().And.NotBeEmpty();
+			response.BoundingBox.Should().HaveCount(4, "the bounding box is [min latitude, max latitude, min longitude, max longitude]");
 			response.Address.Should().NotBeNull();
-			response.Address?.Country.Should().NotBeNull();
 
-			response.Address?.Postcode.Should().NotBeNull();
-			response.Address?.Suburb.Should().NotBeNull();
-			response.Address?.CountryCode.Should().NotBeNull();
-
-			if (reverseGeocodeProvider is not ReverseGeocodeProvider.LocationIq)
+			if (response.Address != null)
 			{
-				response.Address?.Military.Should().NotBeNull();
-			}
+				response.Address.Country.Should().NotBeNullOrWhiteSpace();
+				response.Address.CountryCode.Should().NotBeNullOrWhiteSpace();
 
-			response.Address?.Region.Should().NotBeNull();
-			response.Address?.Road.Should().NotBeNull();
+				// Which address parts are returned depends on the place OpenStreetMap matches at the coordinate (a military area one day, a parking lot the next),
+				// so only require that something below country level was mapped.
+				var belowCountryValues = typeof(OpenStreetMapAddress).GetProperties()
+					.Where(p => p.Name is not (nameof(OpenStreetMapAddress.Country) or nameof(OpenStreetMapAddress.CountryCode)))
+					.Select(p => p.GetValue(response.Address) as string);
+				belowCountryValues.Should().Contain(v => !string.IsNullOrWhiteSpace(v), "an address should have at least one part below country level, found: {0}", response.Address);
+			}
 		}
 	}
 
