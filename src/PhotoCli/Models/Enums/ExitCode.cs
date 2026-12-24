@@ -19,6 +19,7 @@ public enum ExitCode
 	ArchiveOptionsValidationFailed = 15,
 	McpOptionsValidationFailed = 16,
 	SkillOptionsValidationFailed = 17,
+	ListOptionsValidationFailed = 18,
 
 	// File system
 	InputFolderNotExists = 20,

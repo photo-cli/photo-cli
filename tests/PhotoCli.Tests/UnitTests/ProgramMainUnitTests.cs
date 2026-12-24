@@ -46,6 +46,12 @@ public class StartupTests
 		await ProgramMainShouldExitWithValidationFailed(CommandLineArgumentsFakes.ArchiveOptionsInvalid(), ExitCode.ArchiveOptionsValidationFailed);
 	}
 
+	[Fact]
+	public async Task ListOptions_Invalid_Should_Exit_With_ListOptionsValidationFailed()
+	{
+		await ProgramMainShouldExitWithValidationFailed(CommandLineArgumentsFakes.ListOptionsInvalid(), ExitCode.ListOptionsValidationFailed);
+	}
+
 	private async Task ProgramMainShouldExitWithValidationFailed(string[] args, ExitCode expectedExitCode)
 	{
 		var processReturnCode = await Program.Main(args);

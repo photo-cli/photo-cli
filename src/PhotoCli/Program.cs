@@ -122,11 +122,11 @@ public static class Program
 				}
 			case ListOptions listOptions:
 				{
-					var validationResultSettings = new ListOptionsValidator().Validate(listOptions);
-					if (!validationResultSettings.IsValid)
+					var validationResultList = new ListOptionsValidator().Validate(listOptions);
+					if (!validationResultList.IsValid)
 					{
-						WriteErrorOutputValidationErrors(validationResultSettings);
-						return ReturnExitCode(ExitCode.SettingsOptionsValidationFailed);
+						WriteErrorOutputValidationErrors(validationResultList);
+						return ReturnExitCode(ExitCode.ListOptionsValidationFailed);
 					}
 					host = BuildHost<ListRunner, ListOptions>(listOptions, ansiConsole,
 						toolOptionsRaw => ArchiveDatabaseOptionsFactory.FromList(listOptions, toolOptionsRaw));

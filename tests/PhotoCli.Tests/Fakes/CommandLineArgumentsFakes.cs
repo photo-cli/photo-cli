@@ -159,6 +159,13 @@ public static class CommandLineArgumentsFakes
 		return args;
 	}
 
+	public static string[] ListOptionsInvalid()
+	{
+		// PhotosByAlbumId without an album id.
+		var args = new[] { "list", "-t", nameof(ListType.PhotosByAlbumId) };
+		return args;
+	}
+
 	public static string[] ArchiveOptionsInvalid()
 	{
 		var args = new[] { "archive" };

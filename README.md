@@ -3292,6 +3292,7 @@ Process exit codes listed below;
 | ArchiveOptionsValidationFailed                  | 15    | The options provided to the `archive` command failed validation.                                |
 | McpOptionsValidationFailed                      | 16    | The options provided to the `mcp` command failed validation.                                    |
 | SkillOptionsValidationFailed                    | 17    | The options provided to the `skill` command failed validation.                                  |
+| ListOptionsValidationFailed                     | 18    | The options provided to the `list` command failed validation.                                   |
 | InputFolderNotExists                            | 20    | The specified input folder does not exist.                                                      |
 | NoPhotoFoundOnDirectory                         | 21    | No photo files were found in the specified input folder.                                        |
 | OutputFolderIsNotEmpty                          | 22    | The specified output folder already contains files or subdirectories.                           |

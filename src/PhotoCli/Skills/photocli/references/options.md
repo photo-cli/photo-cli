@@ -98,7 +98,7 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 | 2 | Invalid `appsettings.json` | `photo-cli settings --reset` |
 | 3 | Unexpected error | rerun with more logging |
 | 10 | API key missing or invalid | set the env var or pass the key |
-| 11–17 | Option validation failed (address, info, copy, settings, archive, mcp, skill) | read the printed message, fix the combination |
+| 11–18 | Option validation failed (address, info, copy, settings, archive, mcp, skill, list) | read the printed message, fix the combination |
 | 20 | Input folder doesn't exist | |
 | 21 | No photos found | wrong folder, or `--all-folders` / a different process type needed |
 | 22 | Output folder is not empty | pick a new or empty folder |
