@@ -68,6 +68,30 @@ public class CopyRunnerUnitTests
 			targetRelativeDirectory, groupedPhotoInfosByRelativeDirectory, verifyFolderAppendTypeMocks, verifyReverseGeocodeMocks, verifyFileIntegrity, verifySaveGnuHashFileTree, true);
 	}
 
+	[Fact]
+	public async Task Execute_GivenPhotoThatCouldNotBeCopied_ShouldWriteTheReportAndExitWithFileCopyErrors()
+	{
+		var copyOptions = CopyOptionsFakes.WithoutFolderAppendType(OutputPath, SourceFolderPath);
+		var targetRelativeDirectory = string.Empty;
+		var photos = new List<Photo> { PhotoFakes.Valid() };
+		var groupedPhotoInfosByRelativeDirectory = new Dictionary<string, IReadOnlyCollection<Photo>> { { targetRelativeDirectory, photos } };
+		Setup(copyOptions, photos, true, true, true, targetRelativeDirectory, groupedPhotoInfosByRelativeDirectory, false, false, false, true);
+		// The file service reports a failed copy in the statistics and leaves the photo out of the copied ones.
+		var statistics = new Statistics();
+		_fileServiceMock.Setup(s => s.Copy(photos, OutputPath, It.IsAny<bool>())).Returns(() =>
+		{
+			statistics.FileIoErrors.Add(new FileIoErrorInfo { FilePath = "photo.jpg", ExceptionMessage = "The process cannot access the file", ExceptionType = nameof(IOException) });
+			return new List<Photo>();
+		});
+
+		var sut = Initialize(copyOptions, statistics: statistics);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.FileCopyErrors);
+		_csvServiceMock.Verify(v => v.CreateCopyReport(It.IsAny<IEnumerable<Photo>>(), OutputPath, It.IsAny<bool>()), Times.Once);
+		_consoleWriterMock.Verify(v => v.WriteSuccess("Copy process completed successfully"), Times.Never);
+	}
+
 	private void Setup(CopyOptions copyOptions, IReadOnlyCollection<Photo> photos, bool allPhotosAreValidMockOutValue, bool allPhotosHasPhotoTakenMockOutValue, bool allPhotosHasCoordinateMockOutValue, string targetRelativeDirectory,
 		Dictionary<string, IReadOnlyCollection<Photo>> groupedPhotoInfosByRelativeDirectory, bool setupOrganizeDirectoriesByFolderProcessType, bool setupReverseGeocodeFetcher,
 		bool setupVerifyFileIntegrity, bool verifyReport, bool verifyFileIntegrityResult = true)
@@ -323,14 +347,14 @@ public class CopyRunnerUnitTests
 
 	#region Shared
 
-	private CopyRunner Initialize(CopyOptions options, bool createSourcePath = true)
+	private CopyRunner Initialize(CopyOptions options, bool createSourcePath = true, Statistics? statistics = null)
 	{
 		if (createSourcePath)
 			CreateSourcePathDirectory();
 
 		return new CopyRunner(NullLogger<CopyRunner>.Instance, options, _photoCollectorMock.Object, _exifDataAppenderMock.Object, _directoryGrouperMock.Object, _fileNamerMock.Object,
 			_fileServiceMock.Object, _fileSystemMock, _organizeByNoPhotoTakenActionMock.Object, _organizeDirectoriesByFolderProcessTypeMock.Object, _reverseGeocodeFetcherMock.Object,
-			_csvServiceMock.Object, ToolOptionFakes.Create(), new Statistics(), _consoleWriterMock.Object);
+			_csvServiceMock.Object, ToolOptionFakes.Create(), statistics ?? new Statistics(), _consoleWriterMock.Object);
 	}
 
 

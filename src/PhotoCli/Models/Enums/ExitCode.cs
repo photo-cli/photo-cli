@@ -31,6 +31,7 @@ public enum ExitCode
 	InputFileNotExists = 26,
 	FileVerifyErrors = 27,
 	UserHomeDirectoryNotFound = 28,
+	FileCopyErrors = 29,
 
 	// Photo exif info
 	PhotosWithNoDatePreventedProcess = 30,

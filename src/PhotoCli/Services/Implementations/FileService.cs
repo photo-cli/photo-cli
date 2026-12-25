@@ -97,6 +97,7 @@ public class FileService : IFileService
 				}
 
 				photosCopied.Add(photo);
+				_logger.LogInformation("Photo is copied to: {To} from: {From}", photo.PhotoFile.TargetFullPath, fileInfo.FullName);
 			}
 			catch (IOException ioException)
 			{
@@ -108,7 +109,6 @@ public class FileService : IFileService
 				});
 				_logger.LogCritical(ioException, "Can't copy file");
 			}
-			_logger.LogInformation("Photo is copied to: {To} from: {From}", photo.PhotoFile.TargetFullPath, fileInfo.FullName);
 		}
 
 		return photosCopied;
