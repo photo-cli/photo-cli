@@ -94,13 +94,15 @@ public class ArchiveRunner : BaseRunner, IConsoleRunner
 			var uniquePhotos = _duplicatePhotoRemoveService.GroupAndFilterByPhotoHash(photosInRelativeDirectory);
 			var renamedPhotos = _fileNamerService.SetArchiveFileName(uniquePhotos);
 			var newCopiedFiles = _fileService.CopyIfNotExists(renamedPhotos, _archiveDatabaseOptions.Path, _options.IsDryRun);
-			newCopiedPhotosByRelativeDirectory.Add(targetRelativeDirectoryPath, newCopiedFiles);
 			if (isNotDryRun)
 			{
 				var allFilesVerified = await _fileService.VerifyFileIntegrity(uniquePhotos);
 				if (!allFilesVerified)
 					return ExitCode.FileVerifyErrors;
 			}
+			var photosToArchive = new List<Photo>(newCopiedFiles);
+			photosToArchive.AddRange(await PhotosInArchiveFolderWithoutRecord(uniquePhotos, newCopiedFiles));
+			newCopiedPhotosByRelativeDirectory.Add(targetRelativeDirectoryPath, photosToArchive);
 			_consoleWriter.InProgressItemComplete(TargetRelativeFolderProgressName);
 			_logger.LogTrace("Processed {TargetRelativeDirectory}", targetRelativeDirectoryPath);
 		}
@@ -125,6 +127,29 @@ public class ArchiveRunner : BaseRunner, IConsoleRunner
 		WriteStatistics();
 		_consoleWriter.WriteSuccess("Archive process completed successfully");
 		return ExitCode.Success;
+	}
+
+	/// <summary>
+	/// The photos whose file was already in the archive folder, but which the archive database has no record of: a run that stopped between copying the files and
+	/// saving them (a file that failed its verification, an interrupted process) left them. They are archived with the copied photos; a photo with a record is skipped
+	/// as already archived. The files not copied are the ones that existed: a file that could not be copied fails the verification before, and a dry run copies nothing.
+	/// </summary>
+	private async Task<IReadOnlyCollection<Photo>> PhotosInArchiveFolderWithoutRecord(IReadOnlyCollection<Photo> photos, IReadOnlyCollection<Photo> copiedPhotos)
+	{
+		var existedPhotos = photos.Except<Photo>(copiedPhotos, ReferenceEqualityComparer.Instance).Where(photo => photo.PhotoFile.TargetRelativePath != null).ToList();
+		// Nothing to look up when no file existed, so the first dry run for an archive folder doesn't create its database.
+		if (existedPhotos.Count == 0)
+		{
+			return [];
+		}
+
+		var archivedPaths = await _dbService.GetArchivedPhotoPaths(existedPhotos.Select(photo => photo.PhotoFile.TargetRelativePath!).ToList());
+		var photosWithoutRecord = existedPhotos.Where(photo => !archivedPaths.Contains(photo.PhotoFile.TargetRelativePath!)).ToList();
+		foreach (var photo in photosWithoutRecord)
+		{
+			_logger.LogWarning("Photo file is in the archive folder without a record in the archive database, archiving it: {Path}", photo.PhotoFile.TargetRelativePath);
+		}
+		return photosWithoutRecord;
 	}
 
 	private async Task<ExitCode?> PreventProcessOnAlbumConfiguration(ExifDataResult exifDataResult)
