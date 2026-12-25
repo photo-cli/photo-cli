@@ -52,6 +52,15 @@ public interface IDbService
 	/// <param name="filePath">Relative path of the photo, null finds no photo.</param>
 	Task<PhotoEntity?> GetPhotoByPath(string filePath);
 
+	/// <summary>
+	/// The paths among <paramref name="filePaths"/> (relative to the archive folder) that the archive has a photo for, deleted photos included. '\' and '/' are both
+	/// separators, as for <see cref="GetPhotoByPath"/>. Tells a photo file already in the archive folder with its record from one without it (a run that stopped
+	/// between copying and saving).
+	/// </summary>
+	/// <param name="filePaths">Relative paths to look for.</param>
+	/// <returns>The paths found, written as they were given.</returns>
+	Task<HashSet<string>> GetArchivedPhotoPaths(IReadOnlyCollection<string> filePaths);
+
 	Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy);
 	Task<List<PhotoNearLocationResult>> FindPhotosNearLocation(double latitude, double longitude, double radiusKm, int limit);
 }

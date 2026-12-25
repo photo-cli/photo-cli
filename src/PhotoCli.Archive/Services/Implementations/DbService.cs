@@ -712,6 +712,28 @@ public class DbService : IDbService
 			.FirstOrDefaultAsync();
 	}
 
+	public async Task<HashSet<string>> GetArchivedPhotoPaths(IReadOnlyCollection<string> filePaths)
+	{
+		// Compared with slashes only, so a path is found whichever separator it was stored with.
+		var givenPathsBySlashPath = filePaths.ToLookup(path => path.Replace('\\', '/'));
+		var archivedPaths = new HashSet<string>();
+
+		// In chunks: every path is a SQL parameter (twice, one per separator), and SQLite limits their number.
+		foreach (var slashPaths in givenPathsBySlashPath.Select(paths => paths.Key).Chunk(ArchivedPhotoPathChunkSize))
+		{
+			var pathsToFind = slashPaths.Concat(slashPaths.Select(path => path.Replace('/', '\\'))).Distinct().ToList();
+			var foundPaths = await _archiveDbContext.Photos.Where(p => pathsToFind.Contains(p.Path)).Select(p => p.Path).ToListAsync();
+			foreach (var foundPath in foundPaths)
+			{
+				archivedPaths.UnionWith(givenPathsBySlashPath[foundPath.Replace('\\', '/')]);
+			}
+		}
+
+		return archivedPaths;
+	}
+
+	private const int ArchivedPhotoPathChunkSize = 500;
+
 	public async Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy)
 	{
 		// Null-safe for other callers: get_statistics checks the value first, so it never passes on the JSON null an MCP client can send.
