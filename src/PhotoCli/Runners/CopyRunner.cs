@@ -21,6 +21,7 @@ public class CopyRunner : BaseRunner, IConsoleRunner
 	private readonly IReverseGeocodeFetcherService _reverseGeocodeFetcherService;
 	private readonly ToolOptions _toolOptions;
 	private readonly IConsoleWriter _consoleWriter;
+	private readonly Statistics _statistics;
 
 	public CopyRunner(ILogger<CopyRunner> logger, CopyOptions options, IPhotoCollectorService photoCollectorService, IExifDataAppenderService exifDataAppenderService,
 		IDirectoryGrouperService directoryGrouperService, IFileNamerService fileNamerService, IFileService fileService, IFileSystem fileSystem, IExifOrganizerService exifOrganizerService,
@@ -41,6 +42,7 @@ public class CopyRunner : BaseRunner, IConsoleRunner
 		_csvService = csvService;
 		_toolOptions = toolOptions;
 		_consoleWriter = consoleWriter;
+		_statistics = statistics;
 	}
 
 	public async Task<ExitCode> Execute()
@@ -134,6 +136,12 @@ public class CopyRunner : BaseRunner, IConsoleRunner
 
 		await _csvService.CreateCopyReport(filteredAllPhotos, _options.OutputPath, _options.IsDryRun);
 		WriteStatistics();
+		// The photos that couldn't be copied are left out of the output, the report and the verification: the run must not end as a success.
+		if (_statistics.FileIoErrors.Count > 0)
+		{
+			_logger.LogCritical("{FileIoErrorCount} photo(s) couldn't be copied, see the file IO errors", _statistics.FileIoErrors.Count);
+			return ExitCode.FileCopyErrors;
+		}
 		_consoleWriter.WriteSuccess("Copy process completed successfully");
 		return ExitCode.Success;
 	}

@@ -107,6 +107,7 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 | 26 | Input file doesn't exist | |
 | 27 | Hash verification failed | |
 | 28 | User home folder not found (`skill --global`) | set `CLAUDE_CONFIG_DIR` |
+| 29 | Some photos couldn't be copied (`copy`) | see the printed file IO errors, fix them and copy into a new folder |
 | 30–32 | Stopped: photos without date and/or coordinate | use `Continue` / `InSubFolder` instead of `PreventProcess` |
 | 33 | Stopped: invalid format | |
 | 34 | Stopped: missing reverse geocode | |
