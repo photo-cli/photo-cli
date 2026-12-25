@@ -8,6 +8,8 @@ public class OpenStreetMapFoundationReverseGeocodeService : OpenStreetMapReverse
 	{
 	}
 
+	protected override ReverseGeocodeProvider Provider => ReverseGeocodeProvider.OpenStreetMapFoundation;
+
 	protected override string RequestUri(ReverseGeocodeRequest request)
 	{
 		return $"?format=json&lat={request.Coordinate.Latitude}&lon={request.Coordinate.Longitude}";

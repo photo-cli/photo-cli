@@ -5,7 +5,6 @@ namespace PhotoCli.Services.Implementations.ReverseGeocodes;
 
 public abstract class OpenStreetMapReverseGeocodeServiceBase : IOpenStreetMapReverseGeocodeServiceBase
 {
-	private const ReverseGeocodeProvider Provider = ReverseGeocodeProvider.OpenStreetMapFoundation;
 	private readonly HttpClient _httpClient;
 	private readonly ILogger<OpenStreetMapReverseGeocodeServiceBase> _logger;
 	private readonly IReverseGeocodeCache<OpenStreetMapResponse> _reverseGeocodeCache;
@@ -22,6 +21,11 @@ public abstract class OpenStreetMapReverseGeocodeServiceBase : IOpenStreetMapRev
 		_reverseGeocodeCache = reverseGeocodeCache;
 		_statistics = statistics;
 	}
+
+	/// <summary>
+	/// The provider the responses are cached for: the providers share the response format, not the cache.
+	/// </summary>
+	protected abstract ReverseGeocodeProvider Provider { get; }
 
 	public async Task<ReverseGeocodeAddressResult> Get(Coordinate coordinate, PhotoFile photoFile, List<PropertyInfo> requestedAddressPropertyInfos)
 	{
@@ -62,12 +66,18 @@ public abstract class OpenStreetMapReverseGeocodeServiceBase : IOpenStreetMapRev
 		{
 			var requestUri = RequestUri(request);
 
-			var (cacheHit, cachedResponse) = await _reverseGeocodeCache.TryGet(request, ReverseGeocodeProvider.OpenStreetMapFoundation);
+			var (cacheHit, cachedResponse) = await _reverseGeocodeCache.TryGet(request, Provider);
 			if (cacheHit)
 				return cachedResponse;
 
 			var openStreetMapResponse = await _httpClient.GetFromJsonAsync<OpenStreetMapResponse>(requestUri, StaticOptions.JsonSerializerOptions);
 			++_statistics.ReserveGeocodeRequestSent;
+			// A response without an address (an error body, an empty one) isn't cached: the archive database would answer with it on every later run.
+			if (openStreetMapResponse?.Address == null)
+			{
+				_logger.LogCritical("{Type} not found on response", nameof(OpenStreetMapAddress));
+				return openStreetMapResponse;
+			}
 			await _reverseGeocodeCache.SetResponse(request, Provider, openStreetMapResponse);
 			return openStreetMapResponse;
 		}
