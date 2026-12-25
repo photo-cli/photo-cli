@@ -139,6 +139,6 @@ public class ReverseGeocodeFetcherService : IReverseGeocodeFetcherService
 			return;
 
 		_consoleWriter.Write(
-			$"As no option 'HasPaidLicence' selected, this {_reverseGeocodeOptions.ReverseGeocodeProvider} provider is using rate limit of {rateLimitForAllUsers} between each request for freemium users. (Only registering and getting API key not means that you have paid license)");
+			$"As no option 'HasPaidLicence' selected, this {_reverseGeocodeOptions.ReverseGeocodeProvider} provider is using rate limit of {rateLimitForFreemiumUsers.Value.TotalSeconds} second(s) between each request for freemium users. (Only registering and getting API key not means that you have paid license)");
 	}
 }
