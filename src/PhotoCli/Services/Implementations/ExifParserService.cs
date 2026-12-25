@@ -25,7 +25,8 @@ public class ExifParserService : IExifParserService
 
 	public ExifData? Parse(string filePath, bool parseDateTime, bool parseCoordinate)
 	{
-		var fileStream = _fileSystem.FileStream.New(filePath, FileMode.Open);
+		// Read access only: without it the stream asks for write access too, which a photo on a read-only source (locked card, read-only mount) refuses.
+		var fileStream = _fileSystem.FileStream.New(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
 		IReadOnlyList<Directory> fileDataDirectories;
 		using (fileStream)
 		{
