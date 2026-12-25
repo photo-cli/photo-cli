@@ -11,6 +11,8 @@ public class LocationIqReverseGeocodeService : OpenStreetMapReverseGeocodeServic
 		_apiKeyStore = apiKeyStore;
 	}
 
+	protected override ReverseGeocodeProvider Provider => ReverseGeocodeProvider.LocationIq;
+
 	protected override string RequestUri(ReverseGeocodeRequest request)
 	{
 		_ = _apiKeyStore.LocationIq ?? throw new PhotoCliException($"{nameof(CopyOptions.LocationIqApiKey)} must be exists");

@@ -147,6 +147,18 @@ public class ReverseGeocodeFetcherServiceUnitTests
 		{ ReverseGeocodeProvider.LocationIq, TimeSpan.FromSeconds(1) },
 	};
 
+	[Fact]
+	public void RateLimitWarning_GivenFreemiumProviderWithoutPaidLicense_ShouldWriteItsRateLimit()
+	{
+		var consoleWriterMock = new Mock<IConsoleWriter>();
+		var sut = new ReverseGeocodeFetcherService(null!, CopyOptionsFakes.ValidReverseGeocodeServiceWithLicense(false, ReverseGeocodeProvider.LocationIq), consoleWriterMock.Object,
+			StatisticsFakes.Empty(), ToolOptionsFakes.Valid(), NullLogger<ReverseGeocodeFetcherService>.Instance);
+
+		sut.RateLimitWarning();
+
+		consoleWriterMock.Verify(v => v.Write(It.Is<string>(message => message.Contains("rate limit of 1 second(s) between each request for freemium users"))), Times.Once);
+	}
+
 	[Theory]
 	[MemberData(nameof(IfUsingFreemiumRateLimitTimeSpanShouldBeMatchedData))]
 	public void If_Using_Freemium_Rate_Limit_TimeSpan_Should_Be_Matched(ReverseGeocodeProvider reverseGeocodeProvider, TimeSpan rateLimit)

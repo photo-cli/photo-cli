@@ -44,6 +44,27 @@ public class PhotoExifParserIntegrationTests
 		exifData?.Coordinate.Should().Be(coordinateExpected);
 	}
 
+	[Fact]
+	public void Parsing_A_Read_Only_Photo_Reads_Its_Exif_Data()
+	{
+		// As on a locked memory card or a read-only mount: the photo can be read, not written.
+		var readOnlyFilePath = Path.Combine(Path.GetTempPath(), $"photo-cli-read-only-{Guid.NewGuid():N}.jpg");
+		File.Copy(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath, readOnlyFilePath);
+		File.SetAttributes(readOnlyFilePath, FileAttributes.ReadOnly);
+		try
+		{
+			var exifData = _sut.Parse(readOnlyFilePath, true, true);
+
+			exifData.Should().NotBeNull();
+			exifData!.TakenDate.Should().Be(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.PhotoTakenDate);
+		}
+		finally
+		{
+			File.SetAttributes(readOnlyFilePath, FileAttributes.Normal);
+			File.Delete(readOnlyFilePath);
+		}
+	}
+
 	[Theory]
 	[InlineData("not-existing-photo-path")]
 	public void Parsing_A_Non_Existing_Photo_Path_Throws_FileNotFoundException(string filePath)

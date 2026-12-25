@@ -28,197 +28,232 @@ public class DbService : IDbService
 	{
 		const string progressName = "Archiving photos to SQLite";
 		_consoleWriter.ProgressStart(progressName);
-		var photoEntities = new List<PhotoEntity>();
-		foreach (var photo in photos)
+		try
 		{
-			var exifData = photo.ExifData;
-			var takenDate = exifData?.TakenDate;
-			var coordinate = exifData?.Coordinate;
-			var reverseGeocodes = exifData?.ReverseGeocodes?.ToList();
+			var photoEntities = new List<PhotoEntity>();
+			foreach (var photo in photos)
+			{
+				var exifData = photo.ExifData;
+				var takenDate = exifData?.TakenDate;
+				var coordinate = exifData?.Coordinate;
+				var reverseGeocodes = exifData?.ReverseGeocodes?.ToList();
 
-			if (photo.PhotoFile.TargetRelativePath.IsMissing())
-				throw new PhotoCliException($"Can't archive, {nameof(PhotoFile.TargetRelativePath)} is missing for {photo.PhotoFile.SourceFullPath}");
+				if (photo.PhotoFile.TargetRelativePath.IsMissing())
+					throw new PhotoCliException($"Can't archive, {nameof(PhotoFile.TargetRelativePath)} is missing for {photo.PhotoFile.SourceFullPath}");
 
-			var photoEntity = new PhotoEntity(photo.PhotoFile.TargetRelativePath, DateTime.Now, takenDate, exifData?.ReverseGeocodeFormatted, coordinate?.Latitude, coordinate?.Longitude, takenDate?.Year,
-				takenDate?.Month, takenDate?.Day,
-				takenDate?.Hour, takenDate?.Minute, takenDate?.Second, reverseGeocodes?.ElementAtOrDefault(0), reverseGeocodes?.ElementAtOrDefault(1), reverseGeocodes?.ElementAtOrDefault(2),
-				reverseGeocodes?.ElementAtOrDefault(3), reverseGeocodes?.ElementAtOrDefault(4), reverseGeocodes?.ElementAtOrDefault(5), reverseGeocodes?.ElementAtOrDefault(6),
-				reverseGeocodes?.ElementAtOrDefault(7), photo.PhotoFile.Sha1Hash);
+				var photoEntity = new PhotoEntity(photo.PhotoFile.TargetRelativePath, DateTime.Now, takenDate, exifData?.ReverseGeocodeFormatted, coordinate?.Latitude, coordinate?.Longitude, takenDate?.Year,
+					takenDate?.Month, takenDate?.Day,
+					takenDate?.Hour, takenDate?.Minute, takenDate?.Second, reverseGeocodes?.ElementAtOrDefault(0), reverseGeocodes?.ElementAtOrDefault(1), reverseGeocodes?.ElementAtOrDefault(2),
+					reverseGeocodes?.ElementAtOrDefault(3), reverseGeocodes?.ElementAtOrDefault(4), reverseGeocodes?.ElementAtOrDefault(5), reverseGeocodes?.ElementAtOrDefault(6),
+					reverseGeocodes?.ElementAtOrDefault(7), photo.PhotoFile.Sha1Hash);
 
-			photoEntities.Add(photoEntity);
-		}
+				photoEntities.Add(photoEntity);
+			}
 
-		if (isDryRun)
-		{
-			// The unsaved photos (without ids) still go to the album steps, which skip saving on a dry run but report what they would do.
-			_logger.LogInformation("On dry run, {PhotoCount} photos, changes are not persist on DB", photoEntities.Count);
-			_consoleWriter.ProgressFinish(progressName);
+			if (isDryRun)
+			{
+				// The unsaved photos (without ids) still go to the album steps, which skip saving on a dry run but report what they would do.
+				_logger.LogInformation("On dry run, {PhotoCount} photos, changes are not persist on DB", photoEntities.Count);
+				return new ArchiveResult(true, photoEntities);
+			}
+
+			_logger.LogInformation("Sending {PhotoCount} photos to DB", photoEntities.Count);
+			await _archiveDbContext.Photos.AddRangeAsync(photoEntities);
+			var affectedRows = await _archiveDbContext.SaveChangesAsync();
+
+			if (photoEntities.Count != affectedRows)
+			{
+				_logger.LogCritical("Mismatch between sent {PhotoCount} and {AffectedRows}", photoEntities.Count, affectedRows);
+				return new ArchiveResult(false, []);
+			}
+			_logger.LogInformation("Saved photos on database with {AffectedRows} records", affectedRows);
 			return new ArchiveResult(true, photoEntities);
 		}
-
-		_logger.LogInformation("Sending {PhotoCount} photos to DB", photoEntities.Count);
-		await _archiveDbContext.Photos.AddRangeAsync(photoEntities);
-		var affectedRows = await _archiveDbContext.SaveChangesAsync();
-
-		if (photoEntities.Count != affectedRows)
+		finally
 		{
-			_logger.LogCritical("Mismatch between sent {PhotoCount} and {AffectedRows}", photoEntities.Count, affectedRows);
-			return new ArchiveResult(false, []);
+			_consoleWriter.ProgressFinish(progressName);
 		}
-		_logger.LogInformation("Saved photos on database with {AffectedRows} records", affectedRows);
-		_consoleWriter.ProgressFinish(progressName);
-		return new ArchiveResult(true, photoEntities);
 	}
 
 	public async Task<AlbumResult> NewIndividualAlbum(string name, List<PhotoEntity> photos, bool isDryRun = false)
 	{
 		const string progressName = "Saving individual album";
 		_consoleWriter.ProgressStart(progressName);
-		var existingAlbum = await GetAlbumByName(name);
-		if (existingAlbum != null)
-			return AlbumResult.AlbumExists;
-		var newPhotoIds = photos.Select(s => s.Id).ToList();
-		if (newPhotoIds.Count == 0)
-			return AlbumResult.NoPhotosToAddInAlbum;
-		var configuration = new AlbumConfiguration(newPhotoIds);
-		var albumResult = await SaveAlbum(name, configuration, isDryRun);
-		_consoleWriter.ProgressFinish(progressName);
-		return albumResult;
+		try
+		{
+			var existingAlbum = await GetAlbumByName(name);
+			if (existingAlbum != null)
+				return AlbumResult.AlbumExists;
+			var newPhotoIds = photos.Select(s => s.Id).ToList();
+			if (newPhotoIds.Count == 0)
+				return AlbumResult.NoPhotosToAddInAlbum;
+			var configuration = new AlbumConfiguration(newPhotoIds);
+			var albumResult = await SaveAlbum(name, configuration, isDryRun);
+			return albumResult;
+		}
+		finally
+		{
+			_consoleWriter.ProgressFinish(progressName);
+		}
 	}
 
 	public async Task<AlbumResult> UpdateIndividualAlbum(int albumId, List<PhotoEntity> photos, bool isDryRun = false)
 	{
 		const string progressName = "Updating individual album";
 		_consoleWriter.ProgressStart(progressName);
-		var newPhotoIds = photos.Select(s => s.Id).ToList();
-		if (newPhotoIds.Count == 0)
-			return AlbumResult.NoPhotosToAddInAlbum;
-
-		var existingAlbum = await GetAlbumById(albumId);
-		if (existingAlbum == null)
-			return AlbumResult.AlbumNotFound;
-
-		if (!DeserializeConfiguration<AlbumConfiguration>(existingAlbum.Configuration, out var existingConfiguration))
-			return AlbumResult.ExistingConfigurationNotInCorrectFormat;
-
-		List<long> updatedPhotoIds;
-		if (existingConfiguration.PhotoIds != null)
+		try
 		{
-			updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
-			updatedPhotoIds.AddRange(newPhotoIds);
+			var newPhotoIds = photos.Select(s => s.Id).ToList();
+			if (newPhotoIds.Count == 0)
+				return AlbumResult.NoPhotosToAddInAlbum;
+
+			var existingAlbum = await GetAlbumById(albumId);
+			if (existingAlbum == null)
+				return AlbumResult.AlbumNotFound;
+
+			if (!DeserializeConfiguration<AlbumConfiguration>(existingAlbum.Configuration, out var existingConfiguration))
+				return AlbumResult.ExistingConfigurationNotInCorrectFormat;
+
+			List<long> updatedPhotoIds;
+			if (existingConfiguration.PhotoIds != null)
+			{
+				updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
+				updatedPhotoIds.AddRange(newPhotoIds);
+			}
+			else
+			{
+				updatedPhotoIds = newPhotoIds;
+			}
+			var updatedConfiguration = existingConfiguration with { PhotoIds = updatedPhotoIds };
+			var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration, isDryRun);
+			return albumResult;
 		}
-		else
+		finally
 		{
-			updatedPhotoIds = newPhotoIds;
+			_consoleWriter.ProgressFinish(progressName);
 		}
-		var updatedConfiguration = existingConfiguration with { PhotoIds = updatedPhotoIds };
-		var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration, isDryRun);
-		_consoleWriter.ProgressFinish(progressName);
-		return albumResult;
 	}
 
 	public async Task<AlbumResult> NewDateRangeAlbum(string name, AlbumDateRange dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
 	{
 		const string progressName = "Saving new date range album";
 		_consoleWriter.ProgressStart(progressName);
-		var photoIdsDontHaveTakenDate = photos.Where(w => w.DateTaken == null).Select(s => s.Id).ToList();
-		var existingAlbum = await GetAlbumByName(name);
-		if (existingAlbum != null)
-			return AlbumResult.AlbumExists;
-		AlbumConfiguration configuration;
-		if (photoIdsDontHaveTakenDate.Any())
-			configuration = new AlbumConfiguration(photoIdsDontHaveTakenDate, dateRangeSession);
-		else
-			configuration = new AlbumConfiguration(DateRange: dateRangeSession);
-		var albumResult = await SaveAlbum(name, configuration, isDryRun);
-		_consoleWriter.ProgressFinish(progressName);
-		return albumResult;
+		try
+		{
+			var photoIdsDontHaveTakenDate = photos.Where(w => w.DateTaken == null).Select(s => s.Id).ToList();
+			var existingAlbum = await GetAlbumByName(name);
+			if (existingAlbum != null)
+				return AlbumResult.AlbumExists;
+			AlbumConfiguration configuration;
+			if (photoIdsDontHaveTakenDate.Any())
+				configuration = new AlbumConfiguration(photoIdsDontHaveTakenDate, dateRangeSession);
+			else
+				configuration = new AlbumConfiguration(DateRange: dateRangeSession);
+			var albumResult = await SaveAlbum(name, configuration, isDryRun);
+			return albumResult;
+		}
+		finally
+		{
+			_consoleWriter.ProgressFinish(progressName);
+		}
 	}
 
 	public async Task<AlbumResult> UpdateDateRangeAlbum(int albumId, AlbumDateRange? dateRangeSession, List<PhotoEntity> photos, bool isDryRun = false)
 	{
-		const string progressName = "Saving new date range album";
+		const string progressName = "Updating date range album";
 		_consoleWriter.ProgressStart(progressName);
-		var photoIdsDontHaveTakenDate = photos.Where(w => w.DateTaken == null).Select(s => s.Id).ToList();
-		var existingAlbum = await GetAlbumById(albumId);
-		if (existingAlbum == null)
-			return AlbumResult.AlbumNotFound;
+		try
+		{
+			var photoIdsDontHaveTakenDate = photos.Where(w => w.DateTaken == null).Select(s => s.Id).ToList();
+			var existingAlbum = await GetAlbumById(albumId);
+			if (existingAlbum == null)
+				return AlbumResult.AlbumNotFound;
 
-		if (!DeserializeConfiguration<AlbumConfiguration>(existingAlbum.Configuration, out var existingConfiguration))
-			return AlbumResult.ExistingConfigurationNotInCorrectFormat;
+			if (!DeserializeConfiguration<AlbumConfiguration>(existingAlbum.Configuration, out var existingConfiguration))
+				return AlbumResult.ExistingConfigurationNotInCorrectFormat;
 
-		AlbumDateRange? updatedDateRange;
-		if (existingConfiguration.DateRange != null && dateRangeSession != null)
-		{
-			var olderStart = DateTimeHelper.GetEarliestDateTime(dateRangeSession.Start, existingConfiguration.DateRange.Start);
-			var newerEnd = DateTimeHelper.GetLatestDateTime(dateRangeSession.End, existingConfiguration.DateRange.End);
-			updatedDateRange = new AlbumDateRange(olderStart, newerEnd);
-		}
-		else
-		{
-			updatedDateRange = dateRangeSession;
-		}
+			AlbumDateRange? updatedDateRange;
+			if (existingConfiguration.DateRange != null && dateRangeSession != null)
+			{
+				var olderStart = DateTimeHelper.GetEarliestDateTime(dateRangeSession.Start, existingConfiguration.DateRange.Start);
+				var newerEnd = DateTimeHelper.GetLatestDateTime(dateRangeSession.End, existingConfiguration.DateRange.End);
+				updatedDateRange = new AlbumDateRange(olderStart, newerEnd);
+			}
+			else
+			{
+				updatedDateRange = dateRangeSession;
+			}
 
-		List<long>? updatedPhotoIds;
-		if (existingConfiguration.PhotoIds != null)
-		{
-			updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
-			updatedPhotoIds.AddRange(photoIdsDontHaveTakenDate);
-		}
-		else if (photoIdsDontHaveTakenDate.Count != 0)
-		{
-			updatedPhotoIds = photoIdsDontHaveTakenDate;
-		}
-		else
-		{
-			updatedPhotoIds = null;
-		}
+			List<long>? updatedPhotoIds;
+			if (existingConfiguration.PhotoIds != null)
+			{
+				updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
+				updatedPhotoIds.AddRange(photoIdsDontHaveTakenDate);
+			}
+			else if (photoIdsDontHaveTakenDate.Count != 0)
+			{
+				updatedPhotoIds = photoIdsDontHaveTakenDate;
+			}
+			else
+			{
+				updatedPhotoIds = null;
+			}
 
-		var updatedConfiguration = new AlbumConfiguration(updatedPhotoIds, updatedDateRange);
-		var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration, isDryRun);
-		_consoleWriter.ProgressFinish(progressName);
-		return albumResult;
+			var updatedConfiguration = new AlbumConfiguration(updatedPhotoIds, updatedDateRange);
+			var albumResult = await UpdateAlbum(existingAlbum, updatedConfiguration, isDryRun);
+			return albumResult;
+		}
+		finally
+		{
+			_consoleWriter.ProgressFinish(progressName);
+		}
 	}
 
 	public async Task<AlbumResult> SaveReverseGeocodeAlbums(List<PhotoEntity> photos, bool isDryRun = false)
 	{
 		const string progressName = "Saving reverse geocode albums";
 		_consoleWriter.ProgressStart(progressName);
-		var albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.ReverseGeocodeFormatted), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+		try
+		{
+			var albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.ReverseGeocodeFormatted), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address1), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address1), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address2), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address2), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address3), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address3), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address4), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address4), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address5), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address5), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address6), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address6), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address7), isDryRun);
-		if (albumResult != AlbumResult.Successful)
-			return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address7), isDryRun);
+			if (albumResult != AlbumResult.Successful)
+				return albumResult;
 
-		albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address8), isDryRun);
-		_consoleWriter.ProgressFinish(progressName);
-		return albumResult;
+			albumResult = await ProcessAddress(photos, nameof(AlbumReverseGeocode.Address8), isDryRun);
+			return albumResult;
+		}
+		finally
+		{
+			_consoleWriter.ProgressFinish(progressName);
+		}
 	}
 
 	private async Task<AlbumResult> ProcessAddress(List<PhotoEntity> photos, string propertyName, bool isDryRun)
@@ -676,6 +711,28 @@ public class DbService : IDbService
 			.ThenBy(p => p.Id)
 			.FirstOrDefaultAsync();
 	}
+
+	public async Task<HashSet<string>> GetArchivedPhotoPaths(IReadOnlyCollection<string> filePaths)
+	{
+		// Compared with slashes only, so a path is found whichever separator it was stored with.
+		var givenPathsBySlashPath = filePaths.ToLookup(path => path.Replace('\\', '/'));
+		var archivedPaths = new HashSet<string>();
+
+		// In chunks: every path is a SQL parameter (twice, one per separator), and SQLite limits their number.
+		foreach (var slashPaths in givenPathsBySlashPath.Select(paths => paths.Key).Chunk(ArchivedPhotoPathChunkSize))
+		{
+			var pathsToFind = slashPaths.Concat(slashPaths.Select(path => path.Replace('/', '\\'))).Distinct().ToList();
+			var foundPaths = await _archiveDbContext.Photos.Where(p => pathsToFind.Contains(p.Path)).Select(p => p.Path).ToListAsync();
+			foreach (var foundPath in foundPaths)
+			{
+				archivedPaths.UnionWith(givenPathsBySlashPath[foundPath.Replace('\\', '/')]);
+			}
+		}
+
+		return archivedPaths;
+	}
+
+	private const int ArchivedPhotoPathChunkSize = 500;
 
 	public async Task<List<PhotoStatisticsRow>> GetPhotoStatistics(string groupBy)
 	{

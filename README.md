@@ -3306,6 +3306,7 @@ Process exit codes listed below;
 | InputFileNotExists                              | 26    | The specified input file does not exist.                                                        |
 | FileVerifyErrors                                | 27    | File integrity verification failed after copying.                                               |
 | UserHomeDirectoryNotFound                       | 28    | The user home directory couldn't be resolved for `skill --global`; set `CLAUDE_CONFIG_DIR`.     |
+| FileCopyErrors                                  | 29    | Some photos couldn't be copied by the `copy` command; they are listed in the file IO errors.    |
 | PhotosWithNoDatePreventedProcess                | 30    | Processing was stopped because photos without a taken date were found.                          |
 | PhotosWithNoCoordinatePreventedProcess          | 31    | Processing was stopped because photos without GPS coordinates were found.                       |
 | PhotosWithNoCoordinateAndNoDatePreventedProcess | 32    | Processing was stopped because photos with neither GPS coordinates nor a taken date were found. |

@@ -128,6 +128,42 @@ public class OpenStreetMapReverseGeocodeServiceUnitTests() : ReverseGeocodeServi
 		VerifyMockMessageHandlerSendRequestExactly(Times.Exactly(requestCoordinates.Length), httpMessageHandlerMock);
 	}
 
+	[Fact]
+	public async Task SerializeFullResponse_GivenLocationIq_ShouldReadAndWriteTheCacheOfLocationIq()
+	{
+		// Strict: a call for the cache of another provider (OpenStreetMapFoundation shares the response format) fails the test.
+		var reverseGeocodeCacheMock = new Mock<IReverseGeocodeCache<OpenStreetMapResponse>>(MockBehavior.Strict);
+		reverseGeocodeCacheMock.Setup(s => s.TryGet(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.LocationIq))
+			.ReturnsAsync(new ReverseGeocodeCacheResult<OpenStreetMapResponse>(false, null));
+		reverseGeocodeCacheMock.Setup(s => s.SetResponse(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.LocationIq, It.IsAny<OpenStreetMapResponse>()))
+			.Returns(Task.CompletedTask);
+		var sut = new LocationIqReverseGeocodeService(MockHttpClient.WithResponse(OpenStreetMapReverseGeocodeResponseFakes.Ankara()), NullLogger<LocationIqReverseGeocodeService>.Instance,
+			ApiKeyStoreFakes.LocationIqValid(), reverseGeocodeCacheMock.Object, StatisticsFakes.Empty());
+
+		var response = await sut.SerializeFullResponse(new ReverseGeocodeRequest(CoordinateFakes.Ankara()));
+
+		response!.Address.Should().NotBeNull();
+		reverseGeocodeCacheMock.Verify(v => v.TryGet(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.LocationIq), Times.Once);
+		reverseGeocodeCacheMock.Verify(v => v.SetResponse(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.LocationIq, It.IsAny<OpenStreetMapResponse>()), Times.Once);
+	}
+
+	[Theory]
+	[InlineData("""{"error":"Unable to geocode"}""")]
+	[InlineData("null")]
+	public async Task SerializeFullResponse_GivenResponseWithoutAddress_ShouldNotCacheIt(string responseWithoutAddress)
+	{
+		var reverseGeocodeCacheMock = new Mock<IReverseGeocodeCache<OpenStreetMapResponse>>();
+		reverseGeocodeCacheMock.Setup(s => s.TryGet(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.OpenStreetMapFoundation))
+			.ReturnsAsync(new ReverseGeocodeCacheResult<OpenStreetMapResponse>(false, null));
+		var sut = new OpenStreetMapFoundationReverseGeocodeService(MockHttpClient.WithResponse(responseWithoutAddress), NullLogger<OpenStreetMapFoundationReverseGeocodeService>.Instance,
+			reverseGeocodeCacheMock.Object, StatisticsFakes.Empty());
+
+		var addressResult = await sut.Get(CoordinateFakes.Ankara(), PhotoFileValid, PrepareRequestedAddressProperties(["country"]));
+
+		addressResult.Should().BeEquivalentTo(new ReverseGeocodeAddressResult(ArraySegment<string>.Empty, false));
+		reverseGeocodeCacheMock.Verify(v => v.SetResponse(It.IsAny<ReverseGeocodeRequest>(), It.IsAny<ReverseGeocodeProvider>(), It.IsAny<OpenStreetMapResponse>()), Times.Never);
+	}
+
 	private OpenStreetMapFoundationReverseGeocodeService MockServiceWithValidResponseNoCache(string responseMock)
 	{
 		var httpClientMock = MockHttpClient.WithResponse(responseMock);

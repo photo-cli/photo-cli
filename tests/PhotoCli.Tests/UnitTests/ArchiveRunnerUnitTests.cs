@@ -358,6 +358,73 @@ public class ArchiveRunnerUnitTests
 
 	#region Shared
 
+	#region Photo files already in the archive folder
+
+	[Fact]
+	public async Task Execute_GivenPhotoFileInArchiveFolderWithoutRecord_ShouldArchiveItAndDeleteItsSource()
+	{
+		// A run that stopped between copying and saving left the file: it wasn't copied by this run, and the archive database doesn't know it.
+		var options = ArchiveOptionsFakes.WithDeleteSource(OutputPath, SourceFolderPath);
+		var (photos, _) = Setup(options);
+		var existedPhotoPath = SetTargetInArchiveFolder(photos.Single());
+		_fileServiceMock.Setup(s => s.CopyIfNotExists(photos, options.OutputPath, options.IsDryRun)).Returns(new List<Photo>());
+		_dbServiceMock.Setup(s => s.GetArchivedPhotoPaths(new List<string> { existedPhotoPath })).ReturnsAsync(new HashSet<string>());
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_dbServiceMock.Verify(v => v.Archive(photos, options.IsDryRun), Times.Once);
+		_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun), Times.Once);
+	}
+
+	[Fact]
+	public async Task Execute_GivenPhotoFileInArchiveFolderWithRecord_ShouldSkipItAsAlreadyArchived()
+	{
+		var options = ArchiveOptionsFakes.WithDeleteSource(OutputPath, SourceFolderPath);
+		var (photos, _) = Setup(options);
+		var existedPhotoPath = SetTargetInArchiveFolder(photos.Single());
+		var noPhotos = new List<Photo>();
+		_fileServiceMock.Setup(s => s.CopyIfNotExists(photos, options.OutputPath, options.IsDryRun)).Returns(noPhotos);
+		_dbServiceMock.Setup(s => s.GetArchivedPhotoPaths(new List<string> { existedPhotoPath })).ReturnsAsync(new HashSet<string> { existedPhotoPath });
+		_dbServiceMock.Setup(s => s.Archive(noPhotos, options.IsDryRun)).ReturnsAsync(new ArchiveResult(true, []));
+		_fileServiceMock.Setup(s => s.DeletePhotoSources(noPhotos, options.IsDryRun));
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_dbServiceMock.Verify(v => v.Archive(noPhotos, options.IsDryRun), Times.Once);
+		_dbServiceMock.Verify(v => v.Archive(photos, options.IsDryRun), Times.Never);
+		_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun), Times.Never);
+	}
+
+	[Fact]
+	public async Task Execute_GivenEveryPhotoCopied_ShouldNotLookForRecords()
+	{
+		// The strict archive database mock has no setup for the lookup: on a first dry run it would create the database.
+		var options = ArchiveOptionsFakes.WithDryRun(OutputPath, SourceFolderPath);
+		Setup(options);
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_dbServiceMock.Verify(v => v.GetArchivedPhotoPaths(It.IsAny<IReadOnlyCollection<string>>()), Times.Never);
+	}
+
+	/// <summary>
+	/// Sets the target of a photo as the file service does while copying, and returns its path relative to the archive folder.
+	/// </summary>
+	private static string SetTargetInArchiveFolder(Photo photo)
+	{
+		photo.SetTargetRelativePath("2000/01/01");
+		photo.SetTarget(OutputPath);
+		return photo.PhotoFile.TargetRelativePath!;
+	}
+
+	#endregion
+
 	private (List<Photo>, List<PhotoEntity>) Setup(ArchiveOptions options, bool archiveResultSuccess = true,
 		AlbumResult newIndividualAlbumResult = AlbumResult.Successful, AlbumResult newDateRangeAlbumResult = AlbumResult.Successful,
 		AlbumResult updateIndividualAlbumResult = AlbumResult.Successful, AlbumResult updateDateRangeAlbumResult = AlbumResult.Successful,
