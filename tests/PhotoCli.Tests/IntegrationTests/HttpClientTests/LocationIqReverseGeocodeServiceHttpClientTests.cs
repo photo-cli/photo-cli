@@ -13,7 +13,7 @@ public class LocationIqReverseGeocodeServiceHttpClientTests : IClassFixture<SetE
 		var reverseGeocodeCacheMock = new Mock<IReverseGeocodeCache<OpenStreetMapResponse>>();
 
 		reverseGeocodeCacheMock.Setup(s => s
-			.TryGet(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.OpenStreetMapFoundation))
+			.TryGet(It.IsAny<ReverseGeocodeRequest>(), ReverseGeocodeProvider.LocationIq))
 			.ReturnsAsync(new ReverseGeocodeCacheResult<OpenStreetMapResponse>(false, null));
 
 		var sut = new LocationIqReverseGeocodeService(CreateHttpClient(), NullLogger<LocationIqReverseGeocodeService>.Instance, apiKeyStore, reverseGeocodeCacheMock.Object, StatisticsFakes.Empty());
