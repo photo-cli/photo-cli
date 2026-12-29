@@ -22,7 +22,7 @@ public class ToolOptions
 	public const string ArchivePhotoTakenDateHashSeparatorDefault = "-";
 	public const byte ConnectionLimitDefault = 4;
 	public const byte CoordinatePrecisionDefault = 4;
-	public static readonly string[] SupportedExtensionsDefault = ["jpg", "jpeg", "heic", "png"];
+	public static readonly string[] SupportedExtensionsDefault = ["jpg", "jpeg", "heic", "png", "hif"];
 	public static readonly string[] CompanionExtensionsDefault = ["mov"];
 	public const bool LogCategoryNameOutputDefault = false;
 	public const string MacOsCommandDefault = "open";
