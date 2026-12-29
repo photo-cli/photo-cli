@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace PhotoCli.Archive.Services.Implementations;
 
-public class ArchiveDbContextProvider : IArchiveDbContextProvider
+/// <summary>
+/// The read-write database context of a run: created on first use, with the archive folder, the database file and its migrations, and kept until disposed.
+/// </summary>
+public class ArchiveDbContextProvider : IArchiveDbContextProvider, IDisposable
 {
 	private ArchiveDbContext? _value;
 	private readonly ISQLiteConnectionStringProvider _connectionStringProvider;
@@ -45,5 +48,12 @@ public class ArchiveDbContextProvider : IArchiveDbContextProvider
 		_value.Database.Migrate();
 		_logger.LogInformation("Created DbContext with connection string: {ConnectionString}", connectionString);
 		return _value;
+	}
+
+	public void Dispose()
+	{
+		_value?.Dispose();
+		_value = null;
+		GC.SuppressFinalize(this);
 	}
 }

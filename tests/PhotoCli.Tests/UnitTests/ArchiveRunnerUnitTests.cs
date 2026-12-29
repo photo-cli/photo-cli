@@ -588,14 +588,28 @@ public class ArchiveRunnerUnitTests
 			_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun));
 	}
 
+	[Fact]
+	public void ExitCodeOf_EveryArchivePipelineStatus_ShouldHaveAnExitCodeOfItsOwn()
+	{
+		var statuses = Enum.GetValues<ArchivePipelineStatus>();
+
+		var exitCodes = statuses.Select(ArchiveRunner.ExitCodeOf).ToList();
+
+		exitCodes.Should().OnlyHaveUniqueItems();
+		exitCodes.Should().NotContain(ExitCode.Unset);
+		exitCodes.Where(exitCode => exitCode == ExitCode.Success).Should().ContainSingle();
+	}
+
 	private ArchiveRunner Initialize(ArchiveOptions options, bool createSourcePath = true)
 	{
 		if (createSourcePath)
 			CreateSourcePathDirectory();
 
-		return new ArchiveRunner(NullLogger<ArchiveRunner>.Instance, options, _photoCollectorMock.Object, _exifDataAppenderMock.Object,
-			_directoryGrouperServiceMock.Object, _fileNamerServiceMock.Object, _fileServiceMock.Object, _fileSystemMock, new Statistics(), _reverseGeocodeFetcherMock.Object,
+		// The runner is the console of the archive pipeline: these tests run both, as the verb does.
+		var archivePipeline = new ArchivePipeline(NullLogger<ArchivePipeline>.Instance, options, _photoCollectorMock.Object, _exifDataAppenderMock.Object,
+			_directoryGrouperServiceMock.Object, _fileNamerServiceMock.Object, _fileServiceMock.Object, _fileSystemMock, _reverseGeocodeFetcherMock.Object,
 			_consoleWriterMock.Object, _duplicatePhotoRemoveServiceMock.Object, new ArchiveDatabaseOptions(options.OutputPath), _dbServiceMock.Object);
+		return new ArchiveRunner(NullLogger<ArchiveRunner>.Instance, options, archivePipeline, _fileSystemMock, new Statistics(), _consoleWriterMock.Object);
 	}
 
 	private void CreateSourcePathDirectory()

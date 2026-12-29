@@ -145,6 +145,43 @@ public class PhotoCli.Archive.Models.ArchiveDbContext : DbContext
 public class PhotoCli.Archive.Models.ArchiveDbContextDesignTime : IDesignTimeDbContextFactory<ArchiveDbContext>
 	public ArchiveDbContextDesignTime()
 	public ArchiveDbContext CreateDbContext(string[] args)
+public record PhotoCli.Archive.Models.ArchivePipelineResult : IEquatable<ArchivePipelineResult>
+	protected ArchivePipelineResult(ArchivePipelineResult original)
+	public ArchivePipelineResult(ArchivePipelineStatus Status, IReadOnlyList<PhotoEntity> ArchivedPhotos, IReadOnlyList<string> StoppedByPhotoPaths)
+	public ArchivePipelineResult(ArchivePipelineStatus status, IReadOnlyList<PhotoEntity> archivedPhotos)
+	public IReadOnlyList<PhotoEntity> ArchivedPhotos { get; init; }
+	protected virtual Type EqualityContract { get; }
+	public bool IsSuccess { get; }
+	public ArchivePipelineStatus Status { get; init; }
+	public IReadOnlyList<string> StoppedByPhotoPaths { get; init; }
+	public void Deconstruct(out ArchivePipelineStatus Status, out IReadOnlyList<PhotoEntity> ArchivedPhotos, out IReadOnlyList<string> StoppedByPhotoPaths)
+	public override bool Equals(object? obj)
+	public virtual bool Equals(ArchivePipelineResult? other)
+	public override int GetHashCode()
+	protected virtual bool PrintMembers(StringBuilder builder)
+	public static ArchivePipelineResult Stopped(ArchivePipelineStatus status, IReadOnlyList<string>? stoppedByPhotoPaths = null)
+	public override string ToString()
+	public static bool op_Equality(ArchivePipelineResult? left, ArchivePipelineResult? right)
+	public static bool op_Inequality(ArchivePipelineResult? left, ArchivePipelineResult? right)
+public enum PhotoCli.Archive.Models.ArchivePipelineStatus : int
+	Success = 0
+	InputFolderNotExists = 1
+	NoPhotoFound = 2
+	PhotosWithInvalidFileFormat = 3
+	PhotosWithNoCoordinateAndNoDate = 4
+	PhotosWithNoDate = 5
+	PhotosWithNoCoordinate = 6
+	PhotosWithUnexpectedDateRange = 7
+	NoDateRangeFoundOnPhotos = 8
+	AlbumNameMustBeUnique = 9
+	AlbumNotFound = 10
+	PhotosWithMissingReverseGeocode = 11
+	FileVerifyErrors = 12
+	PhotosNotSaved = 13
+	AlbumExists = 14
+	NoPhotosToAddInAlbum = 15
+	AlbumNotSaved = 16
+	ExistingAlbumConfigurationNotValid = 17
 public record PhotoCli.Archive.Models.ArchiveResult : IEquatable<ArchiveResult>
 	protected ArchiveResult(ArchiveResult original)
 	public ArchiveResult(bool Success, List<PhotoEntity> Photos)
@@ -839,6 +876,17 @@ public record PhotoCli.Archive.Options.ArchiveDatabaseOptions : IEquatable<Archi
 	public static bool op_Inequality(ArchiveDatabaseOptions? left, ArchiveDatabaseOptions? right)
 public interface PhotoCli.Archive.Options.IActionableReverseGeocodeOptions : IReverseGeocodeOptions
 	public MissingReverseGeocodeAction MissingReverseGeocodeAction { get; }
+public interface PhotoCli.Archive.Options.IArchivePipelineOptions : IActionableReverseGeocodeOptions, IReverseGeocodeOptions
+	public int? AlbumIdUpdate { get; }
+	public string? AlbumNameNew { get; }
+	public ArchiveAlbumType? AlbumType { get; }
+	public bool AutoReverseGeocodeAlbum { get; }
+	public bool DeleteSource { get; }
+	public short? ExpectedDayRange { get; }
+	public ArchiveInvalidFormatAction InvalidFileFormatAction { get; }
+	public bool IsDryRun { get; }
+	public ArchiveNoCoordinateAction NoCoordinateAction { get; }
+	public ArchiveNoPhotoTakenDateAction NoPhotoTakenDateAction { get; }
 public interface PhotoCli.Archive.Options.IReverseGeocodeOptions
 	public IEnumerable<int> BigDataCloudAdminLevels { get; }
 	public string? BigDataCloudApiKey { get; }
@@ -948,6 +996,8 @@ public interface PhotoCli.Archive.Services.Contracts.IArchiveDbContextProvider
 public interface PhotoCli.Archive.Services.Contracts.IArchivePathResolver
 	public bool HasArchiveRoot { get; }
 	public string? Resolve(string relativePath)
+public interface PhotoCli.Archive.Services.Contracts.IArchivePipeline
+	public Task<ArchivePipelineResult> Run(string sourceFolderPath, CancellationToken cancellationToken = default)
 public interface PhotoCli.Archive.Services.Contracts.IConsoleWriter
 	public void InProgressItemComplete(string name, string? additionalInformation = null)
 	public void InitializeSpectreContext(StatusContext specterStatusContext)
@@ -1040,9 +1090,10 @@ public interface PhotoCli.Archive.Services.Contracts.ReverseGeocodes.IOpenStreet
 	public Task<Dictionary<string, object>> AllAvailableReverseGeocodes(Coordinate coordinate)
 	public Task<ReverseGeocodeAddressResult> Get(Coordinate coordinate, PhotoFile photoFile, List<PropertyInfo> requestedAddressPropertyInfos)
 	public Task<OpenStreetMapResponse?> SerializeFullResponse(ReverseGeocodeRequest request)
-public class PhotoCli.Archive.Services.Implementations.ArchiveDbContextProvider : IArchiveDbContextProvider
+public class PhotoCli.Archive.Services.Implementations.ArchiveDbContextProvider : IArchiveDbContextProvider, IDisposable
 	public ArchiveDbContextProvider(ISQLiteConnectionStringProvider connectionStringProvider, IFileService fileService, ArchiveDatabaseOptions archiveDatabaseOptions, ILogger<ArchiveDbContextProvider> logger)
 	public ArchiveDbContext CreateOrGetInstance()
+	public void Dispose()
 public class PhotoCli.Archive.Services.Implementations.ArchiveIsqLiteConnectionStringProvider : ISQLiteConnectionStringProvider
 	public ArchiveIsqLiteConnectionStringProvider(ArchiveDatabaseOptions options)
 	public string Value { get; }
@@ -1050,6 +1101,9 @@ public class PhotoCli.Archive.Services.Implementations.ArchivePathResolver : IAr
 	public ArchivePathResolver(IFileSystem fileSystem, ArchiveDatabaseOptions archiveDatabaseOptions)
 	public bool HasArchiveRoot { get; }
 	public string? Resolve(string relativePath)
+public class PhotoCli.Archive.Services.Implementations.ArchivePipeline : IArchivePipeline
+	public ArchivePipeline(ILogger<ArchivePipeline> logger, IArchivePipelineOptions options, IPhotoCollectorService photoCollectorService, IExifDataAppenderService exifDataAppenderService, IDirectoryGrouperService directoryGrouperService, IFileNamerService fileNamerService, IFileService fileService, IFileSystem fileSystem, IReverseGeocodeFetcherService reverseGeocodeFetcherService, IConsoleWriter consoleWriter, IDuplicatePhotoRemoveService duplicatePhotoRemoveService, ArchiveDatabaseOptions archiveDatabaseOptions, IDbService dbService)
+	public Task<ArchivePipelineResult> Run(string sourceFolderPath, CancellationToken cancellationToken = default)
 public class PhotoCli.Archive.Services.Implementations.DbService : IDbService
 	public DbService(IArchiveDbContextProvider archiveDbContextProviderProvider, ToolOptions toolOptions, Statistics statistics, IConsoleWriter consoleWriter, ILogger<DbService> logger)
 	public Task<ArchiveResult> Archive(IEnumerable<Photo> photos, bool isDryRun = false)
@@ -1087,6 +1141,16 @@ public class PhotoCli.Archive.Services.Implementations.ExifDataAppenderService :
 public class PhotoCli.Archive.Services.Implementations.ExifDataGrouperService : IExifDataGrouperService
 	public ExifDataGrouperService(ToolOptions options, ILogger<ExifDataGrouperService> logger)
 	public Dictionary<string, List<Photo>> Group(IEnumerable<Photo> photos, NamingStyle namingStyle)
+public static class PhotoCli.Archive.Services.Implementations.ExifDataGuard
+	public static ExifDataPreventReason Check(ILogger logger, ExifDataResult exifDataResult, bool preventOnInvalidFileFormat, bool preventOnNoPhotoTakenDate, bool preventOnNoCoordinate, short? expectedDayRange)
+	public static IReadOnlyList<Photo> PhotosOf(ExifDataPreventReason preventReason, ExifDataResult exifDataResult)
+public enum PhotoCli.Archive.Services.Implementations.ExifDataPreventReason : int
+	None = 0
+	InvalidFileFormat = 1
+	NoCoordinateAndNoDate = 2
+	NoDate = 3
+	NoCoordinate = 4
+	UnexpectedDateRange = 5
 public class PhotoCli.Archive.Services.Implementations.ExifParserService : IExifParserService
 	public ExifParserService(ILogger<ExifParserService> logger, IFileSystem fileSystem, ToolOptions options, Statistics statistics)
 	public ExifData? Parse(string filePath, bool parseDateTime, bool parseCoordinate)
@@ -1194,6 +1258,11 @@ public static class PhotoCli.Archive.Utils.Constants
 public static class PhotoCli.Archive.Utils.DateTimeHelper
 	public static DateTime GetEarliestDateTime(DateTime[] dateTimes)
 	public static DateTime GetLatestDateTime(DateTime[] dateTimes)
+public static class PhotoCli.Archive.Utils.Extensions.ArchivePipelineServiceCollectionExtensions
+	public static IServiceCollection AddArchiveDatabaseWriteServices(this IServiceCollection services)
+	public static IServiceCollection AddArchivePipelineServices(this IServiceCollection services)
+	public static IServiceCollection AddArchiveWriteServices(this IServiceCollection services, ArchiveDatabaseOptions archiveDatabaseOptions, IArchivePipelineOptions options, ApiKeyStore apiKeyStore, ProductInfoHeaderValue userAgent, ToolOptions? toolOptions = null)
+	public static IServiceCollection AddReverseGeocodeServices(this IServiceCollection services, ApiKeyStore apiKeyStore, ProductInfoHeaderValue userAgent, bool useDatabaseCache)
 public static class PhotoCli.Archive.Utils.Extensions.ReadOnlyCollectionExtensions
 	public static void ThrowIfNotOrderedByPhotoTakenDate(this IReadOnlyCollection<Photo> list)
 public static class PhotoCli.Archive.Utils.Extensions.ServiceCollectionExtensions

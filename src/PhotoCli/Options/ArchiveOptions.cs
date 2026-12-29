@@ -3,7 +3,7 @@ using CommandLine;
 namespace PhotoCli.Options;
 
 [Verb(OptionNames.ArchiveVerb, HelpText = "Archives photos into same specific folder, optionally groups them by albums (date range, reverse geocode or individual), and indexes photo taken date, address (reverse geocode) information into SQLite database.")]
-public class ArchiveOptions : IActionableReverseGeocodeOptions
+public class ArchiveOptions : IArchivePipelineOptions
 {
 	// Notes: Constructor parameters and properties should be in the same order for Immutable Options Type in CommandLineParser.
 	// ref: https://github.com/commandlineparser/commandline/wiki/Immutable-Options-Type

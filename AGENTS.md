@@ -26,11 +26,12 @@ src/
   PhotoCli.Archive/     — archive library (PhotoCli.Archive.csproj, namespaces PhotoCli.Archive.*), not packaged
     McpTools/           — MCP tools: ArchiveQueryMcpTools (read-only) and ArchiveLocalMcpTools (open_*, stdio only)
     Models/             — EF Core entities, ArchiveDbContext, migrations, ArchiveSchema, query results, Photo / ExifData, reverse geocode responses,
-                          the enums of the archive options
-    Options/            — ToolOptions, ToolOptionsRaw, ArchiveDatabaseOptions, reverse geocode options, ApiKeyStore
-    Services/           — DbService, PhotoImageService, ArchivePathResolver, ProcessLauncher, and the steps of the archive verb:
+                          the enums of the archive options, ArchivePipelineResult
+    Options/            — ToolOptions, ToolOptionsRaw, ArchiveDatabaseOptions, IArchivePipelineOptions, reverse geocode options, ApiKeyStore
+    Services/           — DbService, PhotoImageService, ArchivePathResolver, ProcessLauncher, and the archive pipeline with its steps: ArchivePipeline,
                           photo collecting, EXIF parsing, hashing / copying / verifying (FileService), naming, grouping, reverse geocoding and its cache
-    Utils/              — Constants, StaticOptions, GeoMath, SecretGenerator, AppSettingsLocation, AddArchiveReadServices / AddArchiveLocalServices
+    Utils/              — Constants, StaticOptions, GeoMath, SecretGenerator, AppSettingsLocation, AddArchiveReadServices / AddArchiveLocalServices /
+                          AddArchiveWriteServices
 tests/
   PhotoCli.Tests/       — the test project (PhotoCli.Tests.csproj), covering both src projects
     UnitTests/          — fast, fully mocked tests
@@ -69,12 +70,13 @@ dotnet test --configuration Release --no-build /p:CollectCoverage=true /p:Coverl
 **Key layers:**
 
 - **Runners** (`src/PhotoCli/Runners/`) — `ArchiveRunner`, `CopyRunner`, `InfoRunner`, `AddressRunner`, `ListRunner`, `SettingsRunner`, `SkillRunner`. Each implements `IConsoleRunner`.
+- **Archive pipeline** (`src/PhotoCli.Archive/Services/Implementations/ArchivePipeline.cs`, `IArchivePipeline`) — everything the `archive` verb does to a folder of photos: collect, read EXIF, check, hash, reverse geocode, name, copy, verify, save photos and albums. `ArchiveRunner` only runs it and maps its `ArchivePipelineStatus` to an exit code (`ArchiveRunner.ExitCodeOf`; a test fails for a status without one). Applications that reference the library run the same pipeline (`AddArchiveWriteServices`), so a change to the archive step belongs there, with its options in `IArchivePipelineOptions`; it reports progress only through `IConsoleWriter`.
 - **Options** (`src/PhotoCli/Options/`) — strongly-typed argument classes per subcommand; FluentValidation validators in `Options/Validators/`.
-- **Services** — business logic behind interfaces. In `src/PhotoCli.Archive/Services/`, shared by the verbs: `IExifParserService` (MetadataExtractor library), `IReverseGeocodeFetcherService`, `IFileNamerService`, `IFileService`, `IDbService` (EF Core + SQLite). In `src/PhotoCli/Services/`, CLI only: `ICsvService`, `IExifOrganizerService`, `IFolderRenamerService`, `IConsoleWriter`'s console implementation.
+- **Services** — business logic behind interfaces. In `src/PhotoCli.Archive/Services/`, shared by the verbs and the pipeline: `IExifParserService` (MetadataExtractor library), `IReverseGeocodeFetcherService`, `IFileNamerService`, `IFileService`, `IDbService` (EF Core + SQLite). In `src/PhotoCli/Services/`, CLI only: `ICsvService`, `IExifOrganizerService`, `IFolderRenamerService`, `IConsoleWriter`'s console implementation.
 - **Models** — EF Core entities (`PhotoEntity`, `AlbumEntity`), `ArchiveDbContext`, `ExifData` and the enums of naming, photo grouping and the archive options in `src/PhotoCli.Archive/Models/`; CSV DTOs, `ExitCode` and the enums of the copy/info/address/list verbs in `src/PhotoCli/Models/`.
 - **McpTools** (`src/PhotoCli.Archive/McpTools/`) — thin wrappers around services; each public method maps to one MCP tool exposed to LLMs.
 
-**PhotoCli.Archive** is not packaged: the CLI references it, and other applications that read a photo-cli archive reference it from a checkout of this repository (`ProjectReference`). Keep it free of CLI concerns (CommandLineParser, FluentValidation, CsvHelper); a change to its public types or the archive schema can break those applications. A new EF Core migration must also update `ArchiveSchema.LatestMigrationId` (a test checks it, another one fails when the model and the migrations differ).
+**PhotoCli.Archive** is not packaged: the CLI references it, and other applications that read a photo-cli archive, or add photos to one, reference it from a checkout of this repository (`ProjectReference`). Keep it free of CLI concerns (CommandLineParser, FluentValidation, CsvHelper); a change to its public types or the archive schema can break those applications. A new EF Core migration must also update `ArchiveSchema.LatestMigrationId` (a test checks it, another one fails when the model and the migrations differ).
 
 **Package versions** live in `Directory.Packages.props` (central package management): add a `PackageVersion` there and reference the package without a version in the `.csproj`.
 
