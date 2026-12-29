@@ -190,10 +190,10 @@ photo-cli archive -o (output-folder)
 - Archive all photos in the input folder and its subfolders recursively by fetching each photo's reverse geocode information, copying them into the output folder organized by year/month/day hierarchy with filenames consisting of the photo-taken date with seconds prefixed by file hash, and saving all photo metadata and addresses into a local SQLite database.
 
 Example with long argument names;
-photo-cli archive --no-coordinate PreventProcess --reverse-geocode OpenStreetMapFoundation --input (input-folder) --output (output-folder) --openstreetmap-properties country city town suburb --no-taken-date PreventProcess --invalid-format PreventProcess --album-type NoAlbumLinking
+photo-cli archive --no-coordinate PreventProcess --reverse-geocode OpenStreetMapFoundation --input (input-folder) --output (output-folder) --openstreetmap-properties country city town suburb --no-taken-date PreventProcess --invalid-format PreventProcess
 
 Example with short argument names;
-photo-cli archive -c PreventProcess -e OpenStreetMapFoundation -i (input-folder) -o (output-folder) -r country city town suburb -t PreventProcess -x PreventProcess -y NoAlbumLinking
+photo-cli archive -c PreventProcess -e OpenStreetMapFoundation -i (input-folder) -o (output-folder) -r country city town suburb -t PreventProcess -x PreventProcess
 
 - Archive all photos in the input folder (and its subfolders recursively) by creating a date range album named 'album 1', fetching each photo's reverse geocode information using Google Maps with properties administrative area level 1 and 2 to create location-based albums, and copying them into the output folder with a (year)/(month)/(day) hierarchy using filenames formatted as photo-taken-date-with-seconds prefixed by file hash but the process won't start if any photo has an invalid format, missing photo-taken date or coordinates, or if the photo-taken date span exceeds 30 days and upon successful operation, it would delete the input source folder.
 
