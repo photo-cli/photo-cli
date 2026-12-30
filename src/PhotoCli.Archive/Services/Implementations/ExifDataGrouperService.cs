@@ -20,7 +20,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 		switch (namingStyle)
 		{
 			case NamingStyle.Day:
-				photosGrouped = Filter(photos, true, false).GroupBy(g => g.TakenDateTime!.Value.Date.ToString(_options.DateFormatWithDay))
+				photosGrouped = Filter(photos, true, false).GroupBy(g => g.TakenDateTime!.Value.Date.ToName(_options.DateFormatWithDay))
 					.ToDictionary(k => k.Key, grouping => grouping.ToList());
 				break;
 			case NamingStyle.DateTimeWithMinutes:
@@ -32,7 +32,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 				}).ToDictionary(k =>
 				{
 					var dateTime = new DateTime(k.Key.Date.Year, k.Key.Date.Month, k.Key.Date.Day, k.Key.Hour, k.Key.Minute, 0);
-					return dateTime.ToString(_options.DateTimeFormatWithMinutes);
+					return dateTime.ToName(_options.DateTimeFormatWithMinutes);
 				}, grouping => grouping.ToList());
 				break;
 			case NamingStyle.DateTimeWithSeconds:
@@ -45,7 +45,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 				}).ToDictionary(k =>
 				{
 					var dateTime = new DateTime(k.Key.Date.Year, k.Key.Date.Month, k.Key.Date.Day, k.Key.Hour, k.Key.Minute, k.Key.Second);
-					return dateTime.ToString(_options.DateTimeFormatWithSeconds);
+					return dateTime.ToName(_options.DateTimeFormatWithSeconds);
 				}, grouping => grouping.ToList());
 				break;
 			case NamingStyle.Address:
@@ -60,7 +60,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 				}).ToDictionary(k =>
 				{
 					var dateTime = new DateTime(k.Key.Date.Year, k.Key.Date.Month, k.Key.Date.Day);
-					var dateTimeFormat = dateTime.ToString(_options.DateFormatWithDay);
+					var dateTimeFormat = dateTime.ToName(_options.DateFormatWithDay);
 					return FormatOrderAddressAndDateTime(namingStyle is NamingStyle.DayAddress, k.Key.ReverseGeocode!, dateTimeFormat);
 				}, grouping => grouping.ToList());
 				break;
@@ -74,7 +74,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 				}).ToDictionary(k =>
 				{
 					var dateTime = new DateTime(k.Key.Date.Year, k.Key.Date.Month, k.Key.Date.Day, k.Key.Hour, k.Key.Minute, 0);
-					var dateTimeFormat = dateTime.ToString(_options.DateTimeFormatWithMinutes);
+					var dateTimeFormat = dateTime.ToName(_options.DateTimeFormatWithMinutes);
 					return FormatOrderAddressAndDateTime(namingStyle is NamingStyle.DateTimeWithMinutesAddress, k.Key.ReverseGeocode!, dateTimeFormat);
 				}, grouping => grouping.ToList());
 				break;
@@ -89,7 +89,7 @@ public class ExifDataGrouperService : IExifDataGrouperService
 				}).ToDictionary(k =>
 				{
 					var dateTime = new DateTime(k.Key.Date.Year, k.Key.Date.Month, k.Key.Date.Day, k.Key.Hour, k.Key.Minute, k.Key.Second);
-					var dateTimeFormat = dateTime.ToString(_options.DateTimeFormatWithSeconds);
+					var dateTimeFormat = dateTime.ToName(_options.DateTimeFormatWithSeconds);
 					return FormatOrderAddressAndDateTime(namingStyle is NamingStyle.DateTimeWithSecondsAddress, k.Key.ReverseGeocode!, dateTimeFormat);
 				}, grouping => grouping.ToList());
 				break;

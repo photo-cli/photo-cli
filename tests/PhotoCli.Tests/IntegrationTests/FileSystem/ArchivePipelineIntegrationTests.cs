@@ -40,6 +40,27 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 		}
 	}
 
+	/// <summary>Another calendar or decimal separator: the photos of an archive would be archived a second time under other names.</summary>
+	[Theory]
+	[InlineData("th-TH")]
+	[InlineData("fa-IR")]
+	[InlineData("de-DE")]
+	public async Task Run_InAnotherCulture_ShouldUseTheNamesOfTheArchiveVerb(string cultureName)
+	{
+		var (first, _) = await Run(new PipelineOptions());
+
+		using var culture = new CultureScope(cultureName);
+		var (second, statistics) = await Run(new PipelineOptions());
+
+		using (new AssertionScope())
+		{
+			first.ArchivedPhotos.Should().HaveCount(PhotosOfSingleFolderArchived);
+			second.Status.Should().Be(ArchivePipelineStatus.Success);
+			second.ArchivedPhotos.Should().BeEmpty();
+			statistics.PhotosExisted.Should().Be(PhotosOfSingleFolderArchived);
+		}
+	}
+
 	[Fact]
 	public async Task Run_PhotosAlreadyArchived_ShouldArchiveNothingMore()
 	{

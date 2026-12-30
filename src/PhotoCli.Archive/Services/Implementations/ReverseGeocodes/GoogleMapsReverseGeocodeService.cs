@@ -39,7 +39,7 @@ public class GoogleMapsReverseGeocodeService : IGoogleMapsReverseGeocodeService
 	{
 		try
 		{
-			var queryString = $"?latlng={request.Coordinate.Latitude},{request.Coordinate.Longitude}&key={_apiKeyStore.GoogleMaps}";
+			var queryString = FormattableString.Invariant($"?latlng={request.Coordinate.Latitude},{request.Coordinate.Longitude}&key={_apiKeyStore.GoogleMaps}");
 
 			if (request.Language != null)
 				queryString += $"&language={request.Language}";

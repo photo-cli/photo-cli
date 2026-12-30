@@ -68,7 +68,7 @@ public class BigDataCloudReverseGeocodeService : IBigDataCloudReverseGeocodeServ
 	{
 		try
 		{
-			var queryString = $"?latitude={request.Coordinate.Latitude}&longitude={request.Coordinate.Longitude}&key={_apiKeyStore.BigDataCloud}";
+			var queryString = FormattableString.Invariant($"?latitude={request.Coordinate.Latitude}&longitude={request.Coordinate.Longitude}&key={_apiKeyStore.BigDataCloud}");
 
 			if (request.Language != null)
 				queryString += $"&localityLanguage={request.Language}";

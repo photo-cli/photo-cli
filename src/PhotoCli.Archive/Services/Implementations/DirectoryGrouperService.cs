@@ -42,15 +42,15 @@ public class DirectoryGrouperService : IDirectoryGrouperService
 			}
 			else if (exifData?.TakenDate != null && groupByFolderType is GroupByFolderType.Year)
 			{
-				targetRelativeDirectoryPath = exifData.TakenDate.Value.ToString(_options.YearFormat);
+				targetRelativeDirectoryPath = exifData.TakenDate.Value.ToName(_options.YearFormat);
 			}
 			else if (exifData?.TakenDate != null && groupByFolderType is GroupByFolderType.YearMonth)
 			{
-				targetRelativeDirectoryPath = $"{exifData.TakenDate.Value.ToString(_options.YearFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToString(_options.MonthFormat)}";
+				targetRelativeDirectoryPath = $"{exifData.TakenDate.Value.ToName(_options.YearFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToName(_options.MonthFormat)}";
 			}
 			else if (exifData?.TakenDate != null && groupByFolderType is GroupByFolderType.YearMonthDay)
 			{
-				targetRelativeDirectoryPath = $"{exifData.TakenDate.Value.ToString(_options.YearFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToString(_options.MonthFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToString(_options.DayFormat)}";
+				targetRelativeDirectoryPath = $"{exifData.TakenDate.Value.ToName(_options.YearFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToName(_options.MonthFormat)}{Path.DirectorySeparatorChar}{exifData.TakenDate.Value.ToName(_options.DayFormat)}";
 			}
 			else if (folderProcessType is FolderProcessType.Single)
 			{

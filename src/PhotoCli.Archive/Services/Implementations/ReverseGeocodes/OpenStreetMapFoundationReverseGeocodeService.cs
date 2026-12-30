@@ -12,6 +12,6 @@ public class OpenStreetMapFoundationReverseGeocodeService : OpenStreetMapReverse
 
 	protected override string RequestUri(ReverseGeocodeRequest request)
 	{
-		return $"?format=json&lat={request.Coordinate.Latitude}&lon={request.Coordinate.Longitude}";
+		return FormattableString.Invariant($"?format=json&lat={request.Coordinate.Latitude}&lon={request.Coordinate.Longitude}");
 	}
 }
