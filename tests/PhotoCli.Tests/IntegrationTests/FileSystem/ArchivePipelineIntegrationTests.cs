@@ -12,13 +12,14 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 	private const int PhotosOfSingleFolderArchived = 16;
 
 	private readonly string _archivePath = Path.Combine(Path.GetTempPath(), $"photo-cli-archive-pipeline-{Guid.NewGuid():N}");
+	private readonly string _sourcePath = Path.Combine(Path.GetTempPath(), $"photo-cli-archive-pipeline-source-{Guid.NewGuid():N}");
 
 	public void Dispose()
 	{
 		SqliteConnection.ClearAllPools();
-		if (Directory.Exists(_archivePath))
+		foreach (var path in new[] { _archivePath, _sourcePath }.Where(Directory.Exists))
 		{
-			Directory.Delete(_archivePath, true);
+			Directory.Delete(path, true);
 		}
 	}
 
@@ -106,6 +107,185 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 	}
 
 	[Fact]
+	public async Task Run_WithANewDateRangeAlbum_ShouldGiveItThePhotosBetweenTheFirstAndTheLastDate()
+	{
+		var source = SourceFolder("Italy-Florence.jpg", "Italy-Arezzo-1.jpg", "NoPhotoTakenDate.jpg");
+
+		var (result, _) = await Run(new PipelineOptions { AlbumType = ArchiveAlbumType.DateRange, AlbumNameNew = "Italy" }, source);
+
+		result.Status.Should().Be(ArchivePipelineStatus.Success);
+		// The photo without a date is in no range: the album holds it by its id.
+		(await PhotoPathsOfAlbum("Italy")).Should().BeEquivalentTo(result.ArchivedPhotos.Select(photo => photo.Path)).And.HaveCount(3);
+	}
+
+	[Fact]
+	public async Task Run_WithADateRangeAlbumOfPhotosWithoutADate_ShouldStop()
+	{
+		var (result, _) = await Run(new PipelineOptions { AlbumType = ArchiveAlbumType.DateRange, AlbumNameNew = "Italy" }, SourceFolder("NoPhotoTakenDate.jpg"));
+
+		result.Status.Should().Be(ArchivePipelineStatus.NoDateRangeFoundOnPhotos);
+	}
+
+	[Theory]
+	[InlineData(ArchiveAlbumType.Individual)]
+	[InlineData(ArchiveAlbumType.DateRange)]
+	public async Task Run_WithAnExistingAlbum_ShouldAddTheNewPhotosToIt(ArchiveAlbumType albumType)
+	{
+		await Run(new PipelineOptions { AlbumType = albumType, AlbumNameNew = "Trips" }, SourceFolder("Italy-Florence.jpg"));
+		var albumId = (await Album("Trips"))!.Id;
+
+		var (result, statistics) = await Run(new PipelineOptions { AlbumType = albumType, AlbumIdUpdate = albumId }, SourceFolder("Kenya.jpg"));
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			result.ArchivedPhotos.Should().ContainSingle();
+			statistics.UserDefinedAlbumUpdated.Should().Be(1);
+			(await PhotoPathsOfAlbum("Trips")).Should().HaveCount(2).And.Contain(result.ArchivedPhotos.Single().Path);
+		}
+	}
+
+	[Fact]
+	public async Task Run_WithAnAlbumThatDoesNotExist_ShouldStopBeforeCopying()
+	{
+		var (result, statistics) = await Run(new PipelineOptions { AlbumType = ArchiveAlbumType.Individual, AlbumIdUpdate = 42 });
+
+		result.Status.Should().Be(ArchivePipelineStatus.AlbumNotFound);
+		statistics.PhotosCopied.Should().Be(0);
+	}
+
+	/// <summary>The address comes from the cache of the archive database, as on a second run: no request is sent.</summary>
+	[Fact]
+	public async Task Run_WithAddressAlbums_ShouldSaveTheAddressAndAnAlbumOfEveryLevel()
+	{
+		var options = new PipelineOptions
+		{
+			ReverseGeocodeProvider = ReverseGeocodeProvider.OpenStreetMapFoundation,
+			OpenStreetMapProperties = [nameof(OpenStreetMapAddress.Country), nameof(OpenStreetMapAddress.City)],
+			AutoReverseGeocodeAlbum = true,
+		};
+		await using (var serviceProvider = BuildServiceProvider(options))
+		{
+			await serviceProvider.GetRequiredService<IReverseGeocodeCache<OpenStreetMapResponse>>().SetResponse(new ReverseGeocodeRequest(ExifDataFakes.ItalyFlorence().Coordinate!),
+				ReverseGeocodeProvider.OpenStreetMapFoundation, new OpenStreetMapResponse { Address = new OpenStreetMapAddress { Country = "Italia", City = "Firenze" } });
+		}
+
+		var (result, statistics) = await Run(options, SourceFolder("Italy-Florence.jpg"));
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			var photo = result.ArchivedPhotos.Should().ContainSingle().Subject;
+			photo.ReverseGeocodeFormatted.Should().Be("Italia-Firenze");
+			(photo.Address1, photo.Address2).Should().Be(("Italia", "Firenze"));
+			statistics.ReserveGeocodeRequestSent.Should().Be(0);
+			statistics.AutoAddressAlbumCreated.Should().Be(3);
+			foreach (var albumName in new[] { "Italia-Firenze", "Italia", "Firenze" })
+			{
+				(await PhotoPathsOfAlbum(albumName)).Should().Equal([photo.Path], albumName);
+			}
+		}
+	}
+
+	[Fact]
+	public async Task Run_WithDeleteSource_ShouldDeleteOnlyTheSourcesItArchived()
+	{
+		await Run(new PipelineOptions(), SourceFolder("Kenya.jpg"));
+		var source = SourceFolder("Kenya.jpg", "Italy-Florence.jpg");
+		await File.WriteAllTextAsync(Path.Combine(source, "Italy-Florence.mov"), "video");
+		await File.WriteAllTextAsync(Path.Combine(source, "notes.txt"), "not a photo");
+
+		var (result, statistics) = await Run(new PipelineOptions { DeleteSource = true }, source);
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			statistics.SourcePhotoFileDeleted.Should().Be(1);
+			statistics.SourceCompanionFileDeleted.Should().Be(1);
+			Directory.GetFiles(source).Select(Path.GetFileName).Should().BeEquivalentTo("Kenya.jpg", "notes.txt");
+			File.Exists(Path.Combine(_archivePath, Path.ChangeExtension(result.ArchivedPhotos.Single().Path, "mov"))).Should().BeTrue();
+		}
+	}
+
+	/// <summary>A run that stopped between copying the files and saving them left them there.</summary>
+	[Fact]
+	public async Task Run_WithFilesInTheArchiveFolderWithoutARecord_ShouldArchiveThem()
+	{
+		var source = SourceFolder("Italy-Florence.jpg", "Kenya.jpg");
+		await Run(new PipelineOptions(), source);
+		SqliteConnection.ClearAllPools();
+		File.Delete(Path.Combine(_archivePath, Constants.ArchiveSQLiteDatabaseFileName));
+
+		var (result, statistics) = await Run(new PipelineOptions(), source);
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			result.ArchivedPhotos.Should().HaveCount(2);
+			statistics.PhotosCopied.Should().Be(0);
+			(await PhotoCountInDatabase()).Should().Be(2);
+		}
+	}
+
+	/// <summary>The video of a photo that was archived without it: sent later, or not copied yet when the run before stopped.</summary>
+	[Fact]
+	public async Task Run_WithACompanionOfAnArchivedPhoto_ShouldCopyItNextToThePhoto()
+	{
+		var source = SourceFolder("Italy-Florence.jpg");
+		var (first, _) = await Run(new PipelineOptions(), source);
+		await File.WriteAllTextAsync(Path.Combine(source, "Italy-Florence.mov"), "video");
+
+		var (second, statistics) = await Run(new PipelineOptions(), source);
+
+		using (new AssertionScope())
+		{
+			second.Status.Should().Be(ArchivePipelineStatus.Success);
+			second.ArchivedPhotos.Should().BeEmpty();
+			statistics.PhotosExisted.Should().Be(1);
+			statistics.CompanionFilesCopied.Should().Be(1);
+			var companionPath = Path.Combine(_archivePath, Path.ChangeExtension(first.ArchivedPhotos.Single().Path, "mov"));
+			File.Exists(companionPath).Should().BeTrue();
+			(await PhotoCountInDatabase()).Should().Be(1);
+		}
+	}
+
+	[Fact]
+	public async Task Run_WithAFileThatIsNotAPhoto_ShouldArchiveItUnlessItPreventsTheProcess()
+	{
+		var source = SourceFolder("Italy-Florence.jpg");
+		await File.WriteAllTextAsync(Path.Combine(source, "broken.jpg"), "not a photo");
+
+		var (prevented, _) = await Run(new PipelineOptions { InvalidFileFormatAction = ArchiveInvalidFormatAction.PreventProcess }, source);
+		var (continued, _) = await Run(new PipelineOptions(), source);
+
+		using (new AssertionScope())
+		{
+			prevented.Status.Should().Be(ArchivePipelineStatus.PhotosWithInvalidFileFormat);
+			prevented.StoppedByPhotoPaths.Select(Path.GetFileName).Should().Equal("broken.jpg");
+			continued.Status.Should().Be(ArchivePipelineStatus.Success);
+			continued.ArchivedPhotos.Should().HaveCount(2);
+		}
+	}
+
+	[Fact]
+	public async Task Run_WithAPhotoWithoutACoordinateWhenItPreventsTheProcess_ShouldStop()
+	{
+		var (result, _) = await Run(new PipelineOptions { NoCoordinateAction = ArchiveNoCoordinateAction.PreventProcess }, SourceFolder("Italy-Florence.jpg", "NoGpsCoordinate.jpg"));
+
+		result.Status.Should().Be(ArchivePipelineStatus.PhotosWithNoCoordinate);
+		result.StoppedByPhotoPaths.Select(Path.GetFileName).Should().Equal("NoGpsCoordinate.jpg");
+	}
+
+	[Fact]
+	public async Task Run_WithPhotosOfMoreDaysThanExpected_ShouldStop()
+	{
+		var (result, _) = await Run(new PipelineOptions { ExpectedDayRange = 30 }, SourceFolder("Italy-Florence.jpg", "Kenya.jpg"));
+
+		result.Status.Should().Be(ArchivePipelineStatus.PhotosWithUnexpectedDateRange);
+		result.StoppedByPhotoPaths.Should().BeEmpty();
+	}
+
+	[Fact]
 	public async Task Run_PhotosWithoutTakenDateWhenTheyPreventTheProcess_ShouldStopBeforeCreatingTheArchive()
 	{
 		var (result, _) = await Run(new PipelineOptions { NoPhotoTakenDateAction = ArchiveNoPhotoTakenDateAction.PreventProcess });
@@ -177,6 +357,30 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 		services.AddLogging();
 		services.AddArchiveWriteServices(new ArchiveDatabaseOptions(_archivePath), options, new ApiKeyStore(), new ProductInfoHeaderValue("photo-cli-tests", "1.0"));
 		return services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+	}
+
+	/// <summary>A new source folder with these photos of the test images.</summary>
+	private string SourceFolder(params string[] fileNames)
+	{
+		var folder = Directory.CreateDirectory(Path.Combine(_sourcePath, Guid.NewGuid().ToString("N"))).FullName;
+		foreach (var fileName in fileNames)
+		{
+			File.Copy(TestImagesPathHelper.SingleFolder(fileName), Path.Combine(folder, fileName));
+		}
+		return folder;
+	}
+
+	private async Task<AlbumEntity?> Album(string name)
+	{
+		await using var serviceProvider = BuildServiceProvider(new PipelineOptions());
+		return await serviceProvider.GetRequiredService<IDbService>().GetAlbumByName(name);
+	}
+
+	private async Task<IReadOnlyList<string>> PhotoPathsOfAlbum(string name)
+	{
+		await using var serviceProvider = BuildServiceProvider(new PipelineOptions());
+		var album = await serviceProvider.GetRequiredService<IDbService>().GetAlbumPhotosByName(name);
+		return album.Photos!.Select(photo => photo.Path).ToList();
 	}
 
 	private async Task<int> PhotoCountInDatabase()

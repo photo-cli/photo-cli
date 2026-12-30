@@ -589,6 +589,37 @@ public class ArchiveRunnerUnitTests
 	}
 
 	[Fact]
+	public async Task Execute_WithoutAnInputPath_ShouldArchiveTheCurrentFolder()
+	{
+		var pipelineMock = new Mock<IArchivePipeline>(MockBehavior.Strict);
+		pipelineMock.Setup(s => s.Run(Environment.CurrentDirectory, It.IsAny<CancellationToken>())).ReturnsAsync(new ArchivePipelineResult(ArchivePipelineStatus.Success, []));
+
+		var exitCode = await RunnerOf(new ArchiveOptions(OutputPath), pipelineMock).Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_consoleWriterMock.Verify(v => v.WriteTable(It.IsAny<Spectre.Console.Table>()), Times.Once);
+		_consoleWriterMock.Verify(v => v.WriteSuccess("Archive process completed successfully"), Times.Once);
+	}
+
+	[Fact]
+	public async Task Execute_WithAPipelineThatStopped_ShouldNotReportStatisticsOrSuccess()
+	{
+		foreach (var status in Enum.GetValues<ArchivePipelineStatus>().Where(status => status != ArchivePipelineStatus.Success))
+		{
+			var pipelineMock = new Mock<IArchivePipeline>(MockBehavior.Strict);
+			pipelineMock.Setup(s => s.Run(SourceFolderPath, It.IsAny<CancellationToken>())).ReturnsAsync(ArchivePipelineResult.Stopped(status));
+
+			var exitCode = await RunnerOf(ArchiveOptionsFakes.WithPaths(OutputPath, SourceFolderPath), pipelineMock).Execute();
+
+			exitCode.Should().Be(ArchiveRunner.ExitCodeOf(status));
+		}
+		_consoleWriterMock.VerifyNoOtherCalls();
+	}
+
+	private ArchiveRunner RunnerOf(ArchiveOptions options, Mock<IArchivePipeline> pipelineMock) =>
+		new(NullLogger<ArchiveRunner>.Instance, options, pipelineMock.Object, _fileSystemMock, new Statistics(), _consoleWriterMock.Object);
+
+	[Fact]
 	public void ExitCodeOf_EveryArchivePipelineStatus_ShouldHaveAnExitCodeOfItsOwn()
 	{
 		var statuses = Enum.GetValues<ArchivePipelineStatus>();

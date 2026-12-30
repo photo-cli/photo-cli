@@ -365,6 +365,76 @@ public class ArchiveVerbEndToEndTests : BaseEndToEndTests
 
 	#endregion
 
+	#region Photos and settings of their own
+
+	[Fact]
+	public async Task Run_PhotoWithItsExifDataTwice_ShouldArchiveItByItsTakenDate()
+	{
+		var photo = await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath);
+
+		var photoEntity = await ArchiveSinglePhoto("twice.jpg", JpegExif.WithSecondBlock(photo, photo));
+
+		photoEntity.DateTaken.Should().Be(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.PhotoTakenDate);
+		photoEntity.Path.Should().StartWith(Path.Combine("2023", "06", "01", "2023.06.01_20.13.20-"));
+	}
+
+	/// <summary>The extension Canon and Sony cameras give their HEIF photos.</summary>
+	[Theory]
+	[InlineData("camera.hif")]
+	[InlineData("CAMERA.HIF")]
+	public async Task Run_HifPhoto_ShouldArchiveIt(string fileName)
+	{
+		var photoEntity = await ArchiveSinglePhoto(fileName, await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath));
+
+		photoEntity.DateTaken.Should().Be(TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.PhotoTakenDate);
+		photoEntity.Path.Should().EndWithEquivalentOf(".hif");
+	}
+
+	[Fact]
+	public async Task Run_WithAHashSeparatorSavedAsSetting_ShouldUseItInTheFileName()
+	{
+		var settingsFilePath = UserSettingsIsolation.UserSettingsFilePath;
+		try
+		{
+			await RunMainRaw(["settings", "--key", nameof(ToolOptionsRaw.ArchivePhotoTakenDateHashSeparator), "--value", "_sha1_"]);
+			File.Exists(settingsFilePath).Should().BeTrue();
+
+			var photoEntity = await ArchiveSinglePhoto("photo.jpg", await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath));
+
+			Path.GetFileName(photoEntity.Path).Should().Be($"2023.06.01_20.13.20_sha1_{photoEntity.Sha1Hash}.jpg");
+		}
+		finally
+		{
+			File.Delete(settingsFilePath);
+		}
+	}
+
+	/// <summary>Archives a folder with this photo, and checks that its file is where the record says.</summary>
+	private async Task<PhotoEntity> ArchiveSinglePhoto(string fileName, byte[] content)
+	{
+		var root = OutputFolderForE2ETestPrivateToEachTest();
+		var (inputFolder, outputFolder) = (Path.Combine(root, "input"), Path.Combine(root, "archive"));
+		try
+		{
+			Directory.CreateDirectory(inputFolder);
+			await File.WriteAllBytesAsync(Path.Combine(inputFolder, fileName), content);
+			var args = CommandLineArgumentsFakes.ArchiveBuildCommandLineOptionsWithoutOutputPath(inputFolder);
+			CommandLineArgumentsFakes.AddOutputPathOptions(outputFolder, args);
+
+			await RunMainRaw(args);
+
+			var photoEntity = (await ReadPhotoEntitiesFromSqLite(outputFolder)).Should().ContainSingle().Subject;
+			VerifyExpectedFilesOnOutput([photoEntity.Path], outputFolder);
+			return photoEntity;
+		}
+		finally
+		{
+			DeleteOutput(root);
+		}
+	}
+
+	#endregion
+
 	private static async Task<List<PhotoEntity>> ReadPhotoEntitiesFromSqLite(string outputPath)
 	{
 		var optionsBuilder = new DbContextOptionsBuilder<ArchiveDbContext>();
