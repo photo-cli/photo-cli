@@ -356,29 +356,17 @@ public class FileServiceTargetPhotosUnitTests : FileServiceUnitTestsBase
 			],
 			new Statistics { CompanionFilesExisted = 1, PhotosCopied = 0, CompanionFilesCopied = 0, PhotosExisted = 1 }
 		},
-		// {
-		// 	[
-		// 		"fileExistOnOutput-2.comp2",
-		// 		"fileExistOnOutput-3.comp3",
-		// 	],
-		// 	[
-		// 		WithCompanionsAndNewNameOnRoot("input-2.jpg", "fileExistOnOutput-2", ["input-2.comp2"]),
-		// 		WithCompanionsAndNewNameOnRoot("input-3.jpg", "fileExistOnOutput-3", ["input-3.comp3", "input-3.comp4"]),
-		// 	],
-		// 	new Statistics { CompanionFilesExisted = 2, PhotosCopied = 2, CompanionFilesCopied =  1, PhotosExisted = 0 }
-		// },
-		// {
-		// 	[
-		// 		"fileExistOnOutput-4.jpg",
-		// 		"fileExistOnOutput-5.comp1",
-		// 	],
-		// 	[
-		// 		SingleWithNewNameOnRoot("input-3.jpg", "output-1"),
-		// 		WithCompanionsAndNewNameOnRoot("input-4.jpg", "fileExistOnOutput-4", ["input.comp1"]),
-		// 		WithCompanionsAndNewNameOnRoot("input-5.jpg", "output-5", ["fileExistOnOutput-5.comp1", "output-5.comp1"]),
-		// 	],
-		// 	new Statistics { CompanionFilesExisted = 1, PhotosCopied = 2, CompanionFilesCopied =  1, PhotosExisted = 1 }
-		// },
+		{
+			[
+				"fileExistOnOutput-2.comp2",
+				"fileExistOnOutput-3.comp3",
+			],
+			[
+				WithCompanionsAndNewNameOnRoot("input-2.jpg", "fileExistOnOutput-2", ["input-2.comp2"]),
+				WithCompanionsAndNewNameOnRoot("input-3.jpg", "fileExistOnOutput-3", ["input-3.comp3", "input-3.comp4"]),
+			],
+			new Statistics { CompanionFilesExisted = 2, PhotosCopied = 2, CompanionFilesCopied = 1, PhotosExisted = 0 }
+		},
 	};
 
 	public static TheoryData<List<string>, List<Photo>, Statistics> CopyPhotosWithCompanionFilesWithoutExistingOnOutput = new()
