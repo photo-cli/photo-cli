@@ -25,7 +25,9 @@
         <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="ModelContextProtocol" />
-        <PackageReference Include="SixLabors.ImageSharp" />
+        <!-- The native libraries of macOS and Windows come with SkiaSharp. The one of Linux built without fontconfig needs no package of the distribution. -->
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
         <PackageReference Include="Spectre.Console" />
         <PackageReference Include="System.IO.Abstractions" />
     </ItemGroup>

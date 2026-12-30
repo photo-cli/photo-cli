@@ -1,25 +1,12 @@
 using System.IO.Abstractions;
 using System.Text;
+using ImageMagick;
 using MetadataExtractor.Formats.Exif;
 using MetadataExtractor.Formats.FileType;
 using MetadataExtractor.Formats.Icc;
 using MetadataExtractor.Formats.Jfif;
 using MetadataExtractor.Formats.Jpeg;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Bmp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Tiff;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
-using SixLabors.ImageSharp.Metadata.Profiles.Iptc;
-using SixLabors.ImageSharp.Metadata.Profiles.Xmp;
-using SixLabors.ImageSharp.PixelFormats;
 using ImageMetadataReader = MetadataExtractor.ImageMetadataReader;
-using MagickFormat = ImageMagick.MagickFormat;
-using MagickImage = ImageMagick.MagickImage;
 
 namespace PhotoCli.Tests.UnitTests.Services;
 
@@ -35,12 +22,23 @@ public class PhotoImageServiceUnitTests
 		return new PhotoImageService(fileSystem, archivePathResolver, NullLogger<PhotoImageService>.Instance);
 	}
 
+	private static MagickImage CreateImage(int width, int height, IMagickColor<byte> color) => new(color, (uint)width, (uint)height);
+
+	/// <summary>
+	/// ImageMagick writes the orientation of the image into its EXIF profile, when it has one.
+	/// </summary>
+	private static void SetOrientation(MagickImage image, Orientation orientation)
+	{
+		var exifProfile = new ExifProfile();
+		exifProfile.SetValue(ExifTag.Orientation, (ushort)orientation);
+		image.SetProfile(exifProfile);
+		image.Orientation = orientation;
+	}
+
 	private static byte[] CreateJpeg(int width, int height)
 	{
-		using var image = new Image<Rgba32>(width, height);
-		using var memoryStream = new MemoryStream();
-		image.SaveAsJpeg(memoryStream, new JpegEncoder { Quality = 90 });
-		return memoryStream.ToArray();
+		using var image = CreateImage(width, height, MagickColors.Black);
+		return Encode(image, "jpeg");
 	}
 
 	private static (MockFileSystem FileSystem, string RelativePath) FileSystemWithPhoto(byte[] bytes)
@@ -93,7 +91,7 @@ public class PhotoImageServiceUnitTests
 	}
 
 	/// <summary>
-	/// PNG signature, an IHDR chunk with the given size and an IEND chunk, without any pixel data.
+	/// PNG signature, an IHDR chunk with the given size, an empty IDAT chunk and an IEND chunk, without any pixel data.
 	/// </summary>
 	private static byte[] CreatePngHeader(int width, int height)
 	{
@@ -105,6 +103,7 @@ public class PhotoImageServiceUnitTests
 		header[8] = 8; // bit depth
 		header[9] = 2; // color type: RGB
 		WritePngChunk(stream, "IHDR", header);
+		WritePngChunk(stream, "IDAT", []);
 		WritePngChunk(stream, "IEND", []);
 		return stream.ToArray();
 	}
@@ -165,7 +164,7 @@ public class PhotoImageServiceUnitTests
 
 		result.Status.Should().Be(PhotoImageStatus.Successful);
 		result.MimeType.Should().Be("image/jpeg");
-		using var resized = Image.Load(result.Bytes!);
+		using var resized = new MagickImage(result.Bytes!);
 		resized.Width.Should().Be(1280);
 		resized.Height.Should().Be(960);
 	}
@@ -179,7 +178,7 @@ public class PhotoImageServiceUnitTests
 		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(800);
 		output.Height.Should().Be(600);
 	}
@@ -204,7 +203,7 @@ public class PhotoImageServiceUnitTests
 		var result = await sut.LoadAndCropSquare(relativePath, 360, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(360);
 		output.Height.Should().Be(360);
 	}
@@ -212,20 +211,80 @@ public class PhotoImageServiceUnitTests
 	[Fact]
 	public async Task LoadAndResize_GivenExifOrientation_ShouldRotatePixelsAndDropMetadata()
 	{
-		using var image = new Image<Rgba32>(400, 200);
-		image.Metadata.ExifProfile = new ExifProfile();
-		image.Metadata.ExifProfile.SetValue(ExifTag.Orientation, (ushort)6);
-		using var memoryStream = new MemoryStream();
-		await image.SaveAsJpegAsync(memoryStream);
-		var (fileSystem, relativePath) = FileSystemWithPhoto(memoryStream.ToArray());
+		using var image = CreateImage(400, 200, MagickColors.Black);
+		SetOrientation(image, Orientation.RightTop);
+		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, "jpeg"));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
 		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
 
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(200);
 		output.Height.Should().Be(400);
-		output.Metadata.ExifProfile.Should().BeNull();
+		output.GetExifProfile().Should().BeNull();
+	}
+
+	[Theory]
+	[InlineData(Orientation.TopLeft)]
+	[InlineData(Orientation.TopRight)]
+	[InlineData(Orientation.BottomRight)]
+	[InlineData(Orientation.BottomLeft)]
+	[InlineData(Orientation.LeftTop)]
+	[InlineData(Orientation.RightTop)]
+	[InlineData(Orientation.RightBottom)]
+	[InlineData(Orientation.LeftBottom)]
+	public async Task Render_GivenEveryExifOrientation_ShouldTurnThePhotoUpright(Orientation orientation)
+	{
+		// A different color in each corner tells every rotation and mirroring apart; ImageMagick's AutoOrient gives the expected one.
+		using var image = CreateImage(400, 200, MagickColors.Red);
+		using var green = CreateImage(200, 100, MagickColors.Lime);
+		using var blue = CreateImage(200, 100, MagickColors.Blue);
+		using var white = CreateImage(200, 100, MagickColors.White);
+		image.Composite(green, 200, 0, CompositeOperator.Over);
+		image.Composite(blue, 0, 100, CompositeOperator.Over);
+		image.Composite(white, 200, 100, CompositeOperator.Over);
+		SetOrientation(image, orientation);
+		var bytes = Encode(image, "jpeg");
+		using var upright = new MagickImage(bytes);
+		upright.Orientation.Should().Be(orientation);
+		upright.AutoOrient();
+		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var resized = await sut.LoadAndResize(relativePath, 100, JpegQuality);
+		var cropped = await sut.LoadAndCropSquare(relativePath, 60, JpegQuality);
+
+		using var resizedOutput = new MagickImage(resized.Bytes!);
+		(resizedOutput.Width, resizedOutput.Height).Should().Be((upright.Width / 4, upright.Height / 4));
+		using var croppedOutput = new MagickImage(cropped.Bytes!);
+		using (new AssertionScope())
+		{
+			foreach (var (x, y) in new[] { (0.2, 0.2), (0.8, 0.2), (0.2, 0.8), (0.8, 0.8) })
+			{
+				var expected = ColorAt(upright, x, y);
+				ShouldBeCloseTo(ColorAt(resizedOutput, x, y), expected);
+				ShouldBeCloseTo(ColorAt(croppedOutput, x, y), expected);
+			}
+		}
+	}
+
+	[Fact]
+	public async Task LoadAndResize_GivenColorProfile_ShouldConvertTheColorsToSrgb()
+	{
+		// The same numbers are a more saturated color in Adobe RGB: without the conversion the rendered copy looks dull.
+		using var image = CreateImage(400, 200, MagickColor.FromRgb(120, 180, 90));
+		image.SetProfile(ColorProfiles.AdobeRGB1998);
+		var bytes = Encode(image, "jpeg");
+		using var expected = new MagickImage(bytes);
+		expected.TransformColorSpace(ColorProfiles.SRGB).Should().BeTrue();
+		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
+		var sut = CreateSut(fileSystem, ArchivePath);
+
+		var result = await sut.LoadAndResize(relativePath, 100, JpegQuality);
+
+		using var output = new MagickImage(result.Bytes!);
+		((int)ColorAt(expected, 0.5, 0.5).R).Should().BeLessThan(110, "the test color changes in sRGB");
+		ShouldBeCloseTo(ColorAt(output, 0.5, 0.5), ColorAt(expected, 0.5, 0.5));
 	}
 
 	[Fact]
@@ -239,7 +298,7 @@ public class PhotoImageServiceUnitTests
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
 		result.MimeType.Should().Be("image/jpeg");
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		Math.Max(output.Width, output.Height).Should().Be(640);
 	}
 
@@ -323,19 +382,19 @@ public class PhotoImageServiceUnitTests
 	[InlineData(true)]
 	public async Task Render_GivenJpegWithGpsInExifXmpAndIptc_ShouldDropEveryProfile(bool cropSquare)
 	{
-		using var image = new Image<Rgba32>(400, 300);
-		image.Metadata.ExifProfile = new ExifProfile();
-		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitudeRef, "N");
-		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitude, [new SixLabors.ImageSharp.Rational(47, 1), new SixLabors.ImageSharp.Rational(30, 1), new SixLabors.ImageSharp.Rational(8, 1)]);
-		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLongitudeRef, "E");
-		image.Metadata.ExifProfile.SetValue(ExifTag.GPSLongitude, [new SixLabors.ImageSharp.Rational(19, 1), new SixLabors.ImageSharp.Rational(2, 1), new SixLabors.ImageSharp.Rational(5, 1)]);
-		image.Metadata.ExifProfile.SetValue(ExifTag.Make, "Camera Maker");
-		image.Metadata.XmpProfile = new XmpProfile(XmpWithGpsLatitude());
-		image.Metadata.IptcProfile = new IptcProfile();
-		image.Metadata.IptcProfile.SetValue(IptcTag.City, SecretCity);
-		using var memoryStream = new MemoryStream();
-		await image.SaveAsJpegAsync(memoryStream);
-		var bytes = memoryStream.ToArray();
+		using var image = CreateImage(400, 300, MagickColors.Black);
+		var exifProfile = new ExifProfile();
+		exifProfile.SetValue(ExifTag.GPSLatitudeRef, "N");
+		exifProfile.SetValue(ExifTag.GPSLatitude, [new ImageMagick.Rational(47, 1), new ImageMagick.Rational(30, 1), new ImageMagick.Rational(8, 1)]);
+		exifProfile.SetValue(ExifTag.GPSLongitudeRef, "E");
+		exifProfile.SetValue(ExifTag.GPSLongitude, [new ImageMagick.Rational(19, 1), new ImageMagick.Rational(2, 1), new ImageMagick.Rational(5, 1)]);
+		exifProfile.SetValue(ExifTag.Make, "Camera Maker");
+		image.SetProfile(exifProfile);
+		image.SetProfile(new XmpProfile(XmpWithGpsLatitude()));
+		var iptcProfile = new IptcProfile();
+		iptcProfile.SetValue(IptcTag.City, SecretCity);
+		image.SetProfile(iptcProfile);
+		var bytes = Encode(image, "jpeg");
 		ReadDirectories(bytes).Select(d => d.GetType()).Should().Contain([typeof(GpsDirectory), typeof(MetadataExtractor.Formats.Xmp.XmpDirectory), typeof(MetadataExtractor.Formats.Iptc.IptcDirectory)]);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(bytes);
 		var sut = CreateSut(fileSystem, ArchivePath);
@@ -355,9 +414,9 @@ public class PhotoImageServiceUnitTests
 	{
 		// TIFF goes to ImageMagick, which drops metadata with Strip().
 		using var magickImage = new MagickImage(await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateJPEGDirectory.FilePath));
-		magickImage.SetProfile(new ImageMagick.XmpProfile(XmpWithGpsLatitude()));
-		var iptcProfile = new ImageMagick.IptcProfile();
-		iptcProfile.SetValue(ImageMagick.IptcTag.City, SecretCity);
+		magickImage.SetProfile(new XmpProfile(XmpWithGpsLatitude()));
+		var iptcProfile = new IptcProfile();
+		iptcProfile.SetValue(IptcTag.City, SecretCity);
 		magickImage.SetProfile(iptcProfile);
 		var bytes = magickImage.ToByteArray(MagickFormat.Tiff);
 		ReadDirectories(bytes).Select(d => d.GetType()).Should()
@@ -387,41 +446,62 @@ public class PhotoImageServiceUnitTests
 	private static void ShouldCarryNoMetadata(byte[] jpeg)
 	{
 		ReadDirectories(jpeg).Select(d => d.GetType()).Should().OnlyContain(type => ImageStructureDirectories.Contains(type));
-		var imageInfo = Image.Identify(jpeg);
-		imageInfo.Metadata.ExifProfile.Should().BeNull();
-		imageInfo.Metadata.XmpProfile.Should().BeNull();
-		imageInfo.Metadata.IptcProfile.Should().BeNull();
+		using var image = new MagickImage(jpeg);
+		image.GetExifProfile().Should().BeNull();
+		image.GetXmpProfile().Should().BeNull();
+		image.GetIptcProfile().Should().BeNull();
 	}
 
 	#endregion
 
 	#region Formats
 
-	private static readonly Rgba32 Red = new(220, 20, 20);
+	private static readonly MagickColor Red = MagickColor.FromRgb(220, 20, 20);
+	private static readonly MagickColor Blue = MagickColor.FromRgb(20, 20, 220);
 
-	private static byte[] Encode(Image image, string format)
+	private static byte[] Encode(MagickImage image, string format)
 	{
-		IImageEncoder encoder = format switch
+		image.Quality = format == "webp" ? 100u : 90u;
+		return image.ToByteArray(FormatOf(format));
+	}
+
+	private static MagickFormat FormatOf(string format) => format switch
+	{
+		"png" => MagickFormat.Png,
+		"webp" => MagickFormat.WebP,
+		"gif" => MagickFormat.Gif,
+		"bmp" => MagickFormat.Bmp,
+		"tiff" => MagickFormat.Tiff,
+		_ => MagickFormat.Jpeg,
+	};
+
+	/// <summary>
+	/// A GIF whose first frame is red, followed by blue ones.
+	/// </summary>
+	private static byte[] CreateAnimatedGif(int blueFrames)
+	{
+		using var frames = new MagickImageCollection { CreateImage(64, 64, Red) };
+		for (var i = 0; i < blueFrames; i++)
 		{
-			"png" => new PngEncoder(),
-			"webp" => new WebpEncoder { FileFormat = WebpFileFormatType.Lossless },
-			"gif" => new GifEncoder(),
-			"bmp" => new BmpEncoder(),
-			"tiff" => new TiffEncoder(),
-			_ => new JpegEncoder { Quality = 90 },
-		};
-		using var memoryStream = new MemoryStream();
-		image.Save(memoryStream, encoder);
-		return memoryStream.ToArray();
+			frames.Add(CreateImage(64, 64, Blue));
+		}
+		return frames.ToByteArray(MagickFormat.Gif);
 	}
 
-	private static void ShouldBeRed(Image<Rgba32> image)
+	private static IMagickColor<byte> ColorAt(MagickImage image, double x, double y)
 	{
-		var center = image[image.Width / 2, image.Height / 2];
-		((int)center.R).Should().BeCloseTo(Red.R, 12);
-		((int)center.G).Should().BeCloseTo(Red.G, 12);
-		((int)center.B).Should().BeCloseTo(Red.B, 12);
+		using var pixels = image.GetPixels();
+		return pixels.GetPixel((int)(image.Width * x), (int)(image.Height * y)).ToColor()!;
 	}
+
+	private static void ShouldBeCloseTo(IMagickColor<byte> color, IMagickColor<byte> expected)
+	{
+		((int)color.R).Should().BeCloseTo(expected.R, 12);
+		((int)color.G).Should().BeCloseTo(expected.G, 12);
+		((int)color.B).Should().BeCloseTo(expected.B, 12);
+	}
+
+	private static void ShouldBeRed(MagickImage image) => ShouldBeCloseTo(ColorAt(image, 0.5, 0.5), Red);
 
 	[Theory]
 	[InlineData("png")]
@@ -431,7 +511,7 @@ public class PhotoImageServiceUnitTests
 	[InlineData("tiff")]
 	public async Task LoadAndResize_GivenSupportedFormat_ShouldReturnDownscaledJpeg(string format)
 	{
-		using var image = new Image<Rgba32>(800, 400, Red);
+		using var image = CreateImage(800, 400, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
@@ -440,7 +520,7 @@ public class PhotoImageServiceUnitTests
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
 		result.MimeType.Should().Be("image/jpeg");
 		result.Bytes.Should().StartWith(new byte[] { 0xFF, 0xD8, 0xFF });
-		using var output = Image.Load<Rgba32>(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(200);
 		output.Height.Should().Be(100);
 		ShouldBeRed(output);
@@ -451,14 +531,14 @@ public class PhotoImageServiceUnitTests
 	[InlineData("tiff")]
 	public async Task LoadAndResize_GivenImageSmallerThanMaxDimension_ShouldKeepItsSize(string format)
 	{
-		using var image = new Image<Rgba32>(100, 50, Red);
+		using var image = CreateImage(100, 50, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
 		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(100);
 		output.Height.Should().Be(50);
 	}
@@ -468,14 +548,14 @@ public class PhotoImageServiceUnitTests
 	[InlineData("tiff")]
 	public async Task LoadAndCropSquare_GivenPortraitImage_ShouldReturnSquareJpeg(string format)
 	{
-		using var image = new Image<Rgba32>(300, 600, Red);
+		using var image = CreateImage(300, 600, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
 		var result = await sut.LoadAndCropSquare(relativePath, 120, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load<Rgba32>(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(120);
 		output.Height.Should().Be(120);
 		ShouldBeRed(output);
@@ -487,14 +567,14 @@ public class PhotoImageServiceUnitTests
 	public async Task LoadAndCropSquare_GivenImageSmallerThanSize_ShouldUpscaleToTheSquare(string format)
 	{
 		// Thumbnails always have the requested size, a small photo is upscaled to fill it.
-		using var image = new Image<Rgba32>(100, 50, Red);
+		using var image = CreateImage(100, 50, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
 		var result = await sut.LoadAndCropSquare(relativePath, 360, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(360);
 		output.Height.Should().Be(360);
 	}
@@ -509,7 +589,7 @@ public class PhotoImageServiceUnitTests
 		var result = await sut.LoadAndCropSquare(relativePath, 200, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(200);
 		output.Height.Should().Be(200);
 	}
@@ -530,18 +610,13 @@ public class PhotoImageServiceUnitTests
 	[Fact]
 	public async Task LoadAndResize_GivenAnimatedGif_ShouldRenderTheFirstFrame()
 	{
-		using var image = new Image<Rgba32>(64, 64, Red);
-		using var blueFrame = new Image<Rgba32>(64, 64, new Rgba32(20, 20, 220));
-		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
-		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
-		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, "gif"));
+		var (fileSystem, relativePath) = FileSystemWithPhoto(CreateAnimatedGif(blueFrames: 2));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
 		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load<Rgba32>(result.Bytes!);
-		output.Frames.Count.Should().Be(1);
+		using var output = new MagickImage(result.Bytes!);
 		ShouldBeRed(output);
 	}
 
@@ -549,10 +624,7 @@ public class PhotoImageServiceUnitTests
 	public async Task LoadAndResize_GivenAnimatedGifWithBrokenLaterFrame_ShouldRenderTheFirstFrame()
 	{
 		// Only the first frame is rendered, the decoder must not read (and fail on) the others.
-		using var image = new Image<Rgba32>(64, 64, Red);
-		using var blueFrame = new Image<Rgba32>(64, 64, new Rgba32(20, 20, 220));
-		image.Frames.AddFrame(blueFrame.Frames.RootFrame);
-		var gif = Encode(image, "gif");
+		var gif = CreateAnimatedGif(blueFrames: 1);
 		var secondFrame = GifImageDescriptorOffsets(gif)[1];
 		gif[secondFrame + 5] = 0; // width: 0
 		gif[secondFrame + 6] = 0;
@@ -562,7 +634,7 @@ public class PhotoImageServiceUnitTests
 		var result = await sut.LoadAndResize(relativePath, 1280, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load<Rgba32>(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		ShouldBeRed(output);
 	}
 
@@ -658,7 +730,7 @@ public class PhotoImageServiceUnitTests
 	[InlineData("tiff", int.MinValue)]
 	public async Task Render_GivenNonPositiveSize_ShouldThrowArgumentOutOfRangeException(string format, int size)
 	{
-		using var image = new Image<Rgba32>(100, 50, Red);
+		using var image = CreateImage(100, 50, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
@@ -676,7 +748,7 @@ public class PhotoImageServiceUnitTests
 	[InlineData("tiff", 101)]
 	public async Task Render_GivenJpegQualityOutOfRange_ShouldThrowArgumentOutOfRangeException(string format, int jpegQuality)
 	{
-		using var image = new Image<Rgba32>(100, 50, Red);
+		using var image = CreateImage(100, 50, Red);
 		var (fileSystem, relativePath) = FileSystemWithPhoto(Encode(image, format));
 		var sut = CreateSut(fileSystem, ArchivePath);
 
@@ -726,7 +798,7 @@ public class PhotoImageServiceUnitTests
 	[Fact]
 	public async Task LoadAndResize_GivenFileRemovedBeforeImageMagickReadsIt_ShouldReturnFileNotFound()
 	{
-		// ImageSharp can't decode HEIC, ImageMagick opens the file a second time.
+		// SkiaSharp can't decode HEIC, ImageMagick opens the file a second time.
 		var heicBytes = await File.ReadAllBytesAsync(TestImagesPathHelper.HasCoordinateAndDateHeicDirectory.FilePath);
 		var (mockFileSystem, relativePath) = FileSystemWithPhoto(heicBytes);
 		var file = new Mock<IFile>();

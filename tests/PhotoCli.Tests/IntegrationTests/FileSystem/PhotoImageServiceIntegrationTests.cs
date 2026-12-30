@@ -1,6 +1,6 @@
+using ImageMagick;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using SixLabors.ImageSharp;
 
 namespace PhotoCli.Tests.IntegrationTests.FileSystem;
 
@@ -42,7 +42,7 @@ public class PhotoImageServiceIntegrationTests : IDisposable
 				var result = await sut.LoadAndResize(path, 320, JpegQuality);
 				result.Status.Should().Be(PhotoImageStatus.Successful, $"{path}: {result.ErrorMessage}");
 				result.MimeType.Should().Be("image/jpeg");
-				using var output = Image.Load(result.Bytes!);
+				using var output = new MagickImage(result.Bytes!);
 				Math.Max(output.Width, output.Height).Should().BeLessThanOrEqualTo(320, path);
 			}
 		}
@@ -58,7 +58,7 @@ public class PhotoImageServiceIntegrationTests : IDisposable
 		var result = await sut.LoadAndCropSquare(@"2008\10\22\2008.10.22_16.29.49-629b0b141634d6c0906e49af448bec8d755ba32c.jpg", 120, JpegQuality);
 
 		result.Status.Should().Be(PhotoImageStatus.Successful, result.ErrorMessage);
-		using var output = Image.Load(result.Bytes!);
+		using var output = new MagickImage(result.Bytes!);
 		output.Width.Should().Be(120);
 		output.Height.Should().Be(120);
 	}

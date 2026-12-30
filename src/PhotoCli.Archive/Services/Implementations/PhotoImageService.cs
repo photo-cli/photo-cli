@@ -1,13 +1,6 @@
 using System.IO.Abstractions;
 using ImageMagick;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Bmp;
-using SixLabors.ImageSharp.Formats.Gif;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace PhotoCli.Archive.Services.Implementations;
 
@@ -20,19 +13,6 @@ public class PhotoImageService : IPhotoImageService
 	/// panoramas. A larger image, or a small file declaring huge dimensions (a decompression bomb), would take gigabytes of memory to decode.
 	/// </summary>
 	internal const long MaxPixelCount = 200_000_000;
-
-	/// <summary>
-	/// Only the decoders photos need. Other ImageSharp decoders (TIFF and others) are left out to keep the parsing surface small,
-	/// those files go to ImageMagick with an explicit format. Only the first frame of an animated image (GIF, WebP, PNG) is decoded: it is the one rendered,
-	/// and the only one <see cref="MaxPixelCount"/> is checked against.
-	/// </summary>
-	private static readonly DecoderOptions ImageSharpDecoderOptions = new()
-	{
-		Configuration = new Configuration(new JpegConfigurationModule(), new PngConfigurationModule(), new WebpConfigurationModule(), new GifConfigurationModule(),
-			new BmpConfigurationModule()),
-		MaxFrames = 1,
-	};
-
 
 	private readonly IFileSystem _fileSystem;
 	private readonly IArchivePathResolver _archivePathResolver;
@@ -86,46 +66,9 @@ public class PhotoImageService : IPhotoImageService
 
 		try
 		{
-			await using var inputStream = _fileSystem.File.OpenRead(fullPath);
-			var imageInfo = await Image.IdentifyAsync(ImageSharpDecoderOptions, inputStream, cancellationToken);
-			if (IsTooLarge(imageInfo.Width, imageInfo.Height))
-			{
-				return TooLarge(relativePath, imageInfo.Width, imageInfo.Height);
-			}
-			inputStream.Seek(0, SeekOrigin.Begin);
-			using var image = await Image.LoadAsync(ImageSharpDecoderOptions, inputStream, cancellationToken);
-
-			image.Mutate(x => x.AutoOrient());
-			if (cropSquare)
-			{
-				image.Mutate(x => x.Resize(new ResizeOptions
-				{
-					Size = new Size(size, size),
-					Mode = ResizeMode.Crop,
-				}));
-			}
-			else if (image.Width > size || image.Height > size)
-			{
-				image.Mutate(x => x.Resize(new ResizeOptions
-				{
-					Size = new Size(size, size),
-					Mode = ResizeMode.Max,
-				}));
-			}
-
-			// Orientation is applied to the pixels, the remaining metadata (GPS, camera) is not needed on a downscaled copy.
-			image.Metadata.ExifProfile = null;
-			image.Metadata.XmpProfile = null;
-			image.Metadata.IptcProfile = null;
-
-			using var outputStream = new MemoryStream();
-			await image.SaveAsJpegAsync(outputStream, new JpegEncoder { Quality = jpegQuality }, cancellationToken);
-			return PhotoImageResult.Success(outputStream.ToArray(), JpegMimeType);
-		}
-		catch (Exception ex) when (ex is ImageFormatException or NotSupportedException)
-		{
-			_logger.LogDebug(ex, "ImageSharp can't decode {RelativePath}, falling back to ImageMagick", relativePath);
-			return await RenderWithImageMagick(fullPath, relativePath, size, cropSquare, jpegQuality, cancellationToken);
+			var encoded = await ReadWhenSkiaDecodes(fullPath, cancellationToken);
+			var result = encoded == null ? null : RenderWithSkia(encoded, relativePath, size, cropSquare, jpegQuality, cancellationToken);
+			return result ?? await RenderWithImageMagick(fullPath, relativePath, size, cropSquare, jpegQuality, cancellationToken);
 		}
 		catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException)
 		{
@@ -134,7 +77,7 @@ public class PhotoImageService : IPhotoImageService
 		}
 		catch (Exception ex) when (ex is not OperationCanceledException)
 		{
-			// I/O and processing errors, and any other failure (for example InvalidMemoryOperationException): one photo must not fail a whole batch.
+			// I/O and processing errors, and any other failure (for example OutOfMemoryException): one photo must not fail a whole batch.
 			_logger.LogWarning(ex, "Failed to load image {RelativePath}", relativePath);
 			return PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Failed to load image: {relativePath}");
 		}
@@ -149,21 +92,137 @@ public class PhotoImageService : IPhotoImageService
 		PhotoImageResult.Failure(PhotoImageStatus.LoadFailed, $"Image is too large to render ({width}×{height} pixels, at most {MaxPixelCount / 1_000_000} megapixels): {relativePath}");
 
 	/// <summary>
-	/// ImageSharp has no HEIC/HEIF decoder; ImageMagick (bundled native libraries with libheif) covers those formats.
+	/// Reads a file SkiaSharp decodes (<see cref="ImageFormatSniffer.IsDecodedBySkia"/>), or returns null for any other one. The bytes are read here rather than by
+	/// a stream passed to SkiaSharp: an exception of the stream (I/O, cancellation) must not cross its native code.
+	/// </summary>
+	private async Task<byte[]?> ReadWhenSkiaDecodes(string fullPath, CancellationToken cancellationToken)
+	{
+		await using var inputStream = _fileSystem.File.OpenRead(fullPath);
+		if (!ImageFormatSniffer.IsDecodedBySkia(await ReadHeader(inputStream, cancellationToken)))
+		{
+			return null;
+		}
+		var bytes = new byte[inputStream.Length];
+		await inputStream.ReadExactlyAsync(bytes, cancellationToken);
+		return bytes;
+	}
+
+	/// <summary>
+	/// Reads the leading bytes <see cref="ImageFormatSniffer"/> needs, and goes back to the start of the stream.
+	/// </summary>
+	private static async Task<byte[]> ReadHeader(Stream inputStream, CancellationToken cancellationToken)
+	{
+		var header = new byte[ImageFormatSniffer.HeaderLength];
+		var headerLength = await inputStream.ReadAtLeastAsync(header, header.Length, false, cancellationToken);
+		inputStream.Seek(0, SeekOrigin.Begin);
+		return header[..headerLength];
+	}
+
+	/// <summary>
+	/// Renders the first frame, in the sRGB color space and without any metadata. Null when SkiaSharp can't decode the image, or has no native library on this platform.
+	/// </summary>
+	private PhotoImageResult? RenderWithSkia(byte[] encoded, string relativePath, int size, bool cropSquare, int jpegQuality, CancellationToken cancellationToken)
+	{
+		try
+		{
+			using var data = SKData.CreateCopy(encoded);
+			using var codec = SKCodec.Create(data);
+			if (codec == null)
+			{
+				_logger.LogDebug("SkiaSharp can't read {RelativePath}, falling back to ImageMagick", relativePath);
+				return null;
+			}
+			if (IsTooLarge(codec.Info.Width, codec.Info.Height))
+			{
+				return TooLarge(relativePath, codec.Info.Width, codec.Info.Height);
+			}
+
+			var origin = codec.EncodedOrigin;
+			var isTransposed = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+			var (width, height) = isTransposed ? (codec.Info.Height, codec.Info.Width) : (codec.Info.Width, codec.Info.Height);
+			// The size of the whole image once scaled, and of the part of it that is kept.
+			var scale = cropSquare ? Math.Max((double)size / width, (double)size / height) : Math.Min(1, Math.Min((double)size / width, (double)size / height));
+			var (scaledWidth, scaledHeight) = (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
+			var (outputWidth, outputHeight) = cropSquare ? (size, size) : (scaledWidth, scaledHeight);
+
+			// JPEG decodes to a fraction of its size much faster, in less memory. Twice the output size is kept for the resampling below.
+			var decodeSize = scale < 0.5 ? codec.GetScaledDimensions((float)(scale * 2)) : codec.Info.Size;
+			using var colorSpace = SKColorSpace.CreateSrgb();
+			using var decoded = new SKBitmap(new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace));
+			var decodeResult = codec.GetPixels(decoded.Info, decoded.GetPixels());
+			if (decodeResult is not (SKCodecResult.Success or SKCodecResult.IncompleteInput))
+			{
+				_logger.LogDebug("SkiaSharp can't decode {RelativePath} ({Result}), falling back to ImageMagick", relativePath, decodeResult);
+				return null;
+			}
+			cancellationToken.ThrowIfCancellationRequested();
+
+			using var surface = SKSurface.Create(new SKImageInfo(outputWidth, outputHeight, SKColorType.Rgba8888, SKAlphaType.Premul, colorSpace));
+			surface.Canvas.Clear(SKColors.Black);
+			surface.Canvas.Translate((outputWidth - scaledWidth) / 2f, (outputHeight - scaledHeight) / 2f);
+			surface.Canvas.Concat(OrientationMatrix(origin, scaledWidth, scaledHeight));
+			var target = isTransposed ? new SKRect(0, 0, scaledHeight, scaledWidth) : new SKRect(0, 0, scaledWidth, scaledHeight);
+			using var reduced = Halve(decoded, (int)target.Width, (int)target.Height);
+			using var image = SKImage.FromBitmap(reduced ?? decoded);
+			surface.Canvas.DrawImage(image, target, new SKSamplingOptions(scale < 1 ? SKCubicResampler.CatmullRom : SKCubicResampler.Mitchell));
+
+			using var output = surface.Snapshot();
+			using var jpeg = output.Encode(SKEncodedImageFormat.Jpeg, jpegQuality);
+			return PhotoImageResult.Success(jpeg.ToArray(), JpegMimeType);
+		}
+		catch (Exception ex) when (ex is DllNotFoundException or TypeInitializationException or BadImageFormatException)
+		{
+			_logger.LogWarning(ex, "SkiaSharp native library is not available on this platform, falling back to ImageMagick for {RelativePath}", relativePath);
+			return null;
+		}
+	}
+
+	/// <summary>
+	/// Halves the bitmap while it stays at least as large as the target, as the cubic resampling that follows skips pixels when it reduces an image to less than half.
+	/// Null when the bitmap is less than twice as large already.
+	/// </summary>
+	private static SKBitmap? Halve(SKBitmap bitmap, int targetWidth, int targetHeight)
+	{
+		SKBitmap? reduced = null;
+		var (width, height) = (bitmap.Width / 2, bitmap.Height / 2);
+		while (width >= targetWidth && height >= targetHeight)
+		{
+			var half = (reduced ?? bitmap).Resize(new SKSizeI(width, height), new SKSamplingOptions(SKFilterMode.Linear));
+			reduced?.Dispose();
+			reduced = half;
+			(width, height) = (width / 2, height / 2);
+		}
+		return reduced;
+	}
+
+	/// <summary>
+	/// Turns the stored pixels upright, as the EXIF orientation tells. Width and height are those of the upright image.
+	/// </summary>
+	private static SKMatrix OrientationMatrix(SKEncodedOrigin origin, float width, float height) => origin switch
+	{
+		SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, width, 0, 1, 0, 0, 0, 1),
+		SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, width, 0, -1, height, 0, 0, 1),
+		SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, height, 0, 0, 1),
+		SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+		SKEncodedOrigin.RightTop => new SKMatrix(0, -1, width, 1, 0, 0, 0, 0, 1),
+		SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, width, -1, 0, height, 0, 0, 1),
+		SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, height, 0, 0, 1),
+		_ => SKMatrix.Identity,
+	};
+
+	/// <summary>
+	/// SkiaSharp has no HEIC/HEIF decoder; ImageMagick (bundled native libraries with libheif) covers those formats.
 	/// </summary>
 	private async Task<PhotoImageResult> RenderWithImageMagick(string fullPath, string relativePath, int size, bool cropSquare, int jpegQuality, CancellationToken cancellationToken)
 	{
 		try
 		{
 			await using var inputStream = _fileSystem.File.OpenRead(fullPath);
-			var header = new byte[ImageFormatSniffer.HeaderLength];
-			var headerLength = await inputStream.ReadAtLeastAsync(header, header.Length, false, cancellationToken);
-			var format = ImageFormatSniffer.Detect(header.AsSpan(0, headerLength));
+			var format = ImageFormatSniffer.Detect(await ReadHeader(inputStream, cancellationToken));
 			if (format == null)
 			{
 				return PhotoImageResult.Failure(PhotoImageStatus.UnsupportedFormat, $"Unsupported image format (cannot inline): {relativePath}");
 			}
-			inputStream.Seek(0, SeekOrigin.Begin);
 
 			// Ping reads the dimensions from the header without decoding the pixels.
 			var readSettings = new MagickReadSettings { Format = format.Value };

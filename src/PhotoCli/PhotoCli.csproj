@@ -53,19 +53,31 @@
     </ItemGroup>
 
     <!--
-        Magick.NET (HEIC previews of the MCP view tools) brings a 20-40 MB native library for each of 8 platforms. A portable build (the dotnet tool,
-        which Homebrew installs too) keeps only the platforms below; elsewhere the view tools report HEIC photos as unsupported on this platform.
-        A build for one runtime identifier (standalone releases, Docker) already gets that platform's library only.
+        The MCP view tools render photos with native libraries: SkiaSharp (JPEG, PNG, WebP, GIF, BMP; 8-16 MB for each of 17 platforms) and Magick.NET (HEIC,
+        AVIF, TIFF; 20-40 MB for each of 8). A portable build (the dotnet tool, which Homebrew installs too) keeps only the platforms below; elsewhere the
+        view tools report those photos as unsupported on this platform. A build for one runtime identifier (standalone releases, Docker) already gets that
+        platform's libraries only.
     -->
     <PropertyGroup>
         <MagickNativeRuntimeIdentifiers>osx-arm64;linux-x64;linux-arm64;win-x64</MagickNativeRuntimeIdentifiers>
+        <SkiaNativeRuntimeIdentifiers>osx;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;win-x64;win-arm64</SkiaNativeRuntimeIdentifiers>
     </PropertyGroup>
 
-    <Target Name="KeepMagickNativeLibrariesOfSupportedPlatforms" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == ''">
+    <Target Name="KeepNativeImageLibrariesOfSupportedPlatforms" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == ''">
         <ItemGroup>
-            <_MagickNativeLibraryToRemove Include="@(RuntimeTargetsCopyLocalItems)"
-                                          Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'Magick.NET-Q8-AnyCPU' and !$([System.String]::Copy(';$(MagickNativeRuntimeIdentifiers);').Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
-            <RuntimeTargetsCopyLocalItems Remove="@(_MagickNativeLibraryToRemove)" />
+            <_NativeImageLibraryToRemove Include="@(RuntimeTargetsCopyLocalItems)"
+                                         Condition="'%(RuntimeTargetsCopyLocalItems.NuGetPackageId)' == 'Magick.NET-Q8-AnyCPU' and !$([System.String]::Copy(';$(MagickNativeRuntimeIdentifiers);').Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+            <_NativeImageLibraryToRemove Include="@(RuntimeTargetsCopyLocalItems)"
+                                         Condition="$([System.String]::Copy('%(RuntimeTargetsCopyLocalItems.NuGetPackageId)').StartsWith('SkiaSharp.NativeAssets.')) and !$([System.String]::Copy(';$(SkiaNativeRuntimeIdentifiers);').Contains(';%(RuntimeTargetsCopyLocalItems.RuntimeIdentifier);'))" />
+            <RuntimeTargetsCopyLocalItems Remove="@(_NativeImageLibraryToRemove)" />
+        </ItemGroup>
+    </Target>
+
+    <!-- SkiaSharp ships the debug symbols of its Windows library, 100 MB for each platform, as if they were native libraries. -->
+    <Target Name="RemoveSkiaNativeSymbols" AfterTargets="ResolvePackageAssets">
+        <ItemGroup>
+            <RuntimeTargetsCopyLocalItems Remove="@(RuntimeTargetsCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
+            <NativeCopyLocalItems Remove="@(NativeCopyLocalItems)" Condition="'%(Filename)%(Extension)' == 'libSkiaSharp.pdb'" />
         </ItemGroup>
     </Target>
 
