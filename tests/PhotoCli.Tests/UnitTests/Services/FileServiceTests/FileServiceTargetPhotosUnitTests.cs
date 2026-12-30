@@ -336,6 +336,26 @@ public class FileServiceTargetPhotosUnitTests : FileServiceUnitTestsBase
 			],
 			new Statistics { CompanionFilesExisted = 1, PhotosCopied = 1, CompanionFilesCopied =  0, PhotosExisted = 0 }
 		},
+		// A companion of a photo that is there already is still copied: the verification asks for it.
+		{
+			[
+				"fileExistOnOutput-1.jpg",
+			],
+			[
+				WithCompanionsAndNewNameOnRoot("input-1.jpg", "fileExistOnOutput-1", ["input-1.comp1"]),
+			],
+			new Statistics { CompanionFilesExisted = 0, PhotosCopied = 0, CompanionFilesCopied = 1, PhotosExisted = 1 }
+		},
+		{
+			[
+				"fileExistOnOutput-1.jpg",
+				"fileExistOnOutput-1.comp1",
+			],
+			[
+				WithCompanionsAndNewNameOnRoot("input-1.jpg", "fileExistOnOutput-1", ["input-1.comp1"]),
+			],
+			new Statistics { CompanionFilesExisted = 1, PhotosCopied = 0, CompanionFilesCopied = 0, PhotosExisted = 1 }
+		},
 		// {
 		// 	[
 		// 		"fileExistOnOutput-2.comp2",

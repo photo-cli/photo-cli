@@ -1,5 +1,6 @@
 # 0.5.0 (unreleased)
 - `archive`, `copy`, `info` and `address` no longer stop with "Sequence contains more than one element" on a photo that holds its EXIF or GPS data twice (written by some editing apps and phones): the first block that has the taken date or the coordinate is read
+- `archive` copies the companion file (`mov`) of a photo that is in the archive already, instead of failing with the exit code `FileVerifyErrors`: the video of a photo archived without it, or one that an interrupted run didn't copy
 - `hif` photos are found without a `SupportedExtensions` setting too (the built-in default lacked the extension the shipped settings file has)
 - the shipped settings file names the separator between the taken date and the hash of an archived file `ArchivePhotoTakenDateHashSeparator`, the name the setting is read by; it was misspelled there and ignored (the default `-` applied either way)
 - `help archive` no longer shows an example with `--album-type NoAlbumLinking`, which the verb refuses: leave the option out to archive without an album

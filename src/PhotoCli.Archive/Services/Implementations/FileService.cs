@@ -60,18 +60,22 @@ public class FileService : IFileService
 			_logger.LogTrace("Photo is copying to: {To} from: {From}", photo.PhotoFile.TargetFullPath, photo.PhotoFile.SourcePath);
 			try
 			{
-				if (newPhotoFileInfo.Exists)
+				var photoExisted = newPhotoFileInfo.Exists;
+				if (photoExisted)
 				{
 					if (breakOnDestinationExist)
 						throw new FileExistsOnDestinationPathException(photo.PhotoFile);
 					++_statistics.PhotosExisted;
 					_logger.LogInformation("Photo is existed on to: {Path}, skipping", photo.PhotoFile.TargetFullPath);
-					continue;
 				}
-				if (!isDryRun)
-					fileInfo.CopyTo(photo.PhotoFile.TargetFullPath, false);
-				++_statistics.PhotosCopied;
+				else
+				{
+					if (!isDryRun)
+						fileInfo.CopyTo(photo.PhotoFile.TargetFullPath, false);
+					++_statistics.PhotosCopied;
+				}
 
+				// Also for a photo that existed: its companion can be new, or a run that stopped after copying the photo didn't copy it.
 				if (photo.CompanionFiles != null)
 				{
 					foreach (var companionFile in photo.CompanionFiles)
@@ -94,6 +98,11 @@ public class FileService : IFileService
 							companionFileInfo.CopyTo(companionFile.TargetFullPath, false);
 						++_statistics.CompanionFilesCopied;
 					}
+				}
+
+				if (photoExisted)
+				{
+					continue;
 				}
 
 				photosCopied.Add(photo);
