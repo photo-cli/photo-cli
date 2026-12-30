@@ -45,6 +45,14 @@ public class SettingsRunnerUnitTests
 		actualSettingsValueSavedOnJson.Should().Be(logValue);
 	}
 
+	[Fact]
+	public async Task SettingSet_WithALogLevel_ShouldNotChangeTheDefaults()
+	{
+		await SetAndGetNewDeserializedAppSettingsJson(new SettingsOptions(nameof(ToolOptionsRaw.LogLevel), "Only.In.This.Test=Error"));
+
+		ToolOptions.Default().LogLevel.Should().NotContainKey("Only.In.This.Test");
+	}
+
 	private static async Task<ToolOptionsRaw?> SetAndGetNewDeserializedAppSettingsJson(SettingsOptions settingsOptions, ToolOptions? toolOptions = null)
 	{
 		toolOptions ??= ToolOptions.Default();

@@ -69,7 +69,8 @@ public class ToolOptions
 		LogCategoryNameOutput = options.LogCategoryNameOutput ?? LogCategoryNameOutputDefault;
 		MacOsCommand = options.MacOsCommand ?? MacOsCommandDefault;
 		MacOsArgumentPrefix = options.MacOsArgumentPrefix ?? MacOsArgumentPrefixDefault;
-		LogLevel = options.LogLevel ?? LogLevelDefault;
+		// A copy: saving a log level changes the dictionary, which must not change the defaults of the process.
+		LogLevel = options.LogLevel ?? new Dictionary<string, string>(LogLevelDefault);
 	}
 
 	public Dictionary<string, string>? LogLevel { get; set; }
