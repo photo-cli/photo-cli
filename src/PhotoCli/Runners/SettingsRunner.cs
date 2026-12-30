@@ -99,11 +99,6 @@ public class SettingsRunner : IConsoleRunner
 				else
 					ConsoleWriteBasicProperty(property);
 			}
-
-			/*foreach (var property in GetArrayProperties())
-				ConsoleWriteArrayProperty(property);
-			foreach (var property in GetBasicProperties())
-				ConsoleWriteBasicProperty(property);*/
 		}
 
 		return ExitCode.Success;
