@@ -3067,6 +3067,8 @@ Groups photos into directories in the file system by EXIF data.
 | AddressFlat      | 4     | Groups photos into a single flat directory named after the formatted reverse geocode address.              |
 | AddressHierarchy | 5     | Groups photos into a hierarchical directory structure with one folder level per reverse geocode component. |
 
+`AddressFlat` and `AddressHierarchy` need a [reverse geocode provider](#reverse-geocode-provider---e---reverse-geocode--optional).
+
 #### Number Naming Text Style ( -n, --number-style ) [required]
 
 Number naming strategy must be selected when using [Naming Style](#naming-style---s---naming-style-) as `Numeric` or when numbering photos that would otherwise share the same name.
