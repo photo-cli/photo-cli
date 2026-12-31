@@ -2,7 +2,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# Copy project files and restore for the image's own platform (linux-x64 or linux-arm64), so only its native libraries (ImageMagick, SQLite) are published
+# Copy project files and restore for the image's own platform (linux-x64 or linux-arm64), so only its native libraries (SkiaSharp, ImageMagick, SQLite) are published
 COPY Directory.Build.props Directory.Packages.props ./
 COPY src/PhotoCli/PhotoCli.csproj src/PhotoCli/
 COPY src/PhotoCli.Archive/PhotoCli.Archive.csproj src/PhotoCli.Archive/
