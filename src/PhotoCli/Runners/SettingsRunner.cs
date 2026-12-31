@@ -52,7 +52,8 @@ public class SettingsRunner : IConsoleRunner
 				}
 				else if (property.PropertyType.BaseType == typeof(ValueType) || property.PropertyType == typeof(string))
 				{
-					var propertyValue = Convert.ChangeType(_cliOptions.Value, property.PropertyType);
+					if (!TryConvertValue(_cliOptions.Value, property, out var propertyValue))
+						return ExitCode.InvalidSettingsValue;
 					property.SetValue(_toolOptions, propertyValue);
 				}
 				else
@@ -102,6 +103,21 @@ public class SettingsRunner : IConsoleRunner
 		}
 
 		return ExitCode.Success;
+	}
+
+	private bool TryConvertValue(string value, PropertyInfo property, out object? propertyValue)
+	{
+		try
+		{
+			propertyValue = Convert.ChangeType(value, property.PropertyType);
+			return true;
+		}
+		catch (Exception e) when (e is FormatException or OverflowException or InvalidCastException)
+		{
+			_consoleWriter.WriteError($"{value} is not a valid value for {property.Name}");
+			propertyValue = null;
+			return false;
+		}
 	}
 
 	private bool Validate(ToolOptions options)

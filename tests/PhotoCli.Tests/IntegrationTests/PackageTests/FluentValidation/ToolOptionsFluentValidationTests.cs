@@ -35,6 +35,18 @@ public class ToolOptionsFluentValidationTests : BaseFluentValidationTests<ToolOp
 
 	#region Invalid
 
+	[Fact]
+	public void ConnectionLimit_Of_Zero_Should_Give_An_Error()
+	{
+		CreateValidator().Validate(new ToolOptions(new ToolOptionsRaw { ConnectionLimit = 0 })).Errors.Select(s => s.ErrorMessage).Should().Equal("ConnectionLimit should be greater than 0");
+	}
+
+	[Fact]
+	public void CoordinatePrecision_Over_The_Digits_Of_A_Double_Should_Give_An_Error()
+	{
+		CreateValidator().Validate(new ToolOptions(new ToolOptionsRaw { CoordinatePrecision = 16 })).Errors.Select(s => s.ErrorMessage).Should().Equal("CoordinatePrecision should be between 0 and 15");
+	}
+
 	#region DateTime Formats
 
 	[Fact]

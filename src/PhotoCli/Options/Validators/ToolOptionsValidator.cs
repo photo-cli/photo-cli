@@ -5,6 +5,9 @@ namespace PhotoCli.Options.Validators;
 
 public class ToolOptionsValidator : AbstractValidator<ToolOptions>
 {
+	/// <summary>Coordinates are rounded with <see cref="Math.Round(double, int)"/>, which takes no more digits.</summary>
+	private const byte MaxCoordinatePrecision = 15;
+
 	private readonly ILogger<ToolOptionsValidator> _logger;
 
 	public ToolOptionsValidator(ILogger<ToolOptionsValidator> logger)
@@ -31,6 +34,9 @@ public class ToolOptionsValidator : AbstractValidator<ToolOptions>
 
 		RuleFor(r => r.CsvReportFileName).RequiredString().Matches(Constants.CsvExtensionRegex);
 		RuleFor(r => r.DryRunCsvReportFileName).RequiredString().Matches(Constants.CsvExtensionRegex);
+
+		RuleFor(r => r.ConnectionLimit).GreaterThan((byte)0).WithMessage($"{nameof(ToolOptions.ConnectionLimit)} should be greater than 0");
+		RuleFor(r => r.CoordinatePrecision).LessThanOrEqualTo(MaxCoordinatePrecision).WithMessage($"{nameof(ToolOptions.CoordinatePrecision)} should be between 0 and {MaxCoordinatePrecision}");
 
 		RuleFor(r => r.LogLevel).Must(ValidateLogLevels).WithMessage("One or more log levels are invalid. Log level should be one of these values: " + LogLevels());
 	}

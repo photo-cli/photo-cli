@@ -1385,7 +1385,7 @@ Since coordinates that are close together yield very similar reverse geocode res
 
 For example, the original coordinate `39.92501234567890, 32.83471234567890` will be interpreted as `39.9250, 32.8347` internally before sending the request.
 
-If you need more precise results in your reverse geocode responses, you can increase this value on [settings](#settings) with a key of `CoordinatePrecision`.
+If you need more precise results in your reverse geocode responses, you can increase this value (up to `15`) on [settings](#settings) with a key of `CoordinatePrecision`.
 
 ## Usages
 
@@ -3266,6 +3266,8 @@ photo-cli settings --key YearFormat --value y
 Settings have been saved to /Users/you/.config/photo-cli/appsettings.json
 ```
 
+A value that isn't valid for the setting isn't saved, and the command ends with the exit code `InvalidSettingsValue`. For example, `ConnectionLimit` must be greater than `0`, and `CoordinatePrecision` between `0` and `15`.
+
 ### Resetting All Values To Defaults
 
 ```
@@ -3312,7 +3314,7 @@ Process exit codes listed below;
 | PhotosWithMissingReverseGeocodeInfoAsRequested  | 34    | Processing was stopped because reverse geocoding could not be completed for all photos.         |
 | PhotosWithUnexpectedDateRangePreventedProcess   | 35    | Processing was stopped because the photo date range exceeded the configured threshold.          |
 | PropertyNotFound                                | 40    | The specified settings property key does not exist.                                             |
-| InvalidSettingsValue                            | 41    | The new settings value failed validation checks.                                                |
+| InvalidSettingsValue                            | 41    | The new settings value has the wrong type or failed validation checks.                          |
 | InvalidSettingsLogLevelChange                   | 42    | The log level value is not in the required `Namespace=LogLevel` format.                         |
 | AlbumExist                                      | 50    | An album with the specified name already exists.                                                |
 | InconsistencyOnSavingPhotosToDatabase           | 51    | Saving archived photos to the database failed due to a data inconsistency.                      |
