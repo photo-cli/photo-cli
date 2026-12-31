@@ -31,7 +31,11 @@ public class DbService : IDbService
 		try
 		{
 			var photoEntities = new List<PhotoEntity>();
-			foreach (var photo in photos)
+			var newPhotoEntities = new List<PhotoEntity>();
+			var photosToArchive = photos.ToList();
+			// Nothing to look up on a dry run, so it doesn't create the database.
+			var existingRecords = isDryRun ? [] : await GetRecordsBySlashPath(photosToArchive.Select(photo => photo.PhotoFile.TargetRelativePath).OfType<string>());
+			foreach (var photo in photosToArchive)
 			{
 				var exifData = photo.ExifData;
 				var takenDate = exifData?.TakenDate;
@@ -41,6 +45,14 @@ public class DbService : IDbService
 				if (photo.PhotoFile.TargetRelativePath.IsMissing())
 					throw new PhotoCliException($"Can't archive, {nameof(PhotoFile.TargetRelativePath)} is missing for {photo.PhotoFile.SourceFullPath}");
 
+				// The file was missing in the archive folder and has been copied again: a second record would list the photo twice.
+				if (existingRecords.TryGetValue(SlashPath(photo.PhotoFile.TargetRelativePath), out var existingRecord))
+				{
+					_logger.LogInformation("Photo already has a record in the archive database, keeping it: {Path}", existingRecord.Path);
+					photoEntities.Add(existingRecord);
+					continue;
+				}
+
 				var photoEntity = new PhotoEntity(photo.PhotoFile.TargetRelativePath, DateTime.Now, takenDate, exifData?.ReverseGeocodeFormatted, coordinate?.Latitude, coordinate?.Longitude, takenDate?.Year,
 					takenDate?.Month, takenDate?.Day,
 					takenDate?.Hour, takenDate?.Minute, takenDate?.Second, reverseGeocodes?.ElementAtOrDefault(0), reverseGeocodes?.ElementAtOrDefault(1), reverseGeocodes?.ElementAtOrDefault(2),
@@ -48,6 +60,7 @@ public class DbService : IDbService
 					reverseGeocodes?.ElementAtOrDefault(7), photo.PhotoFile.Sha1Hash);
 
 				photoEntities.Add(photoEntity);
+				newPhotoEntities.Add(photoEntity);
 			}
 
 			if (isDryRun)
@@ -57,13 +70,13 @@ public class DbService : IDbService
 				return new ArchiveResult(true, photoEntities);
 			}
 
-			_logger.LogInformation("Sending {PhotoCount} photos to DB", photoEntities.Count);
-			await _archiveDbContext.Photos.AddRangeAsync(photoEntities);
+			_logger.LogInformation("Sending {PhotoCount} photos to DB", newPhotoEntities.Count);
+			await _archiveDbContext.Photos.AddRangeAsync(newPhotoEntities);
 			var affectedRows = await _archiveDbContext.SaveChangesAsync();
 
-			if (photoEntities.Count != affectedRows)
+			if (newPhotoEntities.Count != affectedRows)
 			{
-				_logger.LogCritical("Mismatch between sent {PhotoCount} and {AffectedRows}", photoEntities.Count, affectedRows);
+				_logger.LogCritical("Mismatch between sent {PhotoCount} and {AffectedRows}", newPhotoEntities.Count, affectedRows);
 				return new ArchiveResult(false, []);
 			}
 			_logger.LogInformation("Saved photos on database with {AffectedRows} records", affectedRows);
@@ -117,8 +130,8 @@ public class DbService : IDbService
 			List<long> updatedPhotoIds;
 			if (existingConfiguration.PhotoIds != null)
 			{
-				updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
-				updatedPhotoIds.AddRange(newPhotoIds);
+				// Without the ids the album has: a photo whose lost file was archived again keeps its record.
+				updatedPhotoIds = existingConfiguration.PhotoIds.Union(newPhotoIds).ToList();
 			}
 			else
 			{
@@ -187,8 +200,7 @@ public class DbService : IDbService
 			List<long>? updatedPhotoIds;
 			if (existingConfiguration.PhotoIds != null)
 			{
-				updatedPhotoIds = new List<long>(existingConfiguration.PhotoIds);
-				updatedPhotoIds.AddRange(photoIdsDontHaveTakenDate);
+				updatedPhotoIds = existingConfiguration.PhotoIds.Union(photoIdsDontHaveTakenDate).ToList();
 			}
 			else if (photoIdsDontHaveTakenDate.Count != 0)
 			{
@@ -715,22 +727,42 @@ public class DbService : IDbService
 	public async Task<HashSet<string>> GetArchivedPhotoPaths(IReadOnlyCollection<string> filePaths)
 	{
 		// Compared with slashes only, so a path is found whichever separator it was stored with.
-		var givenPathsBySlashPath = filePaths.ToLookup(path => path.Replace('\\', '/'));
+		var givenPathsBySlashPath = filePaths.ToLookup(SlashPath);
 		var archivedPaths = new HashSet<string>();
 
 		// In chunks: every path is a SQL parameter (twice, one per separator), and SQLite limits their number.
 		foreach (var slashPaths in givenPathsBySlashPath.Select(paths => paths.Key).Chunk(ArchivedPhotoPathChunkSize))
 		{
-			var pathsToFind = slashPaths.Concat(slashPaths.Select(path => path.Replace('/', '\\'))).Distinct().ToList();
+			var pathsToFind = WithBothSeparators(slashPaths);
 			var foundPaths = await _archiveDbContext.Photos.Where(p => pathsToFind.Contains(p.Path)).Select(p => p.Path).ToListAsync();
 			foreach (var foundPath in foundPaths)
 			{
-				archivedPaths.UnionWith(givenPathsBySlashPath[foundPath.Replace('\\', '/')]);
+				archivedPaths.UnionWith(givenPathsBySlashPath[SlashPath(foundPath)]);
 			}
 		}
 
 		return archivedPaths;
 	}
+
+	/// <summary>The records of the photos that aren't marked deleted, by their path with slashes; the first one when an earlier version added several.</summary>
+	private async Task<Dictionary<string, PhotoEntity>> GetRecordsBySlashPath(IEnumerable<string> filePaths)
+	{
+		var records = new Dictionary<string, PhotoEntity>();
+		foreach (var slashPaths in filePaths.Select(SlashPath).Distinct().Chunk(ArchivedPhotoPathChunkSize))
+		{
+			var pathsToFind = WithBothSeparators(slashPaths);
+			foreach (var photo in await _archiveDbContext.Photos.Where(p => pathsToFind.Contains(p.Path) && !p.IsDeleted).OrderBy(p => p.Id).ToListAsync())
+			{
+				records.TryAdd(SlashPath(photo.Path), photo);
+			}
+		}
+		return records;
+	}
+
+	private static string SlashPath(string path) => path.Replace('\\', '/');
+
+	private static List<string> WithBothSeparators(IReadOnlyCollection<string> slashPaths) =>
+		slashPaths.Concat(slashPaths.Select(path => path.Replace('/', '\\'))).Distinct().ToList();
 
 	private const int ArchivedPhotoPathChunkSize = 500;
 

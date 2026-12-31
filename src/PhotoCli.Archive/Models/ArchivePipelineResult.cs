@@ -30,7 +30,10 @@ public enum ArchivePipelineStatus
 }
 
 /// <param name="Status">How the run ended; everything but <see cref="ArchivePipelineStatus.Success"/> stopped it.</param>
-/// <param name="ArchivedPhotos">The photos the run added to the archive database (without ids on a dry run), empty when it stopped before saving them.</param>
+/// <param name="ArchivedPhotos">
+/// The photos the run copied into the archive folder, or found there without a record (without ids on a dry run), empty when it stopped before saving them. A photo
+/// copied again because its file was missing is the record it already had, with its id, creation date and address.
+/// </param>
 /// <param name="StoppedByPhotoPaths">
 /// Source paths of the photos that stopped the run: those in an invalid format, without a taken date or without a coordinate, when the options stop on them.
 /// Empty for every other status.

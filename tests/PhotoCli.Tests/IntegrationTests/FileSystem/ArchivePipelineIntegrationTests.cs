@@ -300,6 +300,34 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 		}
 	}
 
+	/// <summary>A file lost from the archive folder is copied again, and stays the one photo of the archive and its albums.</summary>
+	[Theory]
+	[InlineData(ArchiveAlbumType.Individual)]
+	[InlineData(ArchiveAlbumType.DateRange)]
+	public async Task Run_WithAPhotoWhoseFileIsMissingInTheArchiveFolder_ShouldCopyItWithoutASecondRecord(ArchiveAlbumType albumType)
+	{
+		var source = SourceFolder("Italy-Florence.jpg", "NoGpsCoordinate.jpg", "NoPhotoTakenDate.jpg");
+		var (first, _) = await Run(new PipelineOptions { AlbumType = albumType, AlbumNameNew = "Trips" }, source);
+		var albumId = (await Album("Trips"))!.Id;
+		foreach (var photo in first.ArchivedPhotos)
+		{
+			File.Delete(Path.Combine(_archivePath, photo.Path));
+		}
+
+		var (second, statistics) = await Run(new PipelineOptions { AlbumType = albumType, AlbumIdUpdate = albumId }, source);
+
+		using (new AssertionScope())
+		{
+			second.Status.Should().Be(ArchivePipelineStatus.Success);
+			second.ArchivedPhotos.Select(photo => photo.Id).Should().BeEquivalentTo(first.ArchivedPhotos.Select(photo => photo.Id));
+			second.ArchivedPhotos.Should().OnlyContain(photo => File.Exists(Path.Combine(_archivePath, photo.Path)));
+			statistics.PhotosCopied.Should().Be(first.ArchivedPhotos.Count);
+			(await PhotoCountInDatabase()).Should().Be(first.ArchivedPhotos.Count);
+			(await PhotoPathsOfAlbum("Trips")).Should().HaveCount(first.ArchivedPhotos.Count);
+			JsonSerializer.Deserialize<AlbumConfiguration>((await Album("Trips"))!.Configuration)!.PhotoIds.Should().OnlyHaveUniqueItems();
+		}
+	}
+
 	/// <summary>The video of a photo that was archived without it: sent later, or not copied yet when the run before stopped.</summary>
 	[Fact]
 	public async Task Run_WithACompanionOfAnArchivedPhoto_ShouldCopyItNextToThePhoto()
