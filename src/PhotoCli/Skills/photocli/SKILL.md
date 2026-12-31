@@ -42,14 +42,14 @@ Full option values, defaults and rules: [references/options.md](references/optio
 
    Then ask: run it, run a `--dry-run` first, or change something? Never run without an explicit yes.
 
-4. **Run and report (only if asked).** For `copy`/`archive`, offer `--dry-run` first: it writes a `photo-cli-dry-run.csv` report and copies nothing. After the run:
+4. **Run and report (only if asked).** For `copy`/`archive`, offer `--dry-run` first: it copies nothing and prints the statistics. `copy --dry-run` also writes a `photo-cli-dry-run.csv` report into the current folder; remove it before the next dry run, which otherwise stops with exit code 23. After the run:
    - Report the exit code. `0` means success. For any other code, explain it using the exit code table in the reference and suggest a fix.
    - Summarize the **Statistics** table that `copy`, `archive` and `info` print: photos found and copied, how many have a date and coordinate and how many are missing one, reverse geocode requests sent and cache hits, albums created, file errors. Lead with anything surprising (for example, many photos without coordinates, or invalid formats).
    - Mention the generated report (`photo-cli-report.csv` in the output folder, or the `info` CSV path).
 
 ## Safety rules
 
-- `archive --delete-on-source` deletes the source photos. Only add it when the user asks for it explicitly, and ask for confirmation again just before running.
+- `archive --delete-on-source` deletes the source files of the photos it archived, with their companion files. Only add it when the user asks for it explicitly, and ask for confirmation again just before running.
 - For `copy`, the output folder must be empty or not exist yet.
 - Never print API keys in commands you show. Prefer the environment variables `PHOTO_CLI_GOOGLE_MAPS_API_KEY`, `PHOTO_CLI_BIG_DATA_CLOUD_API_KEY` and `PHOTO_CLI_LOCATIONIQ_API_KEY`, or `photo-cli settings --key GoogleMapsApiKey --value ...` (which the user runs themselves).
 - Large folders with a reverse geocoding provider can take a long time and make many API requests. Say so before running.

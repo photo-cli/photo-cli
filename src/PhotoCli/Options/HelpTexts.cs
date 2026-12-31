@@ -47,7 +47,7 @@ public static class HelpTexts
 	                                        (Required) Reading photos strategy from input folder.
 
 	                                        Single: 1
-	                                        Processes only photos directly within the specified folder without scanning any subfolders; all files must be located in the source path root, and folder append/grouping options cannot be used.
+	                                        Processes only photos directly within the specified folder without scanning any subfolders; all files must be located in the source path root, and folder append options cannot be used.
 
 	                                        SubFoldersPreserveFolderHierarchy: 2
 	                                        Processes the folder and all its subfolders while maintaining the original directory structure in the output; supports folder append operations but cannot be combined with GroupByFolderType options.,
@@ -123,7 +123,7 @@ public static class HelpTexts
 	                                              Groups files with invalid photo format into a separate subfolder.
 	                                              """;
 
-	public const string IsDryRun = "(Optional) Simulate the same process without writing to the output folder. (no extra parameter needed)";
+	public const string IsDryRun = "(Optional) Simulate the same process without copying any photo. (no extra parameter needed)";
 
 	public const string GroupByFolderType = """
 	                                        (Optional) Grouping photos by hierarchical directories in file system by EXIF data.
@@ -189,9 +189,9 @@ public static class HelpTexts
 	#region Address
 
 	public const string AddressListType = """
-	                                      (Required) Response list detail level.
+	                                      (Optional) Response list detail level.
 
-	                                      AllAvailableProperties: 0
+	                                      AllAvailableProperties: 0 [default]
 	                                      Lists all structured address properties available from the reverse geocode provider response (e.g., country, region, city, neighbourhood, street), without raw response data.
 
 	                                      SelectedProperties: 1
@@ -266,10 +266,10 @@ public static class HelpTexts
 	                                                 (Optional) Action to do when a photo format is invalid.
 
 	                                                 Continue: 0 [default]
-	                                                 Processes and creates output all files including those with invalid or unrecognized formats without any special handling or filtering.
+	                                                 Processes and archives all files including those with invalid or unrecognized formats without any special handling or filtering.
 
 	                                                 PreventProcess: 1
-	                                                 Stops the entire info operation if any files with invalid photo format are found, returning an error exit code.
+	                                                 Stops the entire archive operation if any files with invalid photo format are found, returning an error exit code.
 	                                                 """;
 
 	public const string AlbumType = """
@@ -279,7 +279,7 @@ public static class HelpTexts
 	                                Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.
 
 	                                DateRange: 2
-	                                Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information.
+	                                Links photos to an album using the date range derived from the photos' taken dates. Photos without a taken date are linked individually; at least one photo needs a taken date.
 
 	                                """;
 
@@ -303,7 +303,8 @@ public static class HelpTexts
 	                                              For example if you use reverse geocode properties are country, city each archive operation, you could have albums for each country and city variants.
 	                                              """;
 
-	public const string AlbumDeleteSource = "(Optional) [Dangerous parameter] Deleting the source folder on successful archive operation.";
+	public const string AlbumDeleteSource = "(Optional) [Dangerous parameter] Deletes the source files of the photos archived by this run with their companion files, and the folders that held them when they are left empty, after a successful archive operation. "
+		+ "Duplicates, photos that were already in the archive and other files stay.";
 
 	#endregion
 
@@ -320,7 +321,7 @@ public static class HelpTexts
 	public const string InputPath = """
 	                                File system path to read & copy photos from.
 
-	                                There will be no modification on the input path.
+	                                There will be no modification on the input path, unless `photo-cli archive` is used with `--delete-on-source`.
 
 	                                If not given, default value would be the current executing folder.
 	                                """;
@@ -333,10 +334,20 @@ public static class HelpTexts
 	                                     Will create folder if not exist.
 	                                     """;
 
+	public const string OutputPathArchive = """
+	                                        (Required, unless the `ArchivePath` setting is saved) File system path to create new organized folder.
+
+	                                        A new folder hierarchy will be created on that location with new file names.
+
+	                                        Will create folder if not exist.
+	                                        """;
+
+	public const string AddressInputPath = "(Required) File path of the photo to get the address of (`jpg`, `jpeg`, `heic` or `hif`).";
+
 	public const string OutputPathInfo = "(Required) File system path to write report file.";
 
 	public const string ReverseGeocodeProvider = """
-	                                             (Optional) Third-party provider to resolve photo taken address by photo's coordinates.
+	                                             (Optional, required for `photo-cli address`) Third-party provider to resolve photo taken address by photo's coordinates.
 	                                             Disabled: 0 [default]
 	                                             Not using any reverse geocode provider.
 
@@ -386,7 +397,7 @@ public static class HelpTexts
 	public const string OpenStreetMapProperties = """
 	                                              (Optional) OpenStreetMap properties separated with space.
 
-	                                              To see which level correspond to which address level, you may use `photo-cli address` to see the full response returned from OpenStreetMap provider.
+	                                              To see the property names you can use, run `photo-cli address` with `--type AllAvailableProperties`.
 	                                              """;
 
 	public const string LocationIqApiKey = $"""
@@ -432,7 +443,7 @@ public static class HelpTexts
 
 	public const string McpArchivePath = """
 	                                        Archive folder path containing the photo-cli database to expose via MCP.
-	                                        Default: current executing folder.
+	                                        Default: the `ArchivePath` setting, then the current executing folder.
 	                                        """;
 
 	#endregion
@@ -457,7 +468,7 @@ public static class HelpTexts
 
 	public const string ArchivePath = """
 	                                  Archive path to list & open photos from.
-	                                  Default current executing folder)
+	                                  Default: the `ArchivePath` setting, then the current executing folder.
 	                                  """;
 
 	public const string ListType = """
@@ -473,7 +484,7 @@ public static class HelpTexts
 
 	                               PhotosByExactDate: 4 - Lists or opens photos filtered by date (optionally filtered by `--year`, `--month`, `--day`)
 
-	                               PhotosByDateRange: 5 - Lists or opens photos within a date range (requires `--start-date` and `--end-date`)
+	                               PhotosByDateRange: 5 - Lists or opens photos within a date range (requires `--start-date` and/or `--end-date`)
 	                               """;
 
 	public const string AlbumId = "(Optional) Album ID to be used while using the list type of `PhotosByAlbumId`";
@@ -483,7 +494,7 @@ public static class HelpTexts
 	public const string Day = "(Optional) Day as number to be used while using the list type of `PhotosByExactDate`";
 	public const string StartDate = "(Optional) Start date (inclusive) to be used while using the list type of `PhotosByDateRange`";
 	public const string EndDate = "(Optional) End date (inclusive) to be used while using the list type of `PhotosByDateRange`";
-	public const string RawOutput = "(Optional) Listing photo paths each on new line instead of trying to open the default OS app while using the list type of `PhotosByAlbum` or `PhotosByExactDate`.";
+	public const string RawOutput = "(Optional) Listing photo paths each on new line instead of trying to open the default OS app while using one of the `PhotosBy...` list types.";
 
 	#endregion
 }

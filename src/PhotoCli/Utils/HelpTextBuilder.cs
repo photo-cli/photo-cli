@@ -40,7 +40,7 @@ public static class HelpTextBuilder
 				WriteOptionArgumentsToConsole(ansiConsoleExtended,
 					new InfoOptions(outputFileCsv, inputFolder, true, InfoInvalidFormatAction.Continue, InfoNoPhotoTakenDateAction.Continue, InfoNoCoordinateAction.Continue,
 						ReverseGeocodeProvider.OpenStreetMapFoundation, openStreetMapProperties: ["country", "city", "town", "suburb"]),
-					"Photos located on all subfolders will be processed and their photograph's taken date and address information will be saved on CSV file using BigDataCloud reverse geocode provider.");
+					"Photos located on all subfolders will be processed and their photograph's taken date and address information will be saved on CSV file using OpenStreetMapFoundation reverse geocode provider.");
 
 				WriteOptionArgumentsToConsole(ansiConsoleExtended,
 					new InfoOptions(outputFileCsv, inputFolder, false, InfoInvalidFormatAction.Continue, InfoNoPhotoTakenDateAction.PreventProcess, InfoNoCoordinateAction.PreventProcess,
@@ -77,20 +77,20 @@ public static class HelpTextBuilder
 					new CopyOptions(outputFolder, NamingStyle.DayAddress, FolderProcessType.FlattenAllSubFolders, NumberNamingTextStyle.OnlySequentialNumbers,
 						CopyInvalidFormatAction.PreventProcess, CopyNoPhotoTakenDateAction.Continue, CopyNoCoordinateAction.InSubFolder, inputFolder, groupByFolderType: GroupByFolderType.AddressHierarchy,
 						reverseGeoCodeProvider: ReverseGeocodeProvider.BigDataCloud, bigDataCloudAdminLevels: [2, 4, 6, 8]),
-					"Groups photos by photo-taken year, month, and day, then copies them into a year/month/day directory structure with filenames as the photo-taken date, " +
+					"Groups photos into address folders, one folder level for each address part, with filenames as the photo-taken date and address, " +
 					"while photos without coordinates are copied into a relative subfolder.");
 
 				break;
 			case OptionNames.ArchiveVerb:
 				WriteOptionArgumentsToConsole(ansiConsoleExtended, new ArchiveOptions(outputFolder),
 					"Archive all photos in current folder (and it's subfolders recursively) into output folder by (year)/(month)/(day) hierarchy with a file name photo taken date with seconds " +
-					"prefixed by file hash. Saves all photo taken information into local SQLite database.");
+					"followed by file hash. Saves all photo taken information into local SQLite database.");
 
 				WriteOptionArgumentsToConsole(ansiConsoleExtended, new ArchiveOptions(outputFolder, inputFolder, false,
 						ArchiveInvalidFormatAction.PreventProcess, ArchiveNoPhotoTakenDateAction.PreventProcess, ArchiveNoCoordinateAction.PreventProcess, null,
 						null, null, null, false, false, ReverseGeocodeProvider.OpenStreetMapFoundation, openStreetMapProperties: ["country", "city", "town", "suburb"]),
 					"Archive all photos in the input folder and its subfolders recursively by fetching each photo's reverse geocode information, copying them into the output folder organized by " +
-					"year/month/day hierarchy with filenames consisting of the photo-taken date with seconds prefixed by file hash, and saving all photo metadata and addresses into a local SQLite database.");
+					"year/month/day hierarchy with filenames consisting of the photo-taken date with seconds followed by file hash, and saving all photo metadata and addresses into a local SQLite database.");
 
 				WriteOptionArgumentsToConsole(ansiConsoleExtended, new ArchiveOptions(outputFolder, inputFolder, false,
 						ArchiveInvalidFormatAction.PreventProcess, ArchiveNoPhotoTakenDateAction.PreventProcess, ArchiveNoCoordinateAction.PreventProcess, 30,
@@ -98,8 +98,8 @@ public static class HelpTextBuilder
 						missingReverseGeocodeAction: MissingReverseGeocodeAction.PreventProcess),
 					"Archive all photos in the input folder (and its subfolders recursively) by creating a date range album named 'album 1', fetching each photo's reverse geocode information " +
 					"using Google Maps with properties administrative area level 1 and 2 to create location-based albums, and copying them into the output folder with a (year)/(month)/(day) hierarchy " +
-					"using filenames formatted as photo-taken-date-with-seconds prefixed by file hash but the process won't start if any photo has an invalid format, missing photo-taken date or " +
-					"coordinates, or if the photo-taken date span exceeds 30 days and upon successful operation, it would delete the input source folder.");
+					"using filenames formatted as photo-taken-date-with-seconds followed by file hash but the process won't start if any photo has an invalid format, missing photo-taken date or " +
+					"coordinates, or if the photo-taken date span exceeds 30 days and upon successful operation, it would delete the source files of the archived photos.");
 
 				break;
 			case OptionNames.ListVerb:
@@ -161,7 +161,10 @@ public static class HelpTextBuilder
 	public static void ExtendedHelpWritingToConsole(IAnsiConsole ansiConsole)
 	{
 		var ansiConsoleExtended = new AnsiConsoleExtended(ansiConsole);
-		var verbs = new[] { OptionNames.CopyVerb, OptionNames.InfoVerb, OptionNames.AddressVerb, OptionNames.SettingsVerb, OptionNames.McpVerb, OptionNames.SkillVerb };
+		var verbs = new[]
+		{
+			OptionNames.ArchiveVerb, OptionNames.CopyVerb, OptionNames.InfoVerb, OptionNames.AddressVerb, OptionNames.ListVerb, OptionNames.SettingsVerb, OptionNames.McpVerb, OptionNames.SkillVerb,
+		};
 		ansiConsoleExtended.WriteLine($"Type `{OptionNames.ApplicationAlias} help ({string.Join('|', verbs)})` for detailed option list and example usages");
 	}
 }

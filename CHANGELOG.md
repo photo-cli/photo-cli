@@ -28,7 +28,8 @@
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
 - MCP `view_*` and `open_*` tools find the photos of an archive created on Windows (paths stored with backslashes) when they run on macOS or Linux, the `list` verb prints their paths with the separators of the platform, and `get_photo` and `view_photo` find a photo whether its path is written with slashes or backslashes
 - albums with more than 32766 photo ids can be listed and viewed (`list` verb, MCP album tools) instead of failing with "too many SQL variables"
-- `photo-cli --version` ends with exit code 0 instead of 1
+- `photo-cli --version` ends with exit code 0 instead of 1; `photo-cli help` names the `archive` and `list` verbs too
+- help texts of `archive`, `address`, `copy`, `info`, `list` and `mcp` corrected: which options are required, what `--dry-run` writes and `--delete-on-source` deletes, which photos a `DateRange` album takes, and examples whose description didn't match their command
 - `list` verb prints each photo path on one line, whatever its length: with `--raw` (or on Linux) long paths were broken at the console width, 80 columns when the output goes to a file or a pipe; it no longer shows a progress spinner, which wrote a `-` line into redirected output
 - `find_near_location` no longer fails when a photo lies exactly on the opposite side of the globe from the searched location
 - upgrade to MCP C# SDK 2.4 (MCP protocol revision 2026-07-28, still compatible with older clients)

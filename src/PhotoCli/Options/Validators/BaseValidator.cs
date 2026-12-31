@@ -23,7 +23,7 @@ public abstract class BaseValidator<T> : AbstractValidator<T>
 
 	protected static string CantFindMessage(ReverseGeocodeProvider reverseGeocodeProvider, string environmentVariableKey, string longOptionName, char shortOptionName)
 	{
-		return $"Can't find {reverseGeocodeProvider} API key at environment variable with key {environmentVariableKey} or application arguments -{longOptionName} or -{shortOptionName}";
+		return $"Can't find {reverseGeocodeProvider} API key at environment variable with key {environmentVariableKey} or application arguments --{longOptionName} or -{shortOptionName}";
 	}
 
 	protected string MustProvideAtLeastOneOfWhen(string when, params string[] options)

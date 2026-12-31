@@ -891,7 +891,7 @@ photo-cli help mcp
 
 | Argument                 | Short | Description                                                                                             |
 |--------------------------|-------|---------------------------------------------------------------------------------------------------------|
-| `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to current directory. |
+| `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to the `ArchivePath` setting, then to the current directory. |
 | `--custom-database-path` | `-j`  | Custom file system path directly to the SQLite database file, bypassing the default location within the archive folder. |
 
 The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), when another program such as a running `photo-cli archive` keeps it locked (`ArchiveDatabaseLocked`: try again when it ends), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
@@ -1806,7 +1806,7 @@ photo-cli help archive
   <summary>Click to expand</summary>
 
 ```
-  -o, --output                        (Required) File system path to create new organized folder.
+  -o, --output                        (Required, unless the `ArchivePath` setting is saved) File system path to create new organized folder.
 
                                       A new folder hierarchy will be created on that location with new file names.
 
@@ -1814,19 +1814,19 @@ photo-cli help archive
 
   -i, --input                         File system path to read & copy photos from.
 
-                                      There will be no modification on the input path.
+                                      There will be no modification on the input path, unless `photo-cli archive` is used with `--delete-on-source`.
 
                                       If not given, default value would be the current executing folder.
 
-  -d, --dry-run                       (Optional) Simulate the same process without writing to the output folder. (no extra parameter needed)
+  -d, --dry-run                       (Optional) Simulate the same process without copying any photo. (no extra parameter needed)
 
   -x, --invalid-format                (Optional) Action to do when a photo format is invalid.
 
                                       Continue: 0 [default]
-                                      Processes and creates output all files including those with invalid or unrecognized formats without any special handling or filtering.
+                                      Processes and archives all files including those with invalid or unrecognized formats without any special handling or filtering.
 
                                       PreventProcess: 1
-                                      Stops the entire info operation if any files with invalid photo format are found, returning an error exit code.
+                                      Stops the entire archive operation if any files with invalid photo format are found, returning an error exit code.
 
   -t, --no-taken-date                 (Optional) Action to do when a photo with a no taken date.
 
@@ -1852,7 +1852,8 @@ photo-cli help archive
                                       Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.
 
                                       DateRange: 2
-                                      Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information.
+                                      Links photos to an album using the date range derived from the photos' taken dates. Photos without a taken date are linked individually; at
+                                      least one photo needs a taken date.
 
 
   -a, --album-name                    (Optional) Album name to create a new one for currently archiving photos.
@@ -1870,9 +1871,11 @@ photo-cli help archive
                                       For example if you use reverse geocode properties are country, city each archive operation, you could have albums for each country and
                                       city variants.
 
-  -f, --delete-on-source              (Optional) [Dangerous parameter] Deleting the source folder on successful archive operation.
+  -f, --delete-on-source              (Optional) [Dangerous parameter] Deletes the source files of the photos archived by this run with their companion files, and the folders that
+                                      held them when they are left empty, after a successful archive operation. Duplicates, photos that were already in the archive and other files
+                                      stay.
 
-  -e, --reverse-geocode               (Optional) Third-party provider to resolve photo taken address by photo's coordinates.
+  -e, --reverse-geocode               (Optional, required for `photo-cli address`) Third-party provider to resolve photo taken address by photo's coordinates.
                                       Disabled: 0 [default]
                                       Not using any reverse geocode provider.
 
@@ -1914,8 +1917,7 @@ photo-cli help archive
 
   -r, --openstreetmap-properties      (Optional) OpenStreetMap properties separated with space.
 
-                                      To see which level correspond to which address level, you may use `photo-cli address` to see the full response returned from OpenStreetMap
-                                      provider.
+                                      To see the property names you can use, run `photo-cli address` with `--type AllAvailableProperties`.
 
   -q, --locationiq-key                (Optional) API key needed to use LocationIq.
 
@@ -1941,6 +1943,9 @@ photo-cli help archive
 
                                       PreventProcess: 1
                                       Stops the process if any photo is missing reverse geocode data.
+
+
+  -j, --custom-database-path          (Optional) Custom file system path directly to the SQLite database file, bypassing the default database location within the archive folder.
 ```
 </details>
 
@@ -2037,8 +2042,8 @@ photo-cli help copy
                                     Processes only photos directly within the
                                     specified folder without scanning any
                                     subfolders; all files must be located in the
-                                    source path root, and folder append/grouping
-                                    options cannot be used.
+                                    source path root, and folder append options
+                                    cannot be used.
 
                                     SubFoldersPreserveFolderHierarchy: 2
                                     Processes the folder and all its subfolders
@@ -2159,14 +2164,15 @@ photo-cli help copy
   -i, --input                       File system path to read & copy photos from.
 
                                     There will be no modification on the input
-                                    path.
+                                    path, unless `photo-cli archive` is used
+                                    with `--delete-on-source`.
 
                                     If not given, default value would be the
                                     current executing folder.
 
   -d, --dry-run                     (Optional) Simulate the same process without
-                                    writing to the output folder. (no extra
-                                    parameter needed)
+                                    copying any photo. (no extra parameter
+                                    needed)
 
   -g, --group-by                    (Optional) Grouping photos by hierarchical
                                     directories in file system by EXIF data.
@@ -2269,8 +2275,9 @@ photo-cli help copy
                                     prevent processing if it's exceeding the
                                     range.
 
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2339,10 +2346,9 @@ photo-cli help copy
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2395,57 +2401,67 @@ photo-cli help list
   <summary>Click to expand</summary>
 
 ```
-  -t, --type          (Optional) Listing type for archive folder
+  -t, --type                    (Optional) Listing type for archive folder
 
-                      Summary: 0 [default] - Shows total counts of albums,
-                      photos, and reverse geocode cache entries
+                                Summary: 0 [default] - Shows total counts of
+                                albums, photos, and reverse geocode cache
+                                entries
 
-                      Albums: 1 - Lists all albums with their id, name, type,
-                      creation date, and configuration
+                                Albums: 1 - Lists all albums with their id,
+                                name, type, creation date, and configuration
 
-                      PhotosByAlbumId: 2 - Lists or opens photos belonging to a
-                      specific album by the ID (requires `--id`)
+                                PhotosByAlbumId: 2 - Lists or opens photos
+                                belonging to a specific album by the ID
+                                (requires `--id`)
 
-                      PhotosByAlbumName: 3 - Lists or opens photos belonging to
-                      a specific album by album name (requires `--name`)
+                                PhotosByAlbumName: 3 - Lists or opens photos
+                                belonging to a specific album by album name
+                                (requires `--name`)
 
-                      PhotosByExactDate: 4 - Lists or opens photos filtered by
-                      date (optionally filtered by `--year`, `--month`, `--day`)
+                                PhotosByExactDate: 4 - Lists or opens photos
+                                filtered by date (optionally filtered by
+                                `--year`, `--month`, `--day`)
 
-                      PhotosByDateRange: 5 - Lists or opens photos within a date
-                      range (requires `--start-date` and `--end-date`)
+                                PhotosByDateRange: 5 - Lists or opens photos
+                                within a date range (requires `--start-date`
+                                and/or `--end-date`)
 
-  -i, --input         Archive path to list & open photos from.
-                      Default current executing folder)
+  -i, --input                   Archive path to list & open photos from.
+                                Default: the `ArchivePath` setting, then the
+                                current executing folder.
 
-  -n, --id            (Optional) Album ID to be used while using the list type
-                      of `PhotosByAlbumId`
+  -n, --id                      (Optional) Album ID to be used while using the
+                                list type of `PhotosByAlbumId`
 
-  -a, --name          (Optional) Album name to be used while using the list type
-                      of `PhotosByAlbumName`
+  -a, --name                    (Optional) Album name to be used while using the
+                                list type of `PhotosByAlbumName`
 
-  -y, --year          (Optional) Year as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -y, --year                    (Optional) Year as number to be used while using
+                                the list type of `PhotosByExactDate`
 
-  -m, --month         (Optional) Month as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -m, --month                   (Optional) Month as number to be used while
+                                using the list type of `PhotosByExactDate`
 
-  -d, --day           (Optional) Day as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -d, --day                     (Optional) Day as number to be used while using
+                                the list type of `PhotosByExactDate`
 
-  -s, --start-date    (Optional) Start date (inclusive) to be used while using
-                      the list type of `PhotosByDateRange`
+  -s, --start-date              (Optional) Start date (inclusive) to be used
+                                while using the list type of `PhotosByDateRange`
 
-  -e, --end-date      (Optional) End date (inclusive) to be used while using the
-                      list type of `PhotosByDateRange`
+  -e, --end-date                (Optional) End date (inclusive) to be used while
+                                using the list type of `PhotosByDateRange`
 
-  -r, --raw           (Optional) Listing photo paths each on new line instead of
-                      trying to open the default OS app while using the list
-                      type of `PhotosByAlbum` or `PhotosByExactDate`.
+  -r, --raw                     (Optional) Listing photo paths each on new line
+                                instead of trying to open the default OS app
+                                while using one of the `PhotosBy...` list types.
 
-  --help              Display this help screen.
+  -j, --custom-database-path    (Optional) Custom file system path directly to
+                                the SQLite database file, bypassing the default
+                                database location within the archive folder.
 
-  --version           Display version information.
+  --help                        Display this help screen.
+
+  --version                     Display version information.
 
 NOTES:
 - Instead of option names (for ex: DateTimeWithMinutes), you may use options
@@ -2540,7 +2556,8 @@ photo-cli help info
   -i, --input                       File system path to read & copy photos from.
 
                                     There will be no modification on the input
-                                    path.
+                                    path, unless `photo-cli archive` is used
+                                    with `--delete-on-source`.
 
                                     If not given, default value would be the
                                     current executing folder.
@@ -2588,8 +2605,9 @@ photo-cli help info
                                     photos without a coordinate are found,
                                     returning an error exit code.
 
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2658,10 +2676,9 @@ photo-cli help info
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2714,16 +2731,12 @@ photo-cli help address
   <summary>Click to expand</summary>
 
 ```
-  -i, --input                       File system path to read & copy photos from.
+  -i, --input                       (Required) File path of the photo to get the
+                                    address of (`jpg`, `jpeg`, `heic` or `hif`).
 
-                                    There will be no modification on the input
-                                    path.
-
-                                    If not given, default value would be the
-                                    current executing folder.
-
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2754,9 +2767,9 @@ photo-cli help address
                                     both free and paid tiers.
                                     https://locationiq.com/
 
-  -t, --type                        (Required) Response list detail level.
+  -t, --type                        (Optional) Response list detail level.
 
-                                    AllAvailableProperties: 0
+                                    AllAvailableProperties: 0 [default]
                                     Lists all structured address properties
                                     available from the reverse geocode provider
                                     response (e.g., country, region, city,
@@ -2815,10 +2828,9 @@ photo-cli help address
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2875,9 +2887,9 @@ photo-cli help settings
 
 Used in: `archive`, `copy`, `info`, `address` verbs.
 
-File system path to read & copy photos from. (there will be no modification on the input path)
+File system path to read & copy photos from. (there will be no modification on the input path, unless `archive` is used with `--delete-on-source`)
 
-Default: working directory
+Default: working directory. For `address` it is required, and is the path of one photo (`jpg`, `jpeg`, `heic` or `hif`).
 
 #### Output Path ( -o, --output ) [required]
 
@@ -2886,6 +2898,8 @@ Used in: `archive`, `copy`, `info` verbs.
 ##### For `archive` & `copy` verbs
 File system path to create a new organized folder. A new folder hierarchy will be created on that location with new file names. (will create folder if not exist)
 
+`archive` can leave it out when the `ArchivePath` [setting](#settings-1) is saved.
+
 ##### For `info` verb
 File system path to write a report (CSV) file.
 
@@ -2893,13 +2907,13 @@ File system path to write a report (CSV) file.
 
 Used in: `archive`, `copy` verbs.
 
-Simulate the same process without writing to the output folder. (no extra parameter needed)
+Simulate the same process without copying any photo. (no extra parameter needed) `copy` writes its report as `photo-cli-dry-run.csv` into the working directory. `archive` with an album option or a reverse geocode provider creates `photo-cli.sqlite3` in the output folder when there is none: no photo or album is added to it, but the reverse geocode responses are kept there for the next run.
 
 #### Reverse Geocode Provider ( -e, --reverse-geocode ) [optional]
 
 Used in: `archive`, `copy`, `info`, `address` verbs.
 
-Third-party provider to resolve photo taken address by photo's coordinates.
+Third-party provider to resolve photo taken address by photo's coordinates. Required for `address`.
 
 | Option                  | Value | Description                                                                                                                   |
 |-------------------------|-------|-------------------------------------------------------------------------------------------------------------------------------|
@@ -2943,7 +2957,7 @@ Must be used when `BigDataCloud` is selected as reverse geocode provider. Big Da
 
 #### OpenStreetMap Properties ( -r, --openstreetmap-properties ) [optional]
 
-Must be used when any of `OpenStreetMapFoundation`, `LocationIq` is selected as reverse geocode provider. OpenStreetMap properties separated with space. ( To see which level correspond to which address level, you may use `photo-cli address` to see the full response returned from OpenStreetMap provider. )
+Must be used when any of `OpenStreetMapFoundation`, `LocationIq` is selected as reverse geocode provider. OpenStreetMap properties separated with space. ( To see the property names you can use, run `photo-cli address` with `--type AllAvailableProperties`. )
 
 #### Google Maps Address Types ( -m, --googlemaps-types ) [optional]
 
@@ -2962,7 +2976,7 @@ Whether you want to link photos as album by picking the album type. Photos are a
 | Option     | Value | Description                                                                                                                             |
 |------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | Individual | 1     | Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.                     |
-| DateRange  | 2     | Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information. |
+| DateRange  | 2     | Links photos to an album using the date range derived from the photos' taken dates. Photos without a taken date are linked individually; at least one photo needs a taken date. |
 
 #### New Album Name to Link Photos ( -a, --album-name ) [optional]
 
@@ -2978,7 +2992,7 @@ Automatically linking photos to an album (creating or using existing) for each r
 
 #### Delete Input/Source Photos  ( -f, --delete-on-source ) [optional]
 
-Dangerous parameter, deleting the source folder on successful archive operation.
+Dangerous parameter, deletes the source files of the photos archived by this run with their companion files, and the folders that held them when they are left empty, after a successful archive operation. Duplicates, photos that were already in the archive and other files stay.
 
 #### No Photograph Taken Date Action [for `archive` command ] ( -t, --no-taken-date ) [optional]
 
@@ -3120,7 +3134,7 @@ Optional listing type that determines what data to display from the archive.
 | PhotosByAlbumId    | 2           | Lists or opens photos belonging to a specific album by the ID (requires `--id`).                                   |
 | PhotosByAlbumName  | 3           | Lists or opens photos belonging to a specific album by album name (requires `--name`).                             |
 | PhotosByExactDate  | 4           | Lists or opens photos filtered by date (optionally filtered by `--year`, `--month`, `--day`).                      |
-| PhotosByDateRange  | 5           | Lists or opens photos within a date range (requires `--start-date` and `--end-date`).                              |
+| PhotosByDateRange  | 5           | Lists or opens photos within a date range (requires `--start-date` and/or `--end-date`).                           |
 
 #### Album Id ( -n, --id ) [optional]
 
@@ -3152,7 +3166,7 @@ End date (inclusive) to filter photos when using list type `PhotosByDateRange`.
 
 #### Raw Output ( -r, --raw ) [optional]
 
-Lists photo paths each on a new line instead of trying to open the default OS app. Applicable when using list type `PhotosByAlbumId`, `PhotosByAlbumName`, or `PhotosByExactDate`. (no extra parameter needed)
+Lists photo paths each on a new line instead of trying to open the default OS app. Applicable when using list type `PhotosByAlbumId`, `PhotosByAlbumName`, `PhotosByExactDate`, or `PhotosByDateRange`. (no extra parameter needed)
 
 #### Custom Database Path ( -j, --custom-database-path ) [optional]
 
