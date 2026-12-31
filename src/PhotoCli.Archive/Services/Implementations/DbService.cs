@@ -501,7 +501,8 @@ public class DbService : IDbService
 		if (configuration.PhotoIds != null)
 		{
 			var photoIds = configuration.PhotoIds;
-			parts.Add(p => photoIds.Contains(p.Id));
+			// One JSON array parameter: an album can have more photo ids than SQLite takes parameters (32766).
+			parts.Add(p => EF.Parameter(photoIds).Contains(p.Id));
 		}
 
 		if (configuration.DateRange != null)
