@@ -95,7 +95,7 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 |---|---|---|
 | 0 | Success | |
 | 1 | Arguments not parsed | check spelling, see `photo-cli help <verb>` |
-| 2 | Invalid `appsettings.json` | `photo-cli settings --reset` |
+| 2 | Invalid `appsettings.json` | When the message says the file has some invalid settings: save a valid value for each with `photo-cli settings -k <name> -v <value>`. When it says the file can't be read: correct the file itself, the message gives its path and the reason. Last resort: `photo-cli settings --reset`, which also deletes saved API keys |
 | 3 | Unexpected error | rerun with more logging |
 | 10 | API key missing or invalid | set the env var or pass the key |
 | 11–18 | Option validation failed (address, info, copy, settings, archive, mcp, skill, list) | read the printed message, fix the combination |

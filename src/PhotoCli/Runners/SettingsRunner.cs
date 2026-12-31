@@ -35,9 +35,14 @@ public class SettingsRunner : IConsoleRunner
 					_consoleWriter.WriteError("LogLevel setting requires a value in the format of Namespace=LogLevel, e.g. Default=Information , System.Net.Http.HttpClient=Error");
 					return ExitCode.InvalidSettingsLogLevelChange;
 				}
-				var namespaceValue = valuesSplitByEqualSign[0];
+				// The keys of the settings file are read without regard to their case: a second one that differs only in that makes the file unreadable.
+				var namespaceValue = _toolOptions.LogLevel.Keys.FirstOrDefault(key => key.Equals(valuesSplitByEqualSign[0], StringComparison.OrdinalIgnoreCase)) ?? valuesSplitByEqualSign[0];
 				var logLevelRaw = valuesSplitByEqualSign[1];
 
+				var savedLogLevel = ToolOptions.Default();
+				savedLogLevel.LogLevel = new Dictionary<string, string> { [namespaceValue] = logLevelRaw };
+				if (!Validate(savedLogLevel, _cliOptions.Key))
+					return ExitCode.InvalidSettingsValue;
 				_toolOptions.LogLevel[namespaceValue] = logLevelRaw;
 			}
 			else
@@ -60,10 +65,11 @@ public class SettingsRunner : IConsoleRunner
 				{
 					throw new PhotoCliException("Not defined setting type to set");
 				}
+
+				if (!Validate(_toolOptions, _cliOptions.Key))
+					return ExitCode.InvalidSettingsValue;
 			}
 
-			if (!Validate(_toolOptions))
-				return ExitCode.InvalidSettingsValue;
 			var settingsFilePath = await PersistToSettingsFile(_toolOptions);
 			_consoleWriter.WriteSuccess($"Settings have been saved to {settingsFilePath}");
 		}
@@ -120,14 +126,13 @@ public class SettingsRunner : IConsoleRunner
 		}
 	}
 
-	private bool Validate(ToolOptions options)
+	/// <summary>Only the setting to save (of the log levels, only the one to save): another one that is refused too must not keep this one from being corrected.</summary>
+	private bool Validate(ToolOptions options, string key)
 	{
-		var validationResult = _toolOptionsValidator.Validate(options);
-		if (validationResult.IsValid)
-			return true;
-		foreach (var validationResultError in validationResult.Errors)
+		var errorsOfSetting = _toolOptionsValidator.Validate(options).Errors.Where(error => error.PropertyName == key).ToList();
+		foreach (var validationResultError in errorsOfSetting)
 			_consoleWriter.WriteError(validationResultError.ToString());
-		return false;
+		return errorsOfSetting.Count == 0;
 	}
 
 	/// <summary>

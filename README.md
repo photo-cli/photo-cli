@@ -3278,6 +3278,8 @@ photo-cli settings --reset
 Settings have been reset
 ```
 
+This also works when the settings file is invalid, which stops the other commands with the exit code `AppSettingsInvalidFile`. The reset also deletes saved API keys. To keep them, follow the message: when the file has some invalid settings, save a valid value for each with `photo-cli settings --key (name) --value (value)`; when the file can't be read, correct it in a text editor.
+
 ## Exit Codes
 
 Process exit codes listed below;
@@ -3286,7 +3288,7 @@ Process exit codes listed below;
 |-------------------------------------------------|-------|-------------------------------------------------------------------------------------------------|
 | Success                                         | 0     | Command completed successfully.                                                                 |
 | ParseArgsFailed                                 | 1     | Command-line arguments could not be parsed.                                                     |
-| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) failed validation.                                       |
+| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) can't be read or failed validation.                      |
 | UnexpectedError                                 | 3     | An unhandled exception occurred during execution.                                               |
 | ApiKeyStoreValidationFailed                     | 10    | The reverse geocoding API key store configuration is invalid.                                   |
 | AddressOptionsValidationFailed                  | 11    | The options provided to the `address` command failed validation.                                |

@@ -207,7 +207,7 @@ public class SettingsRunnerUnitTests
 		var validatorMock = new Mock<IValidator<ToolOptions>>();
 		var consoleWriterMock = new Mock<IConsoleWriter>();
 		const string errorMessage = "Validation error message";
-		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(() => ValidationResultFakes.HasErrors(errorMessage));
+		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(() => ValidationResultFakes.HasErrors(errorMessage, SettingsOptionsFakes.Set().Key!));
 		var settingsRunner = new SettingsRunner(SettingsOptionsFakes.Set(), ToolOptions.Default(), Mock.Of<IFileSystem>(), validatorMock.Object, consoleWriterMock.Object);
 		var actualExitCode = await settingsRunner.Execute();
 		actualExitCode.Should().Be(ExitCode.InvalidSettingsValue);

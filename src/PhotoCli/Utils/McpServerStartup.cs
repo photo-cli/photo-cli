@@ -24,7 +24,8 @@ public static class McpServerStartup
 		}
 
 		error.WriteLine($"{AppSettingsLocation.SettingsFilePath(fileSystem)} has some invalid settings. "
-			+ $"Undo or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
+			+ $"Correct them via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.KeyOptionNameLong} (name) --{OptionNames.ValueOptionNameLong} (value)`, "
+			+ $"or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
 		foreach (var validationFailure in validationResult.Errors)
 		{
 			error.WriteLine(validationFailure.ToString());
