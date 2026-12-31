@@ -182,4 +182,25 @@ public class ArchiveOptionsFluentValidationTests : BaseFluentValidationTests<Arc
 	{
 		return new ArchiveOptionsValidator();
 	}
+
+	/// <summary>A value that is documented and then refused sends the user in a circle.</summary>
+	[Fact]
+	public void AlbumTypesInTheHelpTextAndTheSkill_ShouldBeTheOnesTheValidatorAccepts()
+	{
+		using var skillReference = new StreamReader(typeof(ArchiveOptions).Assembly.GetManifestResourceStream(OptionsReferenceOfSkill)!);
+		var skillOptions = skillReference.ReadToEnd();
+
+		using (new AssertionScope())
+		{
+			foreach (var albumType in Enum.GetValues<ArchiveAlbumType>())
+			{
+				var accepted = new ArchiveOptionsValidator().Validate(new ArchiveOptions("output", albumType: albumType, albumNameNew: "album")).IsValid;
+				HelpTexts.AlbumType.Contains($"{albumType}: ").Should().Be(accepted, $"help text and {albumType}");
+				skillOptions.Contains($"`{albumType}` ({(int)albumType})").Should().Be(accepted, $"skill and {albumType}");
+			}
+		}
+	}
+
+	private static readonly string OptionsReferenceOfSkill =
+		typeof(ArchiveOptions).Assembly.GetManifestResourceNames().Single(name => name.EndsWith("options.md", StringComparison.Ordinal));
 }

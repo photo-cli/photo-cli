@@ -6,9 +6,9 @@ namespace PhotoCli.Utils.Logging;
 
 public class AnsiConsoleLogger : ILogger
 {
-	public const string PathVariable = "Path";
-	public const string Path1Variable = "Path1";
-	public const string Path2Variable = "Path2";
+	public const string PathVariable = LogPlaceholders.Path;
+	public const string Path1Variable = LogPlaceholders.Path1;
+	public const string Path2Variable = LogPlaceholders.Path2;
 	private const string LoggerOriginalFormat = "{OriginalFormat}";
 
 	private readonly AnsiConsoleExtended _ansiConsoleExtended;
@@ -132,14 +132,25 @@ public class AnsiConsoleLogger : ILogger
 		return categoryLevel;
 	}
 
+	/// <summary>
+	/// The category and its parent namespaces, the most specific first. A category of the archive library is also looked up without the library's name, where
+	/// its classes were before: a level set for <c>PhotoCli.Services.Implementations.ReverseGeocodes</c> still applies to them.
+	/// </summary>
 	private static List<string> GetNamespaceHierarchy(string fullNamespace)
 	{
+		const string archiveLibraryPrefix = "PhotoCli.Archive.";
+		const string applicationPrefix = "PhotoCli.";
+
 		var parts = fullNamespace.Split('.');
 		var result = new List<string>();
 		for (var i = parts.Length; i > 0; i--)
 		{
 			var namespacePart = string.Join(".", parts.Take(i));
 			result.Add(namespacePart);
+			if (namespacePart.StartsWith(archiveLibraryPrefix, StringComparison.Ordinal))
+			{
+				result.Add(applicationPrefix + namespacePart[archiveLibraryPrefix.Length..]);
+			}
 		}
 		return result;
 	}

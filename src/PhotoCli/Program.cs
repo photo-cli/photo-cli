@@ -15,32 +15,30 @@ global using PhotoCli.Options;
 global using PhotoCli.Options.Validators;
 global using PhotoCli.Runners;
 global using PhotoCli.Services.Contracts;
-global using PhotoCli.Services.Contracts.ReverseGeocodes;
 global using PhotoCli.Services.Implementations;
-global using PhotoCli.Services.Implementations.ReverseGeocodes;
-global using PhotoCli.Models.ReverseGeocode.BigDataCloud;
-global using PhotoCli.Models.ReverseGeocode.GoogleMaps;
-global using PhotoCli.Models.ReverseGeocode.OpenStreetMap;
 global using PhotoCli.Utils;
 global using PhotoCli.Utils.Extensions;
 global using PhotoCli.Utils.Validators;
-global using PhotoCli.Models.ReverseGeocode;
 global using PhotoCli.Archive.Models;
 global using PhotoCli.Archive.Models.Enums;
 global using PhotoCli.Archive.Models.ReverseGeocode;
+global using PhotoCli.Archive.Models.ReverseGeocode.BigDataCloud;
+global using PhotoCli.Archive.Models.ReverseGeocode.GoogleMaps;
+global using PhotoCli.Archive.Models.ReverseGeocode.OpenStreetMap;
 global using PhotoCli.Archive.Options;
 global using PhotoCli.Archive.Services.Contracts;
+global using PhotoCli.Archive.Services.Contracts.ReverseGeocodes;
 global using PhotoCli.Archive.Services.Implementations;
+global using PhotoCli.Archive.Services.Implementations.ReverseGeocodes;
 global using PhotoCli.Archive.Utils;
 global using PhotoCli.Archive.Utils.Extensions;
+global using PhotoCli.Archive.Utils.Logging;
 using System.IO.Abstractions;
 using CommandLine;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Http.Resilience;
 using PhotoCli.Archive.McpTools;
 using PhotoCli.Utils.Logging;
-using Polly;
 using Spectre.Console;
 using ValidationResult = FluentValidation.Results.ValidationResult;
 
@@ -250,67 +248,13 @@ public static class Program
 			services.AddSingleton<IReverseGeocodeOptions>(options);
 			services.AddSingleton(options);
 
-			#region ReverseGeocode Providers
-
-			var apiKeyStore = ApiKeyStore.Build(configuration, options);
-			services.AddSingleton(apiKeyStore);
-
-			if (useDbReverseGeocodeCache)
+			if (options is IArchivePipelineOptions archivePipelineOptions)
 			{
-				services.AddSingleton<IReverseGeocodeCache<BigDataCloudResponse>, ReverseGeocodeCacheDatabase<BigDataCloudResponse>>();
-				services.AddSingleton<IReverseGeocodeCache<GoogleMapsResponse>, ReverseGeocodeCacheDatabase<GoogleMapsResponse>>();
-				services.AddSingleton<IReverseGeocodeCache<OpenStreetMapResponse>, ReverseGeocodeCacheDatabase<OpenStreetMapResponse>>();
-			}
-			else
-			{
-				services.AddSingleton<IReverseGeocodeCache<BigDataCloudResponse>, ReverseGeocodeCacheMemory<BigDataCloudResponse>>();
-				services.AddSingleton<IReverseGeocodeCache<GoogleMapsResponse>, ReverseGeocodeCacheMemory<GoogleMapsResponse>>();
-				services.AddSingleton<IReverseGeocodeCache<OpenStreetMapResponse>, ReverseGeocodeCacheMemory<OpenStreetMapResponse>>();
+				services.AddSingleton(archivePipelineOptions);
 			}
 
-			var agent = UserAgent.Instance();
-
-			services.AddHttpClient<IBigDataCloudReverseGeocodeService, BigDataCloudReverseGeocodeService>(c =>
-			{
-				c.BaseAddress = new Uri("https://api.bigdatacloud.net/data/reverse-geocode");
-				c.DefaultRequestHeaders.UserAgent.Add(agent);
-			}).AddResilience();
-
-			services.AddHttpClient<IOpenStreetMapFoundationReverseGeocodeService, OpenStreetMapFoundationReverseGeocodeService>(c =>
-			{
-				c.BaseAddress = new Uri("https://nominatim.openstreetmap.org/reverse");
-				c.DefaultRequestHeaders.UserAgent.Add(agent);
-			}).AddResilience();
-
-			services.AddHttpClient<IGoogleMapsReverseGeocodeService, GoogleMapsReverseGeocodeService>(c =>
-			{
-				c.BaseAddress = new Uri("https://maps.googleapis.com/maps/api/geocode/json");
-				c.DefaultRequestHeaders.UserAgent.Add(agent);
-			}).AddResilience();
-
-			services.AddHttpClient<ILocationIqReverseGeocodeService, LocationIqReverseGeocodeService>(c =>
-			{
-				c.BaseAddress = new Uri("https://us1.locationiq.com/v1/reverse.php");
-				c.DefaultRequestHeaders.UserAgent.Add(agent);
-			}).AddResilience();
-
-			#endregion
+			services.AddReverseGeocodeServices(ApiKeyStore.Build(configuration, options), UserAgent.Instance(), useDbReverseGeocodeCache);
 		}, ansiConsole, archiveDatabaseOptionsFactory);
-	}
-
-	private static IHttpClientBuilder AddResilience(this IHttpClientBuilder httpClientBuilder)
-	{
-		httpClientBuilder.AddResilienceHandler("retry-timeout-pipeline", builder =>
-		{
-			builder.AddRetry(new HttpRetryStrategyOptions
-			{
-				MaxRetryAttempts = 10,
-				BackoffType = DelayBackoffType.Exponential
-			});
-
-			builder.AddTimeout(TimeSpan.FromSeconds(5));
-		});
-		return httpClientBuilder;
 	}
 
 	private static IHost BuildHostCore<TConsoleRunner>(Action<IServiceCollection, IConfigurationRoot>? additionalConfigureServices, IAnsiConsole ansiConsole,
@@ -329,28 +273,16 @@ public static class Program
 
 			services.AddTransient(typeof(IConsoleRunner), typeof(TConsoleRunner));
 			services.AddTransient<IFileSystem, FileSystem>();
-			services.AddTransient<IExifParserService, ExifParserService>();
-			services.AddTransient<IExifDataAppenderService, ExifDataAppenderService>();
-			services.AddTransient<IPhotoCollectorService, PhotoCollectorService>();
-			services.AddTransient<IDirectoryGrouperService, DirectoryGrouperService>();
-			services.AddTransient<IFileNamerService, FileNamerService>();
-			services.AddTransient<IFileService, FileService>();
+			services.AddArchivePipelineServices();
+			services.AddArchiveDatabaseWriteServices();
 			services.AddTransient<ICsvService, CsvService>();
-			services.AddTransient<ISequentialNumberEnumeratorService, SequentialNumberEnumeratorService>();
 			services.AddTransient<IExifOrganizerService, ExifOrganizerService>();
-			services.AddTransient<IExifDataGrouperService, ExifDataGrouperService>();
 			services.AddTransient<IFolderRenamerService, FolderRenamerService>();
-			services.AddTransient<IReverseGeocodeService, ReverseGeocodeService>();
-			services.AddTransient<IReverseGeocodeFetcherService, ReverseGeocodeFetcherService>();
 			services.AddTransient<IValidator<ToolOptions>, ToolOptionsValidator>();
-			services.AddTransient<IDuplicatePhotoRemoveService, DuplicatePhotoRemoveService>();
-			services.AddTransient<IDbService, DbService>();
 			services.AddTransient<IProcessLauncher, ProcessLauncher>();
 
 			services.AddSingleton(configuration);
 			services.AddSingleton(toolOptions);
-			services.AddSingleton<IArchiveDbContextProvider, ArchiveDbContextProvider>();
-			services.AddSingleton<ISQLiteConnectionStringProvider, ArchiveIsqLiteConnectionStringProvider>();
 			services.AddSingleton<IConsoleWriter, ConsoleWriter>();
 			services.AddSingleton<Statistics>();
 			services.AddSingleton<ILoggerProvider, AnsiConsoleLoggerProvider>();

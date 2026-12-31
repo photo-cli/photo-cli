@@ -9,7 +9,9 @@
         <PackageVersion Include="MetadataExtractor" Version="2.9.0" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.16" />
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.16" />
@@ -17,7 +19,8 @@
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="10.0.16" />
         <PackageVersion Include="ModelContextProtocol" Version="2.4.1" />
-        <PackageVersion Include="SixLabors.ImageSharp" Version="3.1.12" />
+        <PackageVersion Include="SkiaSharp" Version="4.159.0" />
+        <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
         <PackageVersion Include="Spectre.Console" Version="0.54.0" />
         <PackageVersion Include="System.IO.Abstractions" Version="22.1.0" />
         <PackageVersion Include="System.IO.Abstractions.TestingHelpers" Version="22.1.0" />

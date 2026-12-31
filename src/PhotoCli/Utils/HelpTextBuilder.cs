@@ -88,7 +88,7 @@ public static class HelpTextBuilder
 
 				WriteOptionArgumentsToConsole(ansiConsoleExtended, new ArchiveOptions(outputFolder, inputFolder, false,
 						ArchiveInvalidFormatAction.PreventProcess, ArchiveNoPhotoTakenDateAction.PreventProcess, ArchiveNoCoordinateAction.PreventProcess, null,
-						ArchiveAlbumType.NoAlbumLinking, null, null, false, false, ReverseGeocodeProvider.OpenStreetMapFoundation, openStreetMapProperties: ["country", "city", "town", "suburb"]),
+						null, null, null, false, false, ReverseGeocodeProvider.OpenStreetMapFoundation, openStreetMapProperties: ["country", "city", "town", "suburb"]),
 					"Archive all photos in the input folder and its subfolders recursively by fetching each photo's reverse geocode information, copying them into the output folder organized by " +
 					"year/month/day hierarchy with filenames consisting of the photo-taken date with seconds prefixed by file hash, and saving all photo metadata and addresses into a local SQLite database.");
 

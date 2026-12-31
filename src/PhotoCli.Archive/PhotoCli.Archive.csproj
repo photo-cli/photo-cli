@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <!--
-        Archive library of photo-cli: the archive database schema (EF Core / SQLite), read/query services, photo rendering and MCP tools.
-        Referenced by the CLI, and by other applications that read a photo-cli archive from a checkout of this repository. Not packaged.
+        Archive library of photo-cli: the archive database schema (EF Core / SQLite), read/query services, photo rendering, MCP tools and the archive
+        pipeline of the archive verb (collect, EXIF, hash, reverse geocode, copy, verify, save). Referenced by the CLI, and by other applications that
+        read or add to a photo-cli archive from a checkout of this repository. Not packaged.
     -->
     <PropertyGroup>
         <IsPackable>false</IsPackable>
@@ -10,15 +11,23 @@
 
     <ItemGroup>
         <PackageReference Include="Magick.NET-Q8-AnyCPU" />
+        <PackageReference Include="MetadataExtractor" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.Http" />
+        <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
         <PackageReference Include="ModelContextProtocol" />
-        <PackageReference Include="SixLabors.ImageSharp" />
+        <!-- The native libraries of macOS and Windows come with SkiaSharp. The one of Linux built without fontconfig needs no package of the distribution. -->
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
         <PackageReference Include="Spectre.Console" />
         <PackageReference Include="System.IO.Abstractions" />
     </ItemGroup>

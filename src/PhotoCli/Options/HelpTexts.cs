@@ -273,10 +273,7 @@ public static class HelpTexts
 	                                                 """;
 
 	public const string AlbumType = """
-	                                (Optional) Whether you want to link photos as album by picking the album type.
-
-	                                NoAlbumLinking: 0 [default]
-	                                Photos are archived without being linked to any album.
+	                                (Optional) Whether you want to link photos as album by picking the album type. Photos are archived without being linked to any album when it's left out.
 
 	                                Individual: 1
 	                                Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.

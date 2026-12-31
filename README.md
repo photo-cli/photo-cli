@@ -1846,10 +1846,7 @@ photo-cli help archive
 
   -w, --expected-day-range            (Optional) Provide a maximum expected day difference as number for your photos to prevent processing if it's exceeding the range.
 
-  -y, --album-type                    (Optional) Whether you want to link photos as album by picking the album type.
-
-                                      NoAlbumLinking: 0 [default]
-                                      Photos are archived without being linked to any album.
+  -y, --album-type                    (Optional) Whether you want to link photos as album by picking the album type. Photos are archived without being linked to any album when it's left out.
 
                                       Individual: 1
                                       Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.
@@ -2960,13 +2957,12 @@ Bypass the free rate limit if you have paid license. (For `LocationIq` reverse g
 
 #### Album Type ( -y, --album-type ) [optional]
 
-Whether you want to link photos as album by picking the album type.
+Whether you want to link photos as album by picking the album type. Photos are archived without being linked to any album when it's left out.
 
-| Option                   | Value | Description                                                                                                                             |
-|--------------------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| NoAlbumLinking (default) | 0     | Photos are archived without being linked to any album.                                                                                  |
-| Individual               | 1     | Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.                     |
-| DateRange                | 2     | Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information. |
+| Option     | Value | Description                                                                                                                             |
+|------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Individual | 1     | Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.                     |
+| DateRange  | 2     | Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information. |
 
 #### New Album Name to Link Photos ( -a, --album-name ) [optional]
 

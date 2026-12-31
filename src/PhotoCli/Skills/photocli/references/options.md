@@ -39,7 +39,7 @@ Everything is optional. `--output` is required unless `ArchivePath` is saved in 
 | `-d --dry-run` | flag |
 | `-t --no-taken-date`, `-c --no-coordinate`, `-x --invalid-format` | `Continue` (0, default) · `PreventProcess` (1) |
 | `-w --expected-day-range` | number |
-| `-y --album-type` | `NoAlbumLinking` (0) · `Individual` (1) · `DateRange` (2) |
+| `-y --album-type` | `Individual` (1) · `DateRange` (2); leave it out to archive without an album |
 | `-a --album-name` | new album name |
 | `-p --update-album` | existing album id (`photo-cli list -t Albums`) |
 | `-s --auto-reverse-geocode-album` | flag: one album per address part (requires `--reverse-geocode`) |

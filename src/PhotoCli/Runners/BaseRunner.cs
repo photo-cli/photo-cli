@@ -112,80 +112,19 @@ public abstract class BaseRunner
 	protected bool ExifDataPreventActions(out ExitCode exitCode, ExifDataResult exifDataResult, bool isInvalidFileFormatPreventProcessOptionSelected,
 		bool isNoPhotoTakenDatePreventProcessOptionSelected, bool isNoCoordinatePreventProcessOptionSelected, short? expectedDayRange)
 	{
-		var invalidFileFormatPreventProcess = InvalidFileFormatActionPreventProcess(exifDataResult.AllPhotosAreValid, isInvalidFileFormatPreventProcessOptionSelected, exifDataResult.Photos);
-		if (invalidFileFormatPreventProcess)
+		var preventReason = ExifDataGuard.Check(_logger, exifDataResult, isInvalidFileFormatPreventProcessOptionSelected, isNoPhotoTakenDatePreventProcessOptionSelected,
+			isNoCoordinatePreventProcessOptionSelected, expectedDayRange);
+		exitCode = preventReason switch
 		{
-			exitCode = ExitCode.PhotosWithInvalidFileFormatPreventedProcess;
-			return false;
-		}
-
-		var noPhotoDateTimeTakenActionPreventProcess = NoPhotoTakenDateActionPreventProcess(exifDataResult.AllPhotosHasPhotoTaken, isNoPhotoTakenDatePreventProcessOptionSelected, exifDataResult.Photos);
-		var noCoordinateActionPreventProcess = NoCoordinateActionPreventProcess(exifDataResult.AllPhotosHasCoordinate, isNoCoordinatePreventProcessOptionSelected, exifDataResult.Photos);
-
-		if (noPhotoDateTimeTakenActionPreventProcess && noCoordinateActionPreventProcess)
-		{
-			exitCode = ExitCode.PhotosWithNoCoordinateAndNoDatePreventedProcess;
-			return false;
-		}
-
-		if (noPhotoDateTimeTakenActionPreventProcess)
-		{
-			exitCode = ExitCode.PhotosWithNoDatePreventedProcess;
-			return false;
-		}
-
-		if (noCoordinateActionPreventProcess)
-		{
-			exitCode = ExitCode.PhotosWithNoCoordinatePreventedProcess;
-			return false;
-		}
-
-		if (expectedDayRange != null && exifDataResult.DateRange != null)
-		{
-			var range = exifDataResult.DateRange.End - exifDataResult.DateRange.Start;
-			var unexpectedRange = range.Days > expectedDayRange;
-			if (unexpectedRange)
-			{
-				_logger.LogCritical("{ExpectedDayRange} is exceeded with a {DateRange} of days", expectedDayRange, range.Days);
-				exitCode = ExitCode.PhotosWithUnexpectedDateRangePreventedProcess;
-				return false;
-			}
-		}
-		exitCode = ExitCode.Unset;
-		return true;
-	}
-
-	private bool InvalidFileFormatActionPreventProcess(bool allPhotosAreValid, bool isPreventProcessOptionSelected, IReadOnlyCollection<Photo> photos)
-	{
-		if (allPhotosAreValid || !isPreventProcessOptionSelected)
-			return false;
-		_logger.LogDebug("Prevented process because invalid file format action set to prevent process");
-		var photosWithInvalidFileFormat = photos.Where(w => !w.HasExifData);
-		foreach (var photo in photosWithInvalidFileFormat)
-			_logger.LogError("Photo is in invalid file format: {Path}", photo.PhotoFile.SourcePath);
-		return true;
-	}
-
-	private bool NoPhotoTakenDateActionPreventProcess(bool allPhotosHasPhotoTaken, bool isPreventProcessOptionSelected, IReadOnlyCollection<Photo> photos)
-	{
-		if (allPhotosHasPhotoTaken || !isPreventProcessOptionSelected)
-			return false;
-		_logger.LogDebug("Prevented process because no photo taken date action set to prevent process");
-		var photosWithNoPhotoTakenDate = photos.Where(w => !w.HasTakenDateTime);
-		foreach (var photo in photosWithNoPhotoTakenDate)
-			_logger.LogError("No photo taken date: {Path}", photo.PhotoFile.SourcePath);
-		return true;
-	}
-
-	private bool NoCoordinateActionPreventProcess(bool allPhotosHasCoordinate, bool isPreventProcessOptionSelected, IReadOnlyCollection<Photo> photos)
-	{
-		if (allPhotosHasCoordinate || !isPreventProcessOptionSelected)
-			return false;
-		_logger.LogDebug("Prevented process because no coordinate action set to prevent process");
-		var photosWithNoCoordinate = photos.Where(w => !w.HasCoordinate);
-		foreach (var photo in photosWithNoCoordinate)
-			_logger.LogError("No coordinate: {Path}", photo.PhotoFile.SourcePath);
-		return true;
+			ExifDataPreventReason.None => ExitCode.Unset,
+			ExifDataPreventReason.InvalidFileFormat => ExitCode.PhotosWithInvalidFileFormatPreventedProcess,
+			ExifDataPreventReason.NoCoordinateAndNoDate => ExitCode.PhotosWithNoCoordinateAndNoDatePreventedProcess,
+			ExifDataPreventReason.NoDate => ExitCode.PhotosWithNoDatePreventedProcess,
+			ExifDataPreventReason.NoCoordinate => ExitCode.PhotosWithNoCoordinatePreventedProcess,
+			ExifDataPreventReason.UnexpectedDateRange => ExitCode.PhotosWithUnexpectedDateRangePreventedProcess,
+			_ => throw new PhotoCliException($"Not defined prevent reason on {nameof(ExifDataPreventActions)}: {preventReason}"),
+		};
+		return preventReason == ExifDataPreventReason.None;
 	}
 
 	protected bool CheckInputFolderExists(string sourceFolderPath, out ExitCode exitCode)

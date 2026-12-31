@@ -588,14 +588,59 @@ public class ArchiveRunnerUnitTests
 			_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun));
 	}
 
+	[Fact]
+	public async Task Execute_WithoutAnInputPath_ShouldArchiveTheCurrentFolder()
+	{
+		var pipelineMock = new Mock<IArchivePipeline>(MockBehavior.Strict);
+		pipelineMock.Setup(s => s.Run(Environment.CurrentDirectory, It.IsAny<CancellationToken>())).ReturnsAsync(new ArchivePipelineResult(ArchivePipelineStatus.Success, []));
+
+		var exitCode = await RunnerOf(new ArchiveOptions(OutputPath), pipelineMock).Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_consoleWriterMock.Verify(v => v.WriteTable(It.IsAny<Spectre.Console.Table>()), Times.Once);
+		_consoleWriterMock.Verify(v => v.WriteSuccess("Archive process completed successfully"), Times.Once);
+	}
+
+	[Fact]
+	public async Task Execute_WithAPipelineThatStopped_ShouldNotReportStatisticsOrSuccess()
+	{
+		foreach (var status in Enum.GetValues<ArchivePipelineStatus>().Where(status => status != ArchivePipelineStatus.Success))
+		{
+			var pipelineMock = new Mock<IArchivePipeline>(MockBehavior.Strict);
+			pipelineMock.Setup(s => s.Run(SourceFolderPath, It.IsAny<CancellationToken>())).ReturnsAsync(ArchivePipelineResult.Stopped(status));
+
+			var exitCode = await RunnerOf(ArchiveOptionsFakes.WithPaths(OutputPath, SourceFolderPath), pipelineMock).Execute();
+
+			exitCode.Should().Be(ArchiveRunner.ExitCodeOf(status));
+		}
+		_consoleWriterMock.VerifyNoOtherCalls();
+	}
+
+	private ArchiveRunner RunnerOf(ArchiveOptions options, Mock<IArchivePipeline> pipelineMock) =>
+		new(NullLogger<ArchiveRunner>.Instance, options, pipelineMock.Object, _fileSystemMock, new Statistics(), _consoleWriterMock.Object);
+
+	[Fact]
+	public void ExitCodeOf_EveryArchivePipelineStatus_ShouldHaveAnExitCodeOfItsOwn()
+	{
+		var statuses = Enum.GetValues<ArchivePipelineStatus>();
+
+		var exitCodes = statuses.Select(ArchiveRunner.ExitCodeOf).ToList();
+
+		exitCodes.Should().OnlyHaveUniqueItems();
+		exitCodes.Should().NotContain(ExitCode.Unset);
+		exitCodes.Where(exitCode => exitCode == ExitCode.Success).Should().ContainSingle();
+	}
+
 	private ArchiveRunner Initialize(ArchiveOptions options, bool createSourcePath = true)
 	{
 		if (createSourcePath)
 			CreateSourcePathDirectory();
 
-		return new ArchiveRunner(NullLogger<ArchiveRunner>.Instance, options, _photoCollectorMock.Object, _exifDataAppenderMock.Object,
-			_directoryGrouperServiceMock.Object, _fileNamerServiceMock.Object, _fileServiceMock.Object, _fileSystemMock, new Statistics(), _reverseGeocodeFetcherMock.Object,
+		// The runner is the console of the archive pipeline: these tests run both, as the verb does.
+		var archivePipeline = new ArchivePipeline(NullLogger<ArchivePipeline>.Instance, options, _photoCollectorMock.Object, _exifDataAppenderMock.Object,
+			_directoryGrouperServiceMock.Object, _fileNamerServiceMock.Object, _fileServiceMock.Object, _fileSystemMock, _reverseGeocodeFetcherMock.Object,
 			_consoleWriterMock.Object, _duplicatePhotoRemoveServiceMock.Object, new ArchiveDatabaseOptions(options.OutputPath), _dbServiceMock.Object);
+		return new ArchiveRunner(NullLogger<ArchiveRunner>.Instance, options, archivePipeline, _fileSystemMock, new Statistics(), _consoleWriterMock.Object);
 	}
 
 	private void CreateSourcePathDirectory()

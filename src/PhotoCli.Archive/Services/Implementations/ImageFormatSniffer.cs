@@ -4,8 +4,8 @@ using ImageMagick;
 namespace PhotoCli.Archive.Services.Implementations;
 
 /// <summary>
-/// Detects the photo formats ImageMagick may decode from the leading bytes of a file. Anything else is refused, so a file can never make ImageMagick pick
-/// another coder (scripts, vector formats, delegates) by its content.
+/// Detects the photo formats SkiaSharp and ImageMagick may decode from the leading bytes of a file. Anything else is refused, so a file can never make
+/// ImageMagick pick another coder (scripts, vector formats, delegates) by its content.
 /// </summary>
 internal static class ImageFormatSniffer
 {
@@ -14,6 +14,17 @@ internal static class ImageFormatSniffer
 	private static readonly HashSet<string> HeifBrands = ["heic", "heix", "hevc", "hevx", "heim", "heis", "hevm", "hevs", "mif1", "msf1"];
 	private static readonly HashSet<string> AvifBrands = ["avif", "avis"];
 
+	/// <summary>
+	/// JPEG, PNG, WebP, GIF and BMP. No other file is given to SkiaSharp, to keep the parsing surface small.
+	/// </summary>
+	public static bool IsDecodedBySkia(ReadOnlySpan<byte> header) =>
+		Detect(header) is MagickFormat.Jpeg or MagickFormat.Png or MagickFormat.WebP
+		|| (header.Length >= 6 && Ascii(header[..6]) is ("GIF87a" or "GIF89a"))
+		|| (header.Length >= 2 && Ascii(header[..2]) == "BM");
+
+	/// <summary>
+	/// The format ImageMagick decodes the file as, or null when it must not decode it.
+	/// </summary>
 	public static MagickFormat? Detect(ReadOnlySpan<byte> header)
 	{
 		if (header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF)

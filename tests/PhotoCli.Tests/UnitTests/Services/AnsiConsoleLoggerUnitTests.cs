@@ -177,6 +177,30 @@ public class AnsiConsoleLoggerUnitTests
 		result.Should().Be(expectedResult);
 	}
 
+	[Theory]
+	[InlineData("PhotoCli.Archive.Services.Implementations.ReverseGeocodes.GoogleMapsReverseGeocodeService", "PhotoCli.Services.Implementations.ReverseGeocodes", true)]
+	[InlineData("PhotoCli.Archive.Services.Implementations.FileService", "PhotoCli.Services.Implementations.ReverseGeocodes", false)]
+	[InlineData("PhotoCli.Archive.Services.Implementations.FileService", "PhotoCli.Services", true)]
+	[InlineData("PhotoCli.Archiver.Services.FileService", "PhotoCli.Services", false)]
+	public void IsEnabled_CategoryOfTheArchiveLibrary_ShouldAlsoUseTheLevelOfTheNamespaceWithoutTheLibraryName(string categoryName, string configuredNamespace, bool expectedDebugEnabled)
+	{
+		var logLevels = new ConcurrentDictionary<string, LogLevel> { [configuredNamespace] = LogLevel.Debug };
+		var logger = CreateLogger(categoryName, LogLevel.Error, logLevels);
+		logger.IsEnabled(LogLevel.Debug).Should().Be(expectedDebugEnabled);
+	}
+
+	[Fact]
+	public void IsEnabled_CategoryOfTheArchiveLibrary_ShouldPreferTheLevelOfItsOwnNamespace()
+	{
+		var logLevels = new ConcurrentDictionary<string, LogLevel>
+		{
+			["PhotoCli.Archive.Services"] = LogLevel.Error,
+			["PhotoCli.Services"] = LogLevel.Debug,
+		};
+		var logger = CreateLogger("PhotoCli.Archive.Services.Implementations.FileService", LogLevel.Information, logLevels);
+		logger.IsEnabled(LogLevel.Debug).Should().BeFalse();
+	}
+
 	[Fact]
 	public void IsEnabled_FirstInvocation_ShouldAddToLogLevelCacheByNamespaceDictionary()
 	{
