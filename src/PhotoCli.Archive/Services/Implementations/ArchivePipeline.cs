@@ -94,7 +94,8 @@ public class ArchivePipeline : IArchivePipeline
 		_consoleWriter.ProgressStart(TargetRelativeFolderProgressName, groupedPhotosByRelativeDirectory.Count);
 		var isNotDryRun = !_options.IsDryRun;
 
-		var newCopiedPhotosByRelativeDirectory = new Dictionary<string, IReadOnlyCollection<Photo>>();
+		var copiedPhotos = new List<Photo>();
+		var photosWithoutRecord = new List<Photo>();
 		foreach (var (targetRelativeDirectoryPath, photosInRelativeDirectory) in groupedPhotosByRelativeDirectory)
 		{
 			_logger.LogTrace("Processing {TargetRelativeDirectory}", targetRelativeDirectoryPath);
@@ -110,9 +111,8 @@ public class ArchivePipeline : IArchivePipeline
 					return ArchivePipelineResult.Stopped(ArchivePipelineStatus.FileVerifyErrors);
 				}
 			}
-			var photosToArchive = new List<Photo>(newCopiedFiles);
-			photosToArchive.AddRange(await PhotosInArchiveFolderWithoutRecord(uniquePhotos, newCopiedFiles));
-			newCopiedPhotosByRelativeDirectory.Add(targetRelativeDirectoryPath, photosToArchive);
+			copiedPhotos.AddRange(newCopiedFiles);
+			photosWithoutRecord.AddRange(await PhotosInArchiveFolderWithoutRecord(uniquePhotos, newCopiedFiles));
 			_consoleWriter.InProgressItemComplete(TargetRelativeFolderProgressName);
 			_logger.LogTrace("Processed {TargetRelativeDirectory}", targetRelativeDirectoryPath);
 		}
@@ -123,9 +123,7 @@ public class ArchivePipeline : IArchivePipeline
 			_consoleWriter.Write("Verified all photo files copied successfully by comparing file hashes from original photo files.");
 		}
 
-		var newCopiedAllPhotos = newCopiedPhotosByRelativeDirectory.SelectMany(s => s.Value).ToList();
-
-		var (archived, photoDb) = await _dbService.Archive(newCopiedAllPhotos, _options.IsDryRun);
+		var (archived, photoDb) = await _dbService.Archive([.. copiedPhotos, .. photosWithoutRecord], _options.IsDryRun);
 		if (!archived)
 		{
 			return ArchivePipelineResult.Stopped(ArchivePipelineStatus.PhotosNotSaved);
@@ -139,7 +137,9 @@ public class ArchivePipeline : IArchivePipeline
 
 		if (_options.DeleteSource)
 		{
-			_fileService.DeletePhotoSources(newCopiedAllPhotos, _options.IsDryRun);
+			// A photo this run copied has a source apart from the archived file. One it found in the archive folder doesn't when the source folder is or holds the archive.
+			var photosWithAnotherSource = photosWithoutRecord.Where(photo => _options.IsDryRun || !_fileService.SourceCanBeTarget(photo));
+			_fileService.DeletePhotoSources([.. copiedPhotos, .. photosWithAnotherSource], _options.IsDryRun);
 		}
 
 		return new ArchivePipelineResult(ArchivePipelineStatus.Success, photoDb);

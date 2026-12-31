@@ -1054,6 +1054,7 @@ public interface PhotoCli.Archive.Services.Contracts.IFileService
 	public void CreateParentFolderIfNotExist(string filePath)
 	public void DeletePhotoSources(IReadOnlyCollection<Photo> photos, bool isDryRun = false)
 	public Task SaveGnuHashFileTree(IEnumerable<Photo> photos, string outputFolder)
+	public bool SourceCanBeTarget(Photo photo)
 	public Task<bool> VerifyFileIntegrity(IEnumerable<Photo> photos)
 public interface PhotoCli.Archive.Services.Contracts.IPhotoCollectorService
 	public IReadOnlyCollection<Photo> Collect(string folderPath, bool allDirectories, bool searchCompanionFiles)
@@ -1167,6 +1168,7 @@ public class PhotoCli.Archive.Services.Implementations.FileService : IFileServic
 	public void CreateParentFolderIfNotExist(string filePath)
 	public void DeletePhotoSources(IReadOnlyCollection<Photo> photos, bool isDryRun = false)
 	public Task SaveGnuHashFileTree(IEnumerable<Photo> photos, string outputFolder)
+	public bool SourceCanBeTarget(Photo photo)
 	public Task<bool> VerifyFileIntegrity(IEnumerable<Photo> photos)
 public class PhotoCli.Archive.Services.Implementations.McpArchiveDbContextProvider : IArchiveDbContextProvider
 	public McpArchiveDbContextProvider(ArchiveDbContext context)

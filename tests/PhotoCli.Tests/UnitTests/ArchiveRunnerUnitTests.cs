@@ -369,6 +369,7 @@ public class ArchiveRunnerUnitTests
 		var existedPhotoPath = SetTargetInArchiveFolder(photos.Single());
 		_fileServiceMock.Setup(s => s.CopyIfNotExists(photos, options.OutputPath, options.IsDryRun)).Returns(new List<Photo>());
 		_dbServiceMock.Setup(s => s.GetArchivedPhotoPaths(new List<string> { existedPhotoPath })).ReturnsAsync(new HashSet<string>());
+		_fileServiceMock.Setup(s => s.SourceCanBeTarget(photos.Single())).Returns(false);
 
 		var sut = Initialize(options);
 		var exitCode = await sut.Execute();
@@ -376,6 +377,26 @@ public class ArchiveRunnerUnitTests
 		exitCode.Should().Be(ExitCode.Success);
 		_dbServiceMock.Verify(v => v.Archive(photos, options.IsDryRun), Times.Once);
 		_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun), Times.Once);
+	}
+
+	[Fact]
+	public async Task Execute_GivenArchiveFolderAsTheSource_ShouldArchiveThePhotoFileWithoutRecordAndKeepIt()
+	{
+		var options = ArchiveOptionsFakes.WithDeleteSource(OutputPath, SourceFolderPath);
+		var (photos, _) = Setup(options);
+		var existedPhotoPath = SetTargetInArchiveFolder(photos.Single());
+		var noPhotos = new List<Photo>();
+		_fileServiceMock.Setup(s => s.CopyIfNotExists(photos, options.OutputPath, options.IsDryRun)).Returns(noPhotos);
+		_dbServiceMock.Setup(s => s.GetArchivedPhotoPaths(new List<string> { existedPhotoPath })).ReturnsAsync(new HashSet<string>());
+		_fileServiceMock.Setup(s => s.SourceCanBeTarget(photos.Single())).Returns(true);
+		_fileServiceMock.Setup(s => s.DeletePhotoSources(noPhotos, options.IsDryRun));
+
+		var sut = Initialize(options);
+		var exitCode = await sut.Execute();
+
+		exitCode.Should().Be(ExitCode.Success);
+		_dbServiceMock.Verify(v => v.Archive(photos, options.IsDryRun), Times.Once);
+		_fileServiceMock.Verify(v => v.DeletePhotoSources(photos, options.IsDryRun), Times.Never);
 	}
 
 	[Fact]

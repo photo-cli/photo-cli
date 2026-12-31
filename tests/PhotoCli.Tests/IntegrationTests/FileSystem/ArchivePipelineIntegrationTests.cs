@@ -207,6 +207,79 @@ public sealed class ArchivePipelineIntegrationTests : IDisposable
 		}
 	}
 
+	/// <summary>Without their records the archived files are archived once more, and are the source at the same time: deleting it would delete the only copy.</summary>
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Run_WithDeleteSourceAndTheArchiveAsTheSourceFolder_ShouldKeepTheArchivedFiles(bool sourceIsALink)
+	{
+		// Creating a symbolic link takes special rights on Windows.
+		if (sourceIsALink && OperatingSystem.IsWindows())
+		{
+			return;
+		}
+		var (first, _) = await Run(new PipelineOptions(), SourceFolder("Italy-Florence.jpg", "Kenya.jpg"));
+		SqliteConnection.ClearAllPools();
+		File.Delete(Path.Combine(_archivePath, Constants.ArchiveSQLiteDatabaseFileName));
+
+		var source = sourceIsALink ? Directory.CreateSymbolicLink(Path.Combine(_sourcePath, "link"), _archivePath).FullName : _archivePath;
+
+		var (result, statistics) = await Run(new PipelineOptions { DeleteSource = true }, source);
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			result.ArchivedPhotos.Should().HaveCount(2);
+			statistics.SourcePhotoFileDeleted.Should().Be(0);
+			first.ArchivedPhotos.Should().OnlyContain(photo => File.Exists(Path.Combine(_archivePath, photo.Path)));
+			Directory.GetFiles(_archivePath, ".photo-cli-*", SearchOption.AllDirectories).Should().BeEmpty();
+		}
+	}
+
+	/// <summary>
+	/// The part of a photo that a killed run or a full disk left. It is never written to or deleted: while this run does, another one could finish it and delete its
+	/// source, or have it as a source itself.
+	/// </summary>
+	[Fact]
+	public async Task Run_WithAPartOfAPhotoInTheArchiveFolder_ShouldFailTheVerificationAndChangeNothing()
+	{
+		var source = SourceFolder("Italy-Florence.jpg");
+		var (first, _) = await Run(new PipelineOptions(), source);
+		var archivedPhotoPath = Path.Combine(_archivePath, first.ArchivedPhotos.Single().Path);
+		var part = (await File.ReadAllBytesAsync(archivedPhotoPath))[..1000];
+		await File.WriteAllBytesAsync(archivedPhotoPath, part);
+
+		var (result, _) = await Run(new PipelineOptions { DeleteSource = true }, source);
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.FileVerifyErrors);
+			(await File.ReadAllBytesAsync(archivedPhotoPath)).Should().Equal(part);
+			Directory.GetFiles(source).Should().ContainSingle();
+		}
+	}
+
+	/// <summary>The run after one that stopped between copying the photos and deleting their sources finishes what that one began.</summary>
+	[Fact]
+	public async Task Run_WithDeleteSourceAndFilesInTheArchiveFolderWithoutARecord_ShouldDeleteTheirSources()
+	{
+		var source = SourceFolder("Italy-Florence.jpg", "Kenya.jpg");
+		var (first, _) = await Run(new PipelineOptions(), source);
+		SqliteConnection.ClearAllPools();
+		File.Delete(Path.Combine(_archivePath, Constants.ArchiveSQLiteDatabaseFileName));
+
+		var (result, statistics) = await Run(new PipelineOptions { DeleteSource = true }, source);
+
+		using (new AssertionScope())
+		{
+			result.Status.Should().Be(ArchivePipelineStatus.Success);
+			statistics.SourcePhotoFileDeleted.Should().Be(2);
+			Directory.Exists(source).Should().BeFalse();
+			first.ArchivedPhotos.Should().OnlyContain(photo => File.Exists(Path.Combine(_archivePath, photo.Path)));
+			Directory.GetFiles(_archivePath, ".photo-cli-*", SearchOption.AllDirectories).Should().BeEmpty();
+		}
+	}
+
 	/// <summary>A run that stopped between copying the files and saving them left them there.</summary>
 	[Fact]
 	public async Task Run_WithFilesInTheArchiveFolderWithoutARecord_ShouldArchiveThem()
