@@ -364,6 +364,10 @@ public static class Program
 
 				exitCode = ExitCode.Success;
 			}
+			else if (notParsedResult.Errors.IsVersion())
+			{
+				exitCode = ExitCode.Success;
+			}
 			else
 			{
 				if (args.Count == 0)

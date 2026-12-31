@@ -16,6 +16,15 @@ public class StartupTests
 		exitCode.Should().Be(ExitCode.ParseArgsFailed);
 	}
 
+	[Theory]
+	[InlineData("--version")]
+	[InlineData("version")]
+	public async Task Version_Should_Exit_With_Success(string argument)
+	{
+		var exitCode = (ExitCode)await Program.Main([argument]);
+		exitCode.Should().Be(ExitCode.Success);
+	}
+
 	[Fact]
 	public async Task CopyOptions_Invalid_Should_Exit_With_CopyOptionsValidationFailed()
 	{
