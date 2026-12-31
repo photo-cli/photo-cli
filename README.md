@@ -1193,20 +1193,6 @@ postal_code: 06570
 street_number: 108
 ```
 
-##### Map Quest
-
-```
-photo-cli address -i DSC_7082.jpg -e 4
-```
-
-```
-CountryCode: tr
-Country: Türkiye
-City: Ankara
-Postcode: 06580
-Suburb: Mebusevleri Mahallesi
-```
-
 ##### Location Iq
 
 ```
@@ -1235,7 +1221,7 @@ of the administrative level you want to build an address for each photograph.
 
 To trigger HTTP files you may use [Visual Studio Code](https://code.visualstudio.com/) with the extension [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) or any IntelliJ IDEs.
 
-You may replace `{{ApiKey}}` in the address with your API key or you can use the IntelliJ environment variable file.
+You may replace `{{BigDataCloud-ApiKey}}`, `{{GoogleMaps-ApiKey}}` or `{{LocationIq-ApiKey}}` in the address with your API key or you can use the IntelliJ environment variable file.
 
 | Reverse Geocode Provider                                                                         | HTTP File                                                              |
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
