@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>How photo-cli works, overview diagram</title>
-<link rel="stylesheet" href="/node_modules/@fontsource-variable/inter/index.css">
-<link rel="stylesheet" href="/node_modules/@fontsource-variable/jetbrains-mono/index.css">
+<link rel="stylesheet" href="node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="node_modules/@fontsource-variable/jetbrains-mono/index.css">
 <style>
 :root { --bg: #fdf1ef; --ink: #2a1311; --muted: #755956; --card: #fff; --line: #c9a7a2; --core: #d32f2f; --on-core: #fff; --shadow: rgb(60 15 10 / 0.22); }
 .dark { --bg: #261816; --ink: #f8eae7; --muted: #c9b0ac; --card: #120a09; --line: #80605b; --core: #ff8280; --on-core: #2a0d0b; --shadow: rgb(0 0 0 / 0.5); }
@@ -46,7 +46,7 @@ path { fill: none; stroke: var(--line); stroke-width: 4; stroke-linecap: round; 
 <p style="left: 850px; top: 530px; width: 330px; color: var(--ink)">List, open, or ask an AI assistant about them</p>
 <script type="module">
 document.documentElement.className = location.hash.slice(1);
-const IMAGES = '/site/images/how-it-works/photos/';
+const IMAGES = '../site/images/how-it-works/photos/';
 document.getElementById('pile').innerHTML = [['img-5397', 4, 22, -8], ['dsc-1807', 138, 4, 7], ['gopr6742', 20, 128, 5], ['img-1979', 134, 112, -5], ['dsc-1770', 76, 64, 3]]
   .map(([name, x, y, turn]) => `<img src="${IMAGES}${name}.webp" style="left: ${x}px; top: ${y}px; rotate: ${turn}deg">`).join('');
 document.getElementById('folders').innerHTML = [['2008/10/22', ['dsc-1770', 'dji-01732']], ['2015/04/10', ['dsc-1807']], ['2025/06/03', ['img-1979']]]

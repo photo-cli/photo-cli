@@ -3,9 +3,10 @@
 //   node render.mjs overview  only the overview images
 //   node render.mjs frame 16  one video frame, for a quick look: frame-16.png
 import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { mkdir, readFile, rm } from 'node:fs/promises';
-import { extname, join, normalize } from 'node:path';
+import { existsSync } from 'node:fs';
+import { mkdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 
 const here = import.meta.dirname;
@@ -14,30 +15,23 @@ const media = join(site, 'images/how-it-works');
 const FPS = 30;
 const WORKERS = 4;
 const [what = 'all', at] = process.argv.slice(2);
+const scene = (name) => pathToFileURL(join(here, name)).href;
 
-const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
-const server = createServer(async (request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url, 'http://localhost').pathname));
-  const file = path === '/icon.svg' ? join(here, 'icon.svg') : path.startsWith('/site/') ? join(site, path.slice(6)) : join(here, path);
-  try {
-    const body = await readFile(file);
-    response.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' }).end(body);
-  } catch {
-    response.writeHead(404).end();
-  }
-}).listen(0, '127.0.0.1');
-await new Promise((resolve) => server.once('listening', resolve));
-const origin = `http://127.0.0.1:${server.address().port}`;
+// The program is called by its full path, not looked up in PATH. Set FFMPEG when it is somewhere else.
+const ffmpegPath = process.env.FFMPEG ?? ['/usr/local/bin/ffmpeg', '/opt/homebrew/bin/ffmpeg', '/usr/bin/ffmpeg'].find((path) => existsSync(path));
+if (what !== 'frame' && !ffmpegPath) {
+  throw new Error('ffmpeg was not found. Set the FFMPEG environment variable to its full path.');
+}
 
 const ffmpeg = (...args) =>
   new Promise((resolve, reject) => {
-    const run = spawn('ffmpeg', ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
+    const run = spawn(ffmpegPath, ['-y', '-loglevel', 'error', ...args], { stdio: 'inherit' });
     run.once('error', reject).once('exit', (code) => (code ? reject(new Error(`ffmpeg ended with ${code}`)) : resolve()));
   });
 
 const openVideo = async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.5 });
-  await page.goto(`${origin}/video.html`);
+  await page.goto(scene('video.html'));
   await page.waitForFunction(() => window.READY);
   return page;
 };
@@ -54,7 +48,7 @@ if (what === 'all' || what === 'overview') {
   const browser = await chromium.launch();
   for (const theme of ['light', 'dark']) {
     const page = await browser.newPage({ viewport: { width: 1200, height: 640 }, deviceScaleFactor: 2 });
-    await page.goto(`${origin}/overview.html#${theme}`);
+    await page.goto(`${scene('overview.html')}#${theme}`);
     await page.waitForFunction(() => window.READY);
     await page.screenshot({ path: join(here, `overview-${theme}.png`) });
     await ffmpeg('-i', join(here, `overview-${theme}.png`), '-quality', '86', join(media, `overview-${theme}.webp`));
@@ -87,4 +81,3 @@ if (what === 'all' || what === 'video') {
   await rm(frames, { recursive: true, force: true });
   console.log(`${total} frames rendered`);
 }
-server.close();

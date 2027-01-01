@@ -34,7 +34,7 @@ File names, dates, coordinates and hashes come from running `archive` on `docs/t
 
 ## Change the video or the diagram
 
-The scenes are HTML pages in `source/`. You need Node.js 22 and `ffmpeg`.
+The scenes are HTML pages in `source/`. You need Node.js 22 and `ffmpeg`. If `ffmpeg` is not in `/usr/local/bin`, `/opt/homebrew/bin` or `/usr/bin`, set the `FFMPEG` environment variable to its full path.
 
 ```bash
 cd docs/mintlify/source
