@@ -6,11 +6,11 @@
   </picture>
 </p>
 
-[![Nuget release](https://img.shields.io/nuget/v/photo-cli?label=stable&color=blue)](https-://www.nuget.org/packages/photo-cli/) [![Nuget download count](https://img.shields.io/nuget/dt/photo-cli)](https://www.nuget.org/packages/photo-cli/) [![Docker Image Version](https://img.shields.io/docker/v/photocli/photocli?label=docker&logo=docker&logoColor=white)](https://hub.docker.com/r/photocli/photocli) [![Homebrew](https://img.shields.io/nuget/v/photo-cli?label=homebrew&color=yellow)](https://github.com/photo-cli/homebrew-photo-cli) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=coverage)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![.github/workflows/CI.yml](https://github.com/photo-cli/photo-cli/actions/workflows/CI.yml/badge.svg)](https://github.com/photo-cli/photo-cli/actions/workflows/CI.yml) [![.github/workflows/stable.yml](https://github.com/photo-cli/photo-cli/actions/workflows/stable.yml/badge.svg)](https://github.com/photo-cli/photo-cli/actions/workflows/stable.yml)
+[![Nuget release](https://img.shields.io/nuget/v/photo-cli?label=stable&color=blue)](https://www.nuget.org/packages/photo-cli/) [![Nuget download count](https://img.shields.io/nuget/dt/photo-cli)](https://www.nuget.org/packages/photo-cli/) [![Docker Image Version](https://img.shields.io/docker/v/photocli/photocli?label=docker&logo=docker&logoColor=white)](https://hub.docker.com/r/photocli/photocli) [![Homebrew](https://img.shields.io/nuget/v/photo-cli?label=homebrew&color=yellow)](https://github.com/photo-cli/homebrew-photo-cli) [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=coverage)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![.github/workflows/CI.yml](https://github.com/photo-cli/photo-cli/actions/workflows/CI.yml/badge.svg)](https://github.com/photo-cli/photo-cli/actions/workflows/CI.yml) [![.github/workflows/stable.yml](https://github.com/photo-cli/photo-cli/actions/workflows/stable.yml/badge.svg)](https://github.com/photo-cli/photo-cli/actions/workflows/stable.yml)
 
 [![Docs](https://img.shields.io/badge/docs-photocli.com-red)](https://photocli.com) [![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![Bugs](https://sonarcloud.io/api/project_badges/measure?project=photo-cli_photo-cli&metric=bugs)](https://sonarcloud.io/summary/new_code?id=photo-cli_photo-cli) [![GitHub license](https://img.shields.io/badge/license-Apache%202-blue.svg)](https://github.com/photo-cli/photo-cli/blob/main/LICENSE) [![Nuget pre-release](https://img.shields.io/nuget/vpre/photo-cli?label=preview&color=red)](https://www.nuget.org/packages/photo-cli/#versions-body-tab) [![.github/workflows/preview.yml](https://github.com/photo-cli/photo-cli/actions/workflows/preview.yml/badge.svg)](https://github.com/photo-cli/photo-cli/actions/workflows/preview.yml)
 
-`photo-cli` is a [CLI](https://en.wikipedia.org/wiki/Command-line_interface) tool (works on Linux, macOS & Windows) that extracts when and where ([reverse geocode](https://en.wikipedia.org/wiki/Reverse_geocoding)) your photographs were taken, [archives](#archive) or [copies](#copy) them into a new organized folder (without modifying the source folder) with various [folder](#folder-append-type---a---folder-append-) & [file naming](#naming-style---s---naming-style-) strategies, with album support to categorize, [list & view](#list) them easily. All photo metadata is stored in a local SQLite database for archive operations and CSV for others. From the [CSV](https://en.wikipedia.org/wiki/Comma-separated_values) file (viewable in Microsoft Excel, Libre/OpenOffice Calc, Apple Numbers, Google Sheets), you can [navigate your photo locations on Google Maps & Earth with your custom label and pin style](#3-navigate-your-photo-locations-on-google-maps--earth).
+`photo-cli` is a [CLI](https://en.wikipedia.org/wiki/Command-line_interface) tool (works on Linux, macOS & Windows) that extracts when and where ([reverse geocode](https://en.wikipedia.org/wiki/Reverse_geocoding)) your photographs were taken, [archives](#archive) or [copies](#copy) them into a new organized folder (without modifying the source folder) with various [folder](#folder-append-type---a---folder-append-) & [file naming](#naming-style---s---naming-style--required) strategies, with album support to categorize, [list & view](#list) them easily. All photo metadata is stored in a local SQLite database for archive operations and CSV for others. From the [CSV](https://en.wikipedia.org/wiki/Comma-separated_values) file (viewable in Microsoft Excel, Libre/OpenOffice Calc, Apple Numbers, Google Sheets), you can [navigate your photo locations on Google Maps & Earth with your custom label and pin style](#6-navigate-your-photo-locations-on-google-maps--earth).
 
 ## Contents
 
@@ -26,7 +26,7 @@
 - [Usages](#usages)
 - [Commands](#commands--verbs)
 - [Command Line Options/Arguments](#command-line-options--arguments)
-- [Settings](#settings)
+- [Settings](#settings-1)
 - [Exit Codes](#exit-codes)
 - [Contributing](#contributing)
 - [Code of Conduct](#code-of-conduct)
@@ -171,8 +171,7 @@ photo-cli archive -i [relative|full folder path] -o [relative|full folder path] 
 [17:07:47] Directory grouping: started
 [17:07:47] Directory grouping: finished.
 [17:07:47] Processing target folder: started
-[17:07:47] Photo is skipped due to same photo has already been archived. Same photo paths: <test-photographs/Italy album/DSC_1770.JPG>, <
-/test-photographs/Italy album/DSC_1770_(same).jpg>
+[17:07:47] Photo is skipped due to same photo has already been archived. Same photo paths: </test-photographs/Italy album/DSC_1770.JPG>, </test-photographs/Italy album/DSC_1770_(same).jpg>
 [17:07:47] Processing target folder: finished.
 [17:07:47] Verified all photo files copied successfully by comparing file hashes from original photo files.
 [17:07:47] Archiving photos to SQLite: started
@@ -206,7 +205,7 @@ photo-cli archive -i [relative|full folder path] -o [relative|full folder path] 
 │                                                │       │
 │ User defined album created                     │ 1     │
 │ User defined album updated                     │ 0     │
-│ Auto address album created                     │ 15    │
+│ Auto address album created                     │ 14    │
 │                                                │       │
 │ Reverse geocode request sent                   │ 14    │
 │ Reverse geocode evaluated from memory          │ 2     │
@@ -227,10 +226,10 @@ photo-cli archive -i [relative|full folder path] -o [relative|full folder path] 
 
 1. Gather all photo paths in the source folder within subfolders.
 2. Gather all photo companion files (if any), which are used for (but not limited to) storing metadata, edits, and RAW format files stored with the same file name. For example, Live Photos on iPhone store a short video clip of the photo with a `mov` extension.
-3. Extract EXIF data for each photograph's taken date and coordinate. As a [third-party reverse geocode](#address-building--reverse-geocoding) is selected, the address is built using `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `city town` for each photograph.
+3. Extract EXIF data for each photograph's taken date and coordinate. As a [third-party reverse geocode](#address-building--reverse-geocoding) is selected, the address is built using `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `country city` for each photograph.
 4. As the `expected-day-range` argument is given, it validates the photo taken date range in days. If any photograph has a taken date outside the given day range, the process won't start. This is an optional argument to prevent archiving photos that are not within the expected day range.
 5. Photos which don't have coordinate information or whose reverse geocode property is missing would be listed on the output by their paths as warnings.
-6. As the `verify` argument is given, file hashes are calculated for each photograph to confirm that all photo files were copied successfully by comparing them against the original file hashes at the end of the process.
+6. File hashes are calculated for each photograph. They are used in the archived file names, to skip duplicates, and to confirm at the end of the process that all photo files were copied successfully.
 7. On the output folder, photos will be placed in a folder hierarchy by their photo taken date: `/[year]/[month]/[day]`. For example: `/2008/07/16/`.
 8. Photo file names will be formatted as `yyyy.MM.dd_HH.mm.ss-{sha1-hash-of-file}.{extension}`. For example: `2008.07.16_11.33.20-90d835861e1aa3c829e3ab28a7f01ec3a090f664.jpg`. Input file name is: `IMG_2371.jpg`. Companion files are copied with the same name with their original file extension.
 9. Input folder has duplicate photos with different names `DSC_1770.JPG`, `DSC_1770_(same).JPG`. We are only archiving one of them by comparing file hashes to output `2008/10/22/2008.10.22_17.00.07-a0ab699f5f99fce8ff49163e87c7590c2c9a66eb.jpg` and logs warning to output with their paths.
@@ -239,7 +238,7 @@ photo-cli archive -i [relative|full folder path] -o [relative|full folder path] 
 12. All photo taken dates and address information are saved in the local SQLite database at the top-most output folder: `photo-cli.sqlite3`, to enable opening photos by their full metadata.
 13. As the `album-name` argument is given with a value of `My-Album` and an album type of `DateRange`, an album is created in the database with the earliest and latest photo taken date, so photographs can later be matched and opened by date range.
 14. As the `auto-reverse-geocode-album` argument is given, albums are created in the database for each reverse geocode location property level, enabling photos to be opened by reverse geocode location. Some of the albums created for the sample photographs are: `Firenze`, `Venezia`, `Italia`, `United Kingdom`.
-15. As the `delete-on-source` argument is given, all source photo files, companion files, and empty directories are deleted after the archiving process completes successfully.
+15. As the `delete-on-source` argument is given, the source files of the archived photos, their companion files, and the folders that held them when they are left empty, are deleted after the archiving process completes successfully. The skipped duplicate (`DSC_1770_(same).jpg`) and files that are not photos (`IMG_1979.xmp`, `IMG_O1979.aae`) stay in the source folder.
 16. Showing all the statistics of the process on the output.
 
 ##### Using `photo-cli list` command to see the `Albums` metadata of the previous output folder
@@ -262,21 +261,20 @@ photo-cli list -i [relative|full folder path] -t 1
 │ Id │ Name             │ Type           │ Created At          │ Configuration                                                                            │
 ├────┼──────────────────┼────────────────┼─────────────────────┼──────────────────────────────────────────────────────────────────────────────────────────┤
 │ 1  │ My-Album         │ UserDefined    │ 2025-07-27 17:07:47 │ {"PhotoIds":[3],"DateRange":{"Start":"2005-08-13T09:47:23","End":"2025-06-03T13:53:36"}} │
-│ 2  │ United Kingdom   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"United Kingdom"}}                          │
-│ 3  │ Kenya-Barut ward │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Kenya-Barut ward"}}                        │
-│ 4  │ España-Madrid    │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"España-Madrid"}}                           │
-│ 5  │ Italia-Arezzo    │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Arezzo"}}                           │
-│ 6  │ Italia-Venezia   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Venezia"}}                          │
-│ 7  │ Italia-Firenze   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Firenze"}}                          │
-│ 8  │ United Kingdom   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"United Kingdom"}}                                         │
-│ 9  │ Kenya            │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"Kenya"}}                                                  │
-│ 10 │ España           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"España"}}                                                 │
-│ 11 │ Italia           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"Italia"}}                                                 │
-│ 12 │ Barut ward       │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Barut ward"}}                                             │
-│ 13 │ Madrid           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Madrid"}}                                                 │
-│ 14 │ Arezzo           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Arezzo"}}                                                 │
-│ 15 │ Venezia          │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Venezia"}}                                                │
-│ 16 │ Firenze          │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Firenze"}}                                                │
+│ 2  │ Kenya-Barut ward │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Kenya-Barut ward"}}                        │
+│ 3  │ España-Madrid    │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"España-Madrid"}}                           │
+│ 4  │ Italia-Arezzo    │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Arezzo"}}                           │
+│ 5  │ Italia-Venezia   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Venezia"}}                          │
+│ 6  │ Italia-Firenze   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"ReverseGeocodeFormatted":"Italia-Firenze"}}                          │
+│ 7  │ United Kingdom   │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"United Kingdom"}}                                         │
+│ 8  │ Kenya            │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"Kenya"}}                                                  │
+│ 9  │ España           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"España"}}                                                 │
+│ 10 │ Italia           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address1":"Italia"}}                                                 │
+│ 11 │ Barut ward       │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Barut ward"}}                                             │
+│ 12 │ Madrid           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Madrid"}}                                                 │
+│ 13 │ Arezzo           │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Arezzo"}}                                                 │
+│ 14 │ Venezia          │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Venezia"}}                                                │
+│ 15 │ Firenze          │ ReverseGeocode │ 2025-07-27 17:07:47 │ {"ReverseGeocode":{"Address2":"Firenze"}}                                                │
 └────┴──────────────────┴────────────────┴─────────────────────┴──────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 </details>
@@ -423,11 +421,11 @@ second(s) between each request
 [17:07:44] Processing target folder: started
 [17:07:45] Processing target folder: finished.
 [17:07:45] Verified all photo files copied successfully by comparing file hashes from original photo files.
-[17:07:45] All files SHA1 hashes written into file: sha1.lst. You may verify yourself with `sha1sum --check sha1.lst` tool in Linux/macOS.
+[17:07:45] All files SHA1 hashes written into file: sha1.lst. You may also verify yourself with `sha1sum --check sha1.lst` tool in Linux/macOS.
 [17:07:45] Writing csv report: started
 [17:07:45] Writing csv report: finished.
                         Statistics
-┌────────────────────────────────────────────────┬───────┐ddress
+┌────────────────────────────────────────────────┬───────┐
 │ Statistic                                      │ Count │
 ├────────────────────────────────────────────────┼───────┤
 │ File System Error(s)                           │ 0     │
@@ -468,12 +466,12 @@ second(s) between each request
 
 1. Gather all photo paths in the source folder within subfolders.
 2. Extract EXIF data of each photograph's taken date and coordinate.
-3. As [the file name strategy](#naming-style---s---naming-style-) is selected as `DateTimeWithSecondsAddress` (which includes the address), the address is built using the [third-party reverse geocode provider](#address-building--reverse-geocoding) `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `city town suburb` for each photograph.
-4. As [the folder process type](#folder-process-type---f---process-type-) is selected as `SubFoldersPreserveFolderHierarchy`, the folder and file hierarchy in the new output folder will be the same.
-5. As [the folder append type](#folder-append-type---a---folder-append-) is selected as `DayRange` and [folder append location](#folder-append-location-type---p---folder-append-location-) is `Prefix`, folder names in the output folder will be created with the same name prefixed with the earliest and latest photograph taken date. For example: `2005.12.14-2008.10.22-Italy album` (original folder name is `Italy album`).
-6. As [the file name strategy](#naming-style---s---naming-style-) is selected as `DateTimeWithSecondsAddress`, each photograph's file name will include the photo taken date combined with the address built from the third-party reverse geocode provider using the photograph's coordinate. For example: `2012.06.22_19.52.31-United Kingdom-Ascot-Sunninghill and Ascot.jpg` (original file name is `GOPR6742.jpg`).
-7. As [no photograph taken date action](#no-photograph-taken-date-action-for-copy-command----t---no-taken-date-) is selected as `InSubFolder` and [no coordinate action](#no-coordinate-action-for-copy-command----c---no-coordinate-) is selected as `InSubFolder`, photographs with no related EXIF data are copied into a subfolder following the original folder hierarchy. For example: `/Italy album/no-address/IMG_2371.jpg` and `/Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg`.
-8. As [verify](#verify---v---verify) is added, it verifies that all photo files were copied successfully by comparing file hashes, guaranteeing that there won't be any corrupted photos caused by disk operation failures.
+3. As [the file name strategy](#naming-style---s---naming-style--required) is selected as `DateTimeWithSecondsAddress` (which includes the address), the address is built using the [third-party reverse geocode provider](#address-building--reverse-geocoding) `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `country city` for each photograph.
+4. As [the folder process type](#folder-process-type---f---process-type--required) is selected as `SubFoldersPreserveFolderHierarchy`, the folder and file hierarchy in the new output folder will be the same.
+5. As [the folder append type](#folder-append-type---a---folder-append-) is selected as `DayRange` and [folder append location](#folder-append-location-type---p---folder-append-location--optional) is `Prefix`, folder names in the output folder will be created with the same name prefixed with the earliest and latest photograph taken date. For example: `2005.12.14-2025.06.03-Italy album` (original folder name is `Italy album`).
+6. As [the file name strategy](#naming-style---s---naming-style--required) is selected as `DateTimeWithSecondsAddress`, each photograph's file name will include the photo taken date combined with the address built from the third-party reverse geocode provider using the photograph's coordinate. For example: `2012.06.22_19.52.31-United Kingdom.jpg` (original file name is `GOPR6742.jpg`).
+7. As [no photograph taken date action](#no-photograph-taken-date-action-for-copy-command----t---no-taken-date--optional) is selected as `InSubFolder` and [no coordinate action](#no-coordinate-action-for-copy-command----c---no-coordinate--optional) is selected as `InSubFolder`, photographs with no related EXIF data are copied into a subfolder following the original folder hierarchy. For example: `/Italy album/no-address/IMG_2371.jpg` and `/Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg`.
+8. As [verify](#verify---v---verify-optional) is added, it verifies that all photo files were copied successfully by comparing file hashes, guaranteeing that there won't be any corrupted photos caused by disk operation failures.
 9. To review all information in one place, a `photo-cli-report.csv` report will be created in the output folder. It can be examined as a [Markdown table](#contents-of-photo-cli-reportcsv-file-in-markdown-table-report-of-copy-command) or [CSV file](#contents-of-photo-cli-reportcsv-file-in-raw-text-format-report-of-copy-command).
 
 #### Contents of `photo-cli-report.csv` File in Markdown Table (report of `copy` command)
@@ -481,25 +479,26 @@ second(s) between each request
 <details>
   <summary>Click to expand</summary>
 
-|PhotoPath                                  |PhotoNewPath                                                                                       |PhotoDateTaken     |ReverseGeocodeFormatted                   |Latitude            |Longitude          |PhotoTakenYear|PhotoTakenMonth|PhotoTakenDay|PhotoTakenHour|PhotoTakenMinute|PhotoTakenSeconds|Address1      |Address2|Address3             |Address4|Address5|Address6|Address7|Address8|
-|-------------------------------------------|---------------------------------------------------------------------------------------------------|-------------------|------------------------------------------|--------------------|-------------------|--------------|---------------|-------------|--------------|----------------|-----------------|--------------|--------|---------------------|--------|--------|--------|--------|--------|
-|/TestImages/DSC_5727.jpg                   |photo-cli-test/2005.08.13_09.47.23-Kenya.jpg                                                       |08/13/2005 09:47:23|Kenya                                     |-0.37129999999999996|36.056416666666664 |2005          |8              |13           |9             |47              |23               |Kenya         |        |                     |        |        |        |        |        |
-|/TestImages/GOPR6742.jpg                   |photo-cli-test/2012.06.22_19.52.31-United Kingdom-Ascot-Sunninghill and Ascot.jpg                  |06/22/2012 19:52:31|United Kingdom-Ascot-Sunninghill and Ascot|51.424838333333334  |-0.6735616666666666|2012          |6              |22           |19            |52              |31               |United Kingdom|Ascot   |Sunninghill and Ascot|        |        |        |        |        |
-|/TestImages/Italy album/DSC03467.jpg       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2005.12.14_14.39.47-Italia-Firenze-Quartiere 1.jpg|12/14/2005 14:39:47|Italia-Firenze-Quartiere 1                |43.78559443333333   |11.234619433333334 |2005          |12             |14           |14            |39              |47               |Italia        |Firenze |Quartiere 1          |        |        |        |        |        |
-|/TestImages/Italy album/GOPR7497.jpg       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.28.39-Italia-Arezzo.jpg             |10/22/2008 16:28:39|Italia-Arezzo                             |43.46744833333334   |11.885126666663888 |2008          |10             |22           |16            |28              |39               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DJI_01732.jpg      |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.29.49-Italia-Arezzo.jpg             |10/22/2008 16:29:49|Italia-Arezzo                             |43.46715666666389   |11.885394999997223 |2008          |10             |22           |16            |29              |49               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/GOPR7496.jpg       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.38.20-Italia-Arezzo.jpg             |10/22/2008 16:38:20|Italia-Arezzo                             |43.467081666663894  |11.884538333330555 |2008          |10             |22           |16            |38              |20               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DJI_01733.jpg      |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.43.21-Italia-Arezzo.jpg             |10/22/2008 16:43:21|Italia-Arezzo                             |43.468365           |11.881634999972222 |2008          |10             |22           |16            |43              |21               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC00001.JPG       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.44.01-Italia-Arezzo.jpg             |10/22/2008 16:44:01|Italia-Arezzo                             |43.46844166666667   |11.881515          |2008          |10             |22           |16            |44              |1                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/IMG_0747.JPG       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.46.53-Italia-Arezzo.jpg             |10/22/2008 16:46:53|Italia-Arezzo                             |43.468243333330555  |11.880171666638889 |2008          |10             |22           |16            |46              |53               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1771.JPG       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.52.15-Italia-Arezzo.jpg             |10/22/2008 16:52:15|Italia-Arezzo                             |43.46725499999722   |11.879213333333334 |2008          |10             |22           |16            |52              |15               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1769.JPG       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.55.37-Italia-Arezzo.jpg             |10/22/2008 16:55:37|Italia-Arezzo                             |43.46601166663889   |11.87911166663889  |2008          |10             |22           |16            |55              |37               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1770.JPG       |photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_17.00.07-Italia-Arezzo-1.jpg           |10/22/2008 17:00:07|Italia-Arezzo                             |43.464455           |11.881478333333334 |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1770_(same).jpg|photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_17.00.07-Italia-Arezzo-2.jpg           |10/22/2008 17:00:07|Italia-Arezzo                             |43.464455           |11.881478333333334 |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/IMG_2371.jpg       |photo-cli-test/Italy album/no-address/IMG_2371.jpg                                                 |07/16/2008 11:33:20|                                          |                    |                   |2008          |7              |16           |11            |33              |20               |              |        |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/DSC_1807.jpg     |photo-cli-test/2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-1.jpg         |04/10/2015 20:12:23|España-Madrid                             |40.44697222222222   |-3.724752777777778 |2015          |4              |10           |20            |12              |23               |España        |Madrid  |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/DSC_1808.jpg     |photo-cli-test/2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-2.jpg         |04/10/2015 20:12:23|España-Madrid                             |40.44697222222222   |-3.724752777777778 |2015          |4              |10           |20            |12              |23               |España        |Madrid  |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/IMG_5397.jpg     |photo-cli-test/Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg                       |                   |                                          |                    |                   |              |               |             |              |                |                 |              |        |                     |        |        |        |        |        |
+|PhotoPath                                  |PhotoNewPath                                                               |PhotoDateTaken     |ReverseGeocodeFormatted|Latitude|Longitude|PhotoTakenYear|PhotoTakenMonth|PhotoTakenDay|PhotoTakenHour|PhotoTakenMinute|PhotoTakenSeconds|Address1      |Address2  |Address3|Address4|Address5|Address6|Address7|Address8|Sha1Hash                                |
+|-------------------------------------------|---------------------------------------------------------------------------|-------------------|-----------------------|--------|---------|--------------|---------------|-------------|--------------|----------------|-----------------|--------------|----------|--------|--------|--------|--------|--------|--------|----------------------------------------|
+|/TestImages/DSC_5727.jpg                   |2005.08.13_09.47.23-Kenya-Barut ward.jpg                                   |08/13/2005 09:47:23|Kenya-Barut ward       |-0.3713 |36.0564  |2005          |8              |13           |9             |47              |23               |Kenya         |Barut ward|        |        |        |        |        |        |5842c73cfdc5f347551bb6016e00c71bb1393169|
+|/TestImages/GOPR6742.jpg                   |2012.06.22_19.52.31-United Kingdom.jpg                                     |06/22/2012 19:52:31|United Kingdom         |51.4248 |-0.6736  |2012          |6              |22           |19            |52              |31               |United Kingdom|          |        |        |        |        |        |        |bb649a18b3e7bb3df3701587a13f833749091817|
+|/TestImages/Spain Journey/IMG_5397.jpg     |Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg              |                   |                       |        |         |              |               |             |              |                |                 |              |          |        |        |        |        |        |        |cf756397cc3ca81b2650c8801fd64e172504015a|
+|/TestImages/Spain Journey/DSC_1807.jpg     |2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-1.jpg|04/10/2015 20:12:23|España-Madrid          |40.447  |-3.7248  |2015          |4              |10           |20            |12              |23               |España        |Madrid    |        |        |        |        |        |        |3907fc960f2873f40c8f35643dd444e0468be131|
+|/TestImages/Spain Journey/DSC_1808.jpg     |2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-2.jpg|04/10/2015 20:12:23|España-Madrid          |40.447  |-3.7248  |2015          |4              |10           |20            |12              |23               |España        |Madrid    |        |        |        |        |        |        |9f4e6d352ec172e1059571250655e376769080fe|
+|/TestImages/Italy album/IMG_2371.jpg       |Italy album/no-address/IMG_2371.jpg                                        |07/16/2008 11:33:20|                       |        |         |2008          |7              |16           |11            |33              |20               |              |          |        |        |        |        |        |        |90d835861e1aa3c829e3ab28a7f01ec3a090f664|
+|/TestImages/Italy album/DSC03467.jpg       |2005.12.14-2025.06.03-Italy album/2005.12.14_14.39.47-Italia-Firenze.jpg   |12/14/2005 14:39:47|Italia-Firenze         |43.7856 |11.2346  |2005          |12             |14           |14            |39              |47               |Italia        |Firenze   |        |        |        |        |        |        |03cb14d5c68beed97cbe73164de9771d537fcd96|
+|/TestImages/Italy album/GOPR7497.jpg       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.28.39-Italia-Arezzo.jpg    |10/22/2008 16:28:39|Italia-Arezzo          |43.4674 |11.8851  |2008          |10             |22           |16            |28              |39               |Italia        |Arezzo    |        |        |        |        |        |        |5d66eec547469a1817bda4abe35c801359b2bb55|
+|/TestImages/Italy album/DJI_01732.jpg      |2005.12.14-2025.06.03-Italy album/2008.10.22_16.29.49-Italia-Arezzo.jpg    |10/22/2008 16:29:49|Italia-Arezzo          |43.4672 |11.8854  |2008          |10             |22           |16            |29              |49               |Italia        |Arezzo    |        |        |        |        |        |        |629b0b141634d6c0906e49af448bec8d755ba32c|
+|/TestImages/Italy album/GOPR7496.jpg       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.38.20-Italia-Arezzo.jpg    |10/22/2008 16:38:20|Italia-Arezzo          |43.4671 |11.8845  |2008          |10             |22           |16            |38              |20               |Italia        |Arezzo    |        |        |        |        |        |        |620d23336a12ab54f9f0190fe93960a4dba2df59|
+|/TestImages/Italy album/DJI_01733.jpg      |2005.12.14-2025.06.03-Italy album/2008.10.22_16.43.21-Italia-Arezzo.jpg    |10/22/2008 16:43:21|Italia-Arezzo          |43.4684 |11.8816  |2008          |10             |22           |16            |43              |21               |Italia        |Arezzo    |        |        |        |        |        |        |3b0a3215b4f66d7ff4804dd223f192c21aee71bc|
+|/TestImages/Italy album/DSC00001.JPG       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.44.01-Italia-Arezzo.jpg    |10/22/2008 16:44:01|Italia-Arezzo          |43.4684 |11.8815  |2008          |10             |22           |16            |44              |1                |Italia        |Arezzo    |        |        |        |        |        |        |d470205a1d331a9d3765b3762b7c954bb8efc6ea|
+|/TestImages/Italy album/IMG_0747.JPG       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.46.53-Italia-Arezzo.jpg    |10/22/2008 16:46:53|Italia-Arezzo          |43.4682 |11.8802  |2008          |10             |22           |16            |46              |53               |Italia        |Arezzo    |        |        |        |        |        |        |f670f2bb6c54898894b06b083185b05086bd4e6e|
+|/TestImages/Italy album/DSC_1771.JPG       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.52.15-Italia-Arezzo.jpg    |10/22/2008 16:52:15|Italia-Arezzo          |43.4673 |11.8792  |2008          |10             |22           |16            |52              |15               |Italia        |Arezzo    |        |        |        |        |        |        |6b89a245809031ecc47789cdeaa332545330fc39|
+|/TestImages/Italy album/DSC_1769.JPG       |2005.12.14-2025.06.03-Italy album/2008.10.22_16.55.37-Italia-Arezzo.jpg    |10/22/2008 16:55:37|Italia-Arezzo          |43.466  |11.8791  |2008          |10             |22           |16            |55              |37               |Italia        |Arezzo    |        |        |        |        |        |        |dd42edcde2433a7df4a3d67bf61944a20884da89|
+|/TestImages/Italy album/DSC_1770.JPG       |2005.12.14-2025.06.03-Italy album/2008.10.22_17.00.07-Italia-Arezzo-1.jpg  |10/22/2008 17:00:07|Italia-Arezzo          |43.4645 |11.8815  |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo    |        |        |        |        |        |        |a0ab699f5f99fce8ff49163e87c7590c2c9a66eb|
+|/TestImages/Italy album/DSC_1770_(same).jpg|2005.12.14-2025.06.03-Italy album/2008.10.22_17.00.07-Italia-Arezzo-2.jpg  |10/22/2008 17:00:07|Italia-Arezzo          |43.4645 |11.8815  |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo    |        |        |        |        |        |        |a0ab699f5f99fce8ff49163e87c7590c2c9a66eb|
+|/TestImages/Italy album/IMG_1979.HEIC      |2005.12.14-2025.06.03-Italy album/2025.06.03_13.53.36-Italia-Venezia.heic  |06/03/2025 13:53:36|Italia-Venezia         |45.4332 |12.3246  |2025          |6              |3            |13            |53              |36               |Italia        |Venezia   |        |        |        |        |        |        |8a45af72730474e22582afbe72f53685d705a72c|
 
 </details>
 
@@ -509,24 +508,25 @@ second(s) between each request
   <summary>Click to expand</summary>
 
 ```csv
-PhotoPath,PhotoNewPath,PhotoDateTaken,ReverseGeocodeFormatted,Latitude,Longitude,PhotoTakenYear,PhotoTakenMonth,PhotoTakenDay,PhotoTakenHour,PhotoTakenMinute,PhotoTakenSeconds,Address1,Address2,Address3,Address4,Address5,Address6,Address7,Address8
-/TestImages/DSC_5727.jpg,photo-cli-test/2005.08.13_09.47.23-Kenya.jpg,08/13/2005 09:47:23,Kenya,-0.37129999999999996,36.056416666666664,2005,8,13,9,47,23,Kenya,,,,,,,
-/TestImages/GOPR6742.jpg,photo-cli-test/2012.06.22_19.52.31-United Kingdom-Ascot-Sunninghill and Ascot.jpg,06/22/2012 19:52:31,United Kingdom-Ascot-Sunninghill and Ascot,51.424838333333334,-0.6735616666666666,2012,6,22,19,52,31,United Kingdom,Ascot,Sunninghill and Ascot,,,,,
-/TestImages/Italy album/DSC03467.jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2005.12.14_14.39.47-Italia-Firenze-Quartiere 1.jpg,12/14/2005 14:39:47,Italia-Firenze-Quartiere 1,43.78559443333333,11.234619433333334,2005,12,14,14,39,47,Italia,Firenze,Quartiere 1,,,,,
-/TestImages/Italy album/GOPR7497.jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.28.39-Italia-Arezzo.jpg,10/22/2008 16:28:39,Italia-Arezzo,43.46744833333334,11.885126666663888,2008,10,22,16,28,39,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DJI_01732.jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.29.49-Italia-Arezzo.jpg,10/22/2008 16:29:49,Italia-Arezzo,43.46715666666389,11.885394999997223,2008,10,22,16,29,49,Italia,Arezzo,,,,,,
-/TestImages/Italy album/GOPR7496.jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.38.20-Italia-Arezzo.jpg,10/22/2008 16:38:20,Italia-Arezzo,43.467081666663894,11.884538333330555,2008,10,22,16,38,20,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DJI_01733.jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.43.21-Italia-Arezzo.jpg,10/22/2008 16:43:21,Italia-Arezzo,43.468365,11.881634999972222,2008,10,22,16,43,21,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC00001.JPG,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.44.01-Italia-Arezzo.jpg,10/22/2008 16:44:01,Italia-Arezzo,43.46844166666667,11.881515,2008,10,22,16,44,1,Italia,Arezzo,,,,,,
-/TestImages/Italy album/IMG_0747.JPG,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.46.53-Italia-Arezzo.jpg,10/22/2008 16:46:53,Italia-Arezzo,43.468243333330555,11.880171666638889,2008,10,22,16,46,53,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1771.JPG,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.52.15-Italia-Arezzo.jpg,10/22/2008 16:52:15,Italia-Arezzo,43.46725499999722,11.879213333333334,2008,10,22,16,52,15,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1769.JPG,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_16.55.37-Italia-Arezzo.jpg,10/22/2008 16:55:37,Italia-Arezzo,43.46601166663889,11.87911166663889,2008,10,22,16,55,37,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1770.JPG,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_17.00.07-Italia-Arezzo-1.jpg,10/22/2008 17:00:07,Italia-Arezzo,43.464455,11.881478333333334,2008,10,22,17,0,7,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1770_(same).jpg,photo-cli-test/2005.12.14-2008.10.22-Italy album/2008.10.22_17.00.07-Italia-Arezzo-2.jpg,10/22/2008 17:00:07,Italia-Arezzo,43.464455,11.881478333333334,2008,10,22,17,0,7,Italia,Arezzo,,,,,,
-/TestImages/Italy album/IMG_2371.jpg,photo-cli-test/Italy album/no-address/IMG_2371.jpg,07/16/2008 11:33:20,,,,2008,7,16,11,33,20,,,,,,,,
-/TestImages/Spain Journey/DSC_1807.jpg,photo-cli-test/2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-1.jpg,04/10/2015 20:12:23,España-Madrid,40.44697222222222,-3.724752777777778,2015,4,10,20,12,23,España,Madrid,,,,,,
-/TestImages/Spain Journey/DSC_1808.jpg,photo-cli-test/2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-2.jpg,04/10/2015 20:12:23,España-Madrid,40.44697222222222,-3.724752777777778,2015,4,10,20,12,23,España,Madrid,,,,,,
-/TestImages/Spain Journey/IMG_5397.jpg,photo-cli-test/Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg,,,,,,,,,,,,,,,,,,
+PhotoPath,PhotoNewPath,PhotoDateTaken,ReverseGeocodeFormatted,Latitude,Longitude,PhotoTakenYear,PhotoTakenMonth,PhotoTakenDay,PhotoTakenHour,PhotoTakenMinute,PhotoTakenSeconds,Address1,Address2,Address3,Address4,Address5,Address6,Address7,Address8,Sha1Hash
+/TestImages/DSC_5727.jpg,2005.08.13_09.47.23-Kenya-Barut ward.jpg,08/13/2005 09:47:23,Kenya-Barut ward,-0.3713,36.0564,2005,8,13,9,47,23,Kenya,Barut ward,,,,,,,5842c73cfdc5f347551bb6016e00c71bb1393169
+/TestImages/GOPR6742.jpg,2012.06.22_19.52.31-United Kingdom.jpg,06/22/2012 19:52:31,United Kingdom,51.4248,-0.6736,2012,6,22,19,52,31,United Kingdom,,,,,,,,bb649a18b3e7bb3df3701587a13f833749091817
+/TestImages/Spain Journey/IMG_5397.jpg,Spain Journey/no-address-and-no-photo-taken-date/IMG_5397.jpg,,,,,,,,,,,,,,,,,,,cf756397cc3ca81b2650c8801fd64e172504015a
+/TestImages/Spain Journey/DSC_1807.jpg,2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-1.jpg,04/10/2015 20:12:23,España-Madrid,40.447,-3.7248,2015,4,10,20,12,23,España,Madrid,,,,,,,3907fc960f2873f40c8f35643dd444e0468be131
+/TestImages/Spain Journey/DSC_1808.jpg,2015.04.10-2015.04.10-Spain Journey/2015.04.10_20.12.23-España-Madrid-2.jpg,04/10/2015 20:12:23,España-Madrid,40.447,-3.7248,2015,4,10,20,12,23,España,Madrid,,,,,,,9f4e6d352ec172e1059571250655e376769080fe
+/TestImages/Italy album/IMG_2371.jpg,Italy album/no-address/IMG_2371.jpg,07/16/2008 11:33:20,,,,2008,7,16,11,33,20,,,,,,,,,90d835861e1aa3c829e3ab28a7f01ec3a090f664
+/TestImages/Italy album/DSC03467.jpg,2005.12.14-2025.06.03-Italy album/2005.12.14_14.39.47-Italia-Firenze.jpg,12/14/2005 14:39:47,Italia-Firenze,43.7856,11.2346,2005,12,14,14,39,47,Italia,Firenze,,,,,,,03cb14d5c68beed97cbe73164de9771d537fcd96
+/TestImages/Italy album/GOPR7497.jpg,2005.12.14-2025.06.03-Italy album/2008.10.22_16.28.39-Italia-Arezzo.jpg,10/22/2008 16:28:39,Italia-Arezzo,43.4674,11.8851,2008,10,22,16,28,39,Italia,Arezzo,,,,,,,5d66eec547469a1817bda4abe35c801359b2bb55
+/TestImages/Italy album/DJI_01732.jpg,2005.12.14-2025.06.03-Italy album/2008.10.22_16.29.49-Italia-Arezzo.jpg,10/22/2008 16:29:49,Italia-Arezzo,43.4672,11.8854,2008,10,22,16,29,49,Italia,Arezzo,,,,,,,629b0b141634d6c0906e49af448bec8d755ba32c
+/TestImages/Italy album/GOPR7496.jpg,2005.12.14-2025.06.03-Italy album/2008.10.22_16.38.20-Italia-Arezzo.jpg,10/22/2008 16:38:20,Italia-Arezzo,43.4671,11.8845,2008,10,22,16,38,20,Italia,Arezzo,,,,,,,620d23336a12ab54f9f0190fe93960a4dba2df59
+/TestImages/Italy album/DJI_01733.jpg,2005.12.14-2025.06.03-Italy album/2008.10.22_16.43.21-Italia-Arezzo.jpg,10/22/2008 16:43:21,Italia-Arezzo,43.4684,11.8816,2008,10,22,16,43,21,Italia,Arezzo,,,,,,,3b0a3215b4f66d7ff4804dd223f192c21aee71bc
+/TestImages/Italy album/DSC00001.JPG,2005.12.14-2025.06.03-Italy album/2008.10.22_16.44.01-Italia-Arezzo.jpg,10/22/2008 16:44:01,Italia-Arezzo,43.4684,11.8815,2008,10,22,16,44,1,Italia,Arezzo,,,,,,,d470205a1d331a9d3765b3762b7c954bb8efc6ea
+/TestImages/Italy album/IMG_0747.JPG,2005.12.14-2025.06.03-Italy album/2008.10.22_16.46.53-Italia-Arezzo.jpg,10/22/2008 16:46:53,Italia-Arezzo,43.4682,11.8802,2008,10,22,16,46,53,Italia,Arezzo,,,,,,,f670f2bb6c54898894b06b083185b05086bd4e6e
+/TestImages/Italy album/DSC_1771.JPG,2005.12.14-2025.06.03-Italy album/2008.10.22_16.52.15-Italia-Arezzo.jpg,10/22/2008 16:52:15,Italia-Arezzo,43.4673,11.8792,2008,10,22,16,52,15,Italia,Arezzo,,,,,,,6b89a245809031ecc47789cdeaa332545330fc39
+/TestImages/Italy album/DSC_1769.JPG,2005.12.14-2025.06.03-Italy album/2008.10.22_16.55.37-Italia-Arezzo.jpg,10/22/2008 16:55:37,Italia-Arezzo,43.466,11.8791,2008,10,22,16,55,37,Italia,Arezzo,,,,,,,dd42edcde2433a7df4a3d67bf61944a20884da89
+/TestImages/Italy album/DSC_1770.JPG,2005.12.14-2025.06.03-Italy album/2008.10.22_17.00.07-Italia-Arezzo-1.jpg,10/22/2008 17:00:07,Italia-Arezzo,43.4645,11.8815,2008,10,22,17,0,7,Italia,Arezzo,,,,,,,a0ab699f5f99fce8ff49163e87c7590c2c9a66eb
+/TestImages/Italy album/DSC_1770_(same).jpg,2005.12.14-2025.06.03-Italy album/2008.10.22_17.00.07-Italia-Arezzo-2.jpg,10/22/2008 17:00:07,Italia-Arezzo,43.4645,11.8815,2008,10,22,17,0,7,Italia,Arezzo,,,,,,,a0ab699f5f99fce8ff49163e87c7590c2c9a66eb
+/TestImages/Italy album/IMG_1979.HEIC,2005.12.14-2025.06.03-Italy album/2025.06.03_13.53.36-Italia-Venezia.heic,06/03/2025 13:53:36,Italia-Venezia,45.4332,12.3246,2025,6,3,13,53,36,Italia,Venezia,,,,,,,8a45af72730474e22582afbe72f53685d705a72c
 ```
 
 </details>
@@ -542,12 +542,12 @@ After archiving our photos like the [first example](#1-archive--index-with-album
 This viewing process is done by running the following single command;
 
 ```
-photo-cli list --input [relative|full existing archive path] --type PhotosByDate --year 2008 --month 10
+photo-cli list --input [relative|full existing archive path] --type PhotosByExactDate --year 2008 --month 10
 ```
 
 Same command with shorter alias of all argument names & values
 ```
-photo-cli list -i [relative|full existing archive path] -t 3 -y 2008 -m 10
+photo-cli list -i [relative|full existing archive path] -t 4 -y 2008 -m 10
 ```
 
 Note: You can also open the photos by geolocation name (if you have used the argument `auto-reverse-geocode-album` while archiving) or by album ID.
@@ -592,7 +592,7 @@ Once connected, ask questions like *"What cities and when did I go to Italy?"*, 
 
 #### How tools map to the SQLite index
 
-Each exposed MCP tool is a typed query against the archive database — `list_photos_by_date_range`, `find_near_location`, `list_albums`, `open_photos_by_album_name`, `view_photo`, and so on. The MCP Inspector view below shows the available tools and their input schemas, which is exactly what the assistant sees when deciding how to answer your question.
+Each exposed MCP tool is a typed query against the archive database — `list_photos_by_date_range`, `find_near_location`, `list_albums`, `open_photos_by_album_name`, `view_photo`, and so on. The Claude Desktop conversation below shows the input schema it loads for `search_photos`, and the answer photo-cli returns.
 
 ![mcp-tools-inspect](docs/screenshots/mcp/tools-inspect.png)
 
@@ -604,7 +604,7 @@ When you ask the assistant to *open* photos rather than just list them, the MCP 
 
 #### See the photos inline in the chat
 
-Ask the assistant to *show* or *view* photos and it reaches for the `view_*` tools instead. These load the matching files, downscale them (max 1280px long edge by default, JPEG quality 80), and return them as inline image blocks that Claude Desktop and claude.ai render right in the conversation — no Preview, and it works on any platform. Multi-photo `view_*` tools are capped (`maxCount`, default 6) so a broad match doesn't dump dozens of images into the model's context; the assistant is told how many matched and can ask for the rest. Use `open_*` when you want the full-resolution original open locally, `view_*` when you just want to see it in the chat.
+Ask the assistant to *show* or *view* photos and it reaches for the `view_*` tools instead. These load the matching files, downscale them (max 1280px long edge by default, JPEG quality 80), and return them as inline image blocks that Claude Desktop and claude.ai render right in the conversation — no Preview needed. JPEG and PNG photos work on any 64-bit platform, HEIC photos on [most of them](#mcp-tools-exposed). Multi-photo `view_*` tools are capped (`maxCount`, default 6) so a broad match doesn't dump dozens of images into the model's context; the assistant is told when more photos matched and can narrow the query or raise `maxCount` (max 20). Use `open_*` when you want the full-resolution original open locally, `view_*` when you just want to see it in the chat.
 
 ### 5. Export all extracted information into a CSV Report With `photo-cli info` Command
 
@@ -613,25 +613,26 @@ Ask the assistant to *show* or *view* photos and it reaches for the `view_*` too
 <details>
   <summary>Click to expand</summary>
 
-|PhotoPath                                  |PhotoNewPath|PhotoDateTaken     |ReverseGeocodeFormatted                   |Latitude            |Longitude          |PhotoTakenYear|PhotoTakenMonth|PhotoTakenDay|PhotoTakenHour|PhotoTakenMinute|PhotoTakenSeconds|Address1      |Address2|Address3             |Address4|Address5|Address6|Address7|Address8|
-|-------------------------------------------|------------|-------------------|------------------------------------------|--------------------|-------------------|--------------|---------------|-------------|--------------|----------------|-----------------|--------------|--------|---------------------|--------|--------|--------|--------|--------|
-|/TestImages/DSC_5727.jpg                   |            |08/13/2005 09:47:23|Kenya                                     |-0.37129999999999996|36.056416666666664 |2005          |8              |13           |9             |47              |23               |Kenya         |        |                     |        |        |        |        |        |
-|/TestImages/GOPR6742.jpg                   |            |06/22/2012 19:52:31|United Kingdom-Ascot-Sunninghill and Ascot|51.424838333333334  |-0.6735616666666666|2012          |6              |22           |19            |52              |31               |United Kingdom|Ascot   |Sunninghill and Ascot|        |        |        |        |        |
-|/TestImages/Italy album/DSC_1770.JPG       |            |10/22/2008 17:00:07|Italia-Arezzo                             |43.464455           |11.881478333333334 |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1771.JPG       |            |10/22/2008 16:52:15|Italia-Arezzo                             |43.46725499999722   |11.879213333333334 |2008          |10             |22           |16            |52              |15               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/IMG_0747.JPG       |            |10/22/2008 16:46:53|Italia-Arezzo                             |43.468243333330555  |11.880171666638889 |2008          |10             |22           |16            |46              |53               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/IMG_2371.jpg       |            |07/16/2008 11:33:20|                                          |                    |                   |2008          |7              |16           |11            |33              |20               |              |        |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1770_(same).jpg|            |10/22/2008 17:00:07|Italia-Arezzo                             |43.464455           |11.881478333333334 |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DJI_01733.jpg      |            |10/22/2008 16:43:21|Italia-Arezzo                             |43.468365           |11.881634999972222 |2008          |10             |22           |16            |43              |21               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC00001.JPG       |            |10/22/2008 16:44:01|Italia-Arezzo                             |43.46844166666667   |11.881515          |2008          |10             |22           |16            |44              |1                |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC_1769.JPG       |            |10/22/2008 16:55:37|Italia-Arezzo                             |43.46601166663889   |11.87911166663889  |2008          |10             |22           |16            |55              |37               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/GOPR7497.jpg       |            |10/22/2008 16:28:39|Italia-Arezzo                             |43.46744833333334   |11.885126666663888 |2008          |10             |22           |16            |28              |39               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DSC03467.jpg       |            |12/14/2005 14:39:47|Italia-Firenze-Quartiere 1                |43.78559443333333   |11.234619433333334 |2005          |12             |14           |14            |39              |47               |Italia        |Firenze |Quartiere 1          |        |        |        |        |        |
-|/TestImages/Italy album/GOPR7496.jpg       |            |10/22/2008 16:38:20|Italia-Arezzo                             |43.467081666663894  |11.884538333330555 |2008          |10             |22           |16            |38              |20               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Italy album/DJI_01732.jpg      |            |10/22/2008 16:29:49|Italia-Arezzo                             |43.46715666666389   |11.885394999997223 |2008          |10             |22           |16            |29              |49               |Italia        |Arezzo  |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/DSC_1807.jpg     |            |04/10/2015 20:12:23|España-Madrid                             |40.44697222222222   |-3.724752777777778 |2015          |4              |10           |20            |12              |23               |España        |Madrid  |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/DSC_1808.jpg     |            |04/10/2015 20:12:23|España-Madrid                             |40.44697222222222   |-3.724752777777778 |2015          |4              |10           |20            |12              |23               |España        |Madrid  |                     |        |        |        |        |        |
-|/TestImages/Spain Journey/IMG_5397.jpg     |            |                   |                                          |                    |                   |              |               |             |              |                |                 |              |        |                     |        |        |        |        |        |
+|PhotoPath                                  |PhotoNewPath|PhotoDateTaken     |ReverseGeocodeFormatted|Latitude|Longitude|PhotoTakenYear|PhotoTakenMonth|PhotoTakenDay|PhotoTakenHour|PhotoTakenMinute|PhotoTakenSeconds|Address1      |Address2  |Address3|Address4|Address5|Address6|Address7|Address8|Sha1Hash|
+|-------------------------------------------|------------|-------------------|-----------------------|--------|---------|--------------|---------------|-------------|--------------|----------------|-----------------|--------------|----------|--------|--------|--------|--------|--------|--------|--------|
+|/TestImages/GOPR6742.jpg                   |            |06/22/2012 19:52:31|United Kingdom         |51.4248 |-0.6736  |2012          |6              |22           |19            |52              |31               |United Kingdom|          |        |        |        |        |        |        |        |
+|/TestImages/DSC_5727.jpg                   |            |08/13/2005 09:47:23|Kenya-Barut ward       |-0.3713 |36.0564  |2005          |8              |13           |9             |47              |23               |Kenya         |Barut ward|        |        |        |        |        |        |        |
+|/TestImages/Spain Journey/IMG_5397.jpg     |            |                   |                       |        |         |              |               |             |              |                |                 |              |          |        |        |        |        |        |        |        |
+|/TestImages/Spain Journey/DSC_1808.jpg     |            |04/10/2015 20:12:23|España-Madrid          |40.447  |-3.7248  |2015          |4              |10           |20            |12              |23               |España        |Madrid    |        |        |        |        |        |        |        |
+|/TestImages/Spain Journey/DSC_1807.jpg     |            |04/10/2015 20:12:23|España-Madrid          |40.447  |-3.7248  |2015          |4              |10           |20            |12              |23               |España        |Madrid    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/IMG_2371.jpg       |            |07/16/2008 11:33:20|                       |        |         |2008          |7              |16           |11            |33              |20               |              |          |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC00001.JPG       |            |10/22/2008 16:44:01|Italia-Arezzo          |43.4684 |11.8815  |2008          |10             |22           |16            |44              |1                |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/IMG_1979.HEIC      |            |06/03/2025 13:53:36|Italia-Venezia         |45.4332 |12.3246  |2025          |6              |3            |13            |53              |36               |Italia        |Venezia   |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC_1770.JPG       |            |10/22/2008 17:00:07|Italia-Arezzo          |43.4645 |11.8815  |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC_1771.JPG       |            |10/22/2008 16:52:15|Italia-Arezzo          |43.4673 |11.8792  |2008          |10             |22           |16            |52              |15               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC_1769.JPG       |            |10/22/2008 16:55:37|Italia-Arezzo          |43.466  |11.8791  |2008          |10             |22           |16            |55              |37               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DJI_01733.jpg      |            |10/22/2008 16:43:21|Italia-Arezzo          |43.4684 |11.8816  |2008          |10             |22           |16            |43              |21               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DJI_01732.jpg      |            |10/22/2008 16:29:49|Italia-Arezzo          |43.4672 |11.8854  |2008          |10             |22           |16            |29              |49               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/GOPR7496.jpg       |            |10/22/2008 16:38:20|Italia-Arezzo          |43.4671 |11.8845  |2008          |10             |22           |16            |38              |20               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC03467.jpg       |            |12/14/2005 14:39:47|Italia-Firenze         |43.7856 |11.2346  |2005          |12             |14           |14            |39              |47               |Italia        |Firenze   |        |        |        |        |        |        |        |
+|/TestImages/Italy album/GOPR7497.jpg       |            |10/22/2008 16:28:39|Italia-Arezzo          |43.4674 |11.8851  |2008          |10             |22           |16            |28              |39               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/IMG_0747.JPG       |            |10/22/2008 16:46:53|Italia-Arezzo          |43.4682 |11.8802  |2008          |10             |22           |16            |46              |53               |Italia        |Arezzo    |        |        |        |        |        |        |        |
+|/TestImages/Italy album/DSC_1770_(same).jpg|            |10/22/2008 17:00:07|Italia-Arezzo          |43.4645 |11.8815  |2008          |10             |22           |17            |0               |7                |Italia        |Arezzo    |        |        |        |        |        |        |        |
 
 </details>
 
@@ -641,24 +642,25 @@ Ask the assistant to *show* or *view* photos and it reaches for the `view_*` too
   <summary>Click to expand</summary>
 
 ```csv
-PhotoPath,PhotoNewPath,PhotoDateTaken,ReverseGeocodeFormatted,Latitude,Longitude,PhotoTakenYear,PhotoTakenMonth,PhotoTakenDay,PhotoTakenHour,PhotoTakenMinute,PhotoTakenSeconds,Address1,Address2,Address3,Address4,Address5,Address6,Address7,Address8
-/TestImages/DSC_5727.jpg,,08/13/2005 09:47:23,Kenya,-0.37129999999999996,36.056416666666664,2005,8,13,9,47,23,Kenya,,,,,,,
-/TestImages/GOPR6742.jpg,,06/22/2012 19:52:31,United Kingdom-Ascot-Sunninghill and Ascot,51.424838333333334,-0.6735616666666666,2012,6,22,19,52,31,United Kingdom,Ascot,Sunninghill and Ascot,,,,,
-/TestImages/Italy album/DSC_1770.JPG,,10/22/2008 17:00:07,Italia-Arezzo,43.464455,11.881478333333334,2008,10,22,17,0,7,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1771.JPG,,10/22/2008 16:52:15,Italia-Arezzo,43.46725499999722,11.879213333333334,2008,10,22,16,52,15,Italia,Arezzo,,,,,,
-/TestImages/Italy album/IMG_0747.JPG,,10/22/2008 16:46:53,Italia-Arezzo,43.468243333330555,11.880171666638889,2008,10,22,16,46,53,Italia,Arezzo,,,,,,
-/TestImages/Italy album/IMG_2371.jpg,,07/16/2008 11:33:20,,,,2008,7,16,11,33,20,,,,,,,,
-/TestImages/Italy album/DSC_1770_(same).jpg,,10/22/2008 17:00:07,Italia-Arezzo,43.464455,11.881478333333334,2008,10,22,17,0,7,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DJI_01733.jpg,,10/22/2008 16:43:21,Italia-Arezzo,43.468365,11.881634999972222,2008,10,22,16,43,21,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC00001.JPG,,10/22/2008 16:44:01,Italia-Arezzo,43.46844166666667,11.881515,2008,10,22,16,44,1,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC_1769.JPG,,10/22/2008 16:55:37,Italia-Arezzo,43.46601166663889,11.87911166663889,2008,10,22,16,55,37,Italia,Arezzo,,,,,,
-/TestImages/Italy album/GOPR7497.jpg,,10/22/2008 16:28:39,Italia-Arezzo,43.46744833333334,11.885126666663888,2008,10,22,16,28,39,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DSC03467.jpg,,12/14/2005 14:39:47,Italia-Firenze-Quartiere 1,43.78559443333333,11.234619433333334,2005,12,14,14,39,47,Italia,Firenze,Quartiere 1,,,,,
-/TestImages/Italy album/GOPR7496.jpg,,10/22/2008 16:38:20,Italia-Arezzo,43.467081666663894,11.884538333330555,2008,10,22,16,38,20,Italia,Arezzo,,,,,,
-/TestImages/Italy album/DJI_01732.jpg,,10/22/2008 16:29:49,Italia-Arezzo,43.46715666666389,11.885394999997223,2008,10,22,16,29,49,Italia,Arezzo,,,,,,
-/TestImages/Spain Journey/DSC_1807.jpg,,04/10/2015 20:12:23,España-Madrid,40.44697222222222,-3.724752777777778,2015,4,10,20,12,23,España,Madrid,,,,,,
-/TestImages/Spain Journey/DSC_1808.jpg,,04/10/2015 20:12:23,España-Madrid,40.44697222222222,-3.724752777777778,2015,4,10,20,12,23,España,Madrid,,,,,,
-/TestImages/Spain Journey/IMG_5397.jpg,,,,,,,,,,,,,,,,,,,
+PhotoPath,PhotoNewPath,PhotoDateTaken,ReverseGeocodeFormatted,Latitude,Longitude,PhotoTakenYear,PhotoTakenMonth,PhotoTakenDay,PhotoTakenHour,PhotoTakenMinute,PhotoTakenSeconds,Address1,Address2,Address3,Address4,Address5,Address6,Address7,Address8,Sha1Hash
+/TestImages/GOPR6742.jpg,,06/22/2012 19:52:31,United Kingdom,51.4248,-0.6736,2012,6,22,19,52,31,United Kingdom,,,,,,,,
+/TestImages/DSC_5727.jpg,,08/13/2005 09:47:23,Kenya-Barut ward,-0.3713,36.0564,2005,8,13,9,47,23,Kenya,Barut ward,,,,,,,
+/TestImages/Spain Journey/IMG_5397.jpg,,,,,,,,,,,,,,,,,,,,
+/TestImages/Spain Journey/DSC_1808.jpg,,04/10/2015 20:12:23,España-Madrid,40.447,-3.7248,2015,4,10,20,12,23,España,Madrid,,,,,,,
+/TestImages/Spain Journey/DSC_1807.jpg,,04/10/2015 20:12:23,España-Madrid,40.447,-3.7248,2015,4,10,20,12,23,España,Madrid,,,,,,,
+/TestImages/Italy album/IMG_2371.jpg,,07/16/2008 11:33:20,,,,2008,7,16,11,33,20,,,,,,,,,
+/TestImages/Italy album/DSC00001.JPG,,10/22/2008 16:44:01,Italia-Arezzo,43.4684,11.8815,2008,10,22,16,44,1,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/IMG_1979.HEIC,,06/03/2025 13:53:36,Italia-Venezia,45.4332,12.3246,2025,6,3,13,53,36,Italia,Venezia,,,,,,,
+/TestImages/Italy album/DSC_1770.JPG,,10/22/2008 17:00:07,Italia-Arezzo,43.4645,11.8815,2008,10,22,17,0,7,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DSC_1771.JPG,,10/22/2008 16:52:15,Italia-Arezzo,43.4673,11.8792,2008,10,22,16,52,15,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DSC_1769.JPG,,10/22/2008 16:55:37,Italia-Arezzo,43.466,11.8791,2008,10,22,16,55,37,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DJI_01733.jpg,,10/22/2008 16:43:21,Italia-Arezzo,43.4684,11.8816,2008,10,22,16,43,21,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DJI_01732.jpg,,10/22/2008 16:29:49,Italia-Arezzo,43.4672,11.8854,2008,10,22,16,29,49,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/GOPR7496.jpg,,10/22/2008 16:38:20,Italia-Arezzo,43.4671,11.8845,2008,10,22,16,38,20,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DSC03467.jpg,,12/14/2005 14:39:47,Italia-Firenze,43.7856,11.2346,2005,12,14,14,39,47,Italia,Firenze,,,,,,,
+/TestImages/Italy album/GOPR7497.jpg,,10/22/2008 16:28:39,Italia-Arezzo,43.4674,11.8851,2008,10,22,16,28,39,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/IMG_0747.JPG,,10/22/2008 16:46:53,Italia-Arezzo,43.4682,11.8802,2008,10,22,16,46,53,Italia,Arezzo,,,,,,,
+/TestImages/Italy album/DSC_1770_(same).jpg,,10/22/2008 17:00:07,Italia-Arezzo,43.4645,11.8815,2008,10,22,17,0,7,Italia,Arezzo,,,,,,,
 ```
 
 </details>
@@ -733,10 +735,10 @@ photo-cli info -a -o photo-info.csv -e 2 -r country city -t 0 -c 0 -z 0
 
 #### Step By Step `photo-cli info` Process
 
-1. As [all folders](#all-folders---a---all-folders-) is selected, all photo paths in the source folder and subfolders are gathered.
+1. As [all folders](#all-folders---a---all-folders--optional) is selected, all photo paths in the source folder and subfolders are gathered.
 2. EXIF data is extracted for each photograph's taken date and coordinate.
-3. As a [third-party reverse geocode](#address-building--reverse-geocoding) is selected, the address is built using `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `city town suburb` for each photograph.
-4. As [no photograph taken date action](#no-photograph-taken-date-action-for-info-command----t---no-taken-date-) and [no coordinate action](#no-coordinate-action-for-info-command----c---no-coordinate-) are both selected as `Continue`, affected photos are listed in the report with empty data.
+3. As a [third-party reverse geocode](#address-building--reverse-geocoding) is selected, the address is built using `OpenStreetMap` with [given administrative levels](#4-building-your-own-address-with-selected-properties) such as `country city` for each photograph.
+4. As [no photograph taken date action](#no-photograph-taken-date-action-for-info-command----t---no-taken-date--optional) and [no coordinate action](#no-coordinate-action-for-info-command----c---no-coordinate--optional) are both selected as `Continue`, affected photos are listed in the report with empty data.
 
 ### 6. Navigate Your Photo Locations on Google Maps & Earth
 
@@ -773,7 +775,7 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 
 ### Prerequisites
 
-- A photo archive folder created with `photo-cli archive` (must contain the `photo-cli.db` SQLite database).
+- A photo archive folder created with `photo-cli archive` (must contain the `photo-cli.sqlite3` SQLite database).
 - .NET runtime available (or use the self-contained executable).
 
 ### MCP Tools Exposed
@@ -799,7 +801,7 @@ Note: You may test commands on [test photographs](docs/test-photographs) which h
 | `view_photos_by_album_id`   | Show photos in an album (by numeric ID) inline in the chat (downscaled). Capped at `maxCount`.       |
 | `view_photos_by_album_name` | Show photos in an album (by name) inline in the chat (downscaled). Capped at `maxCount`.             |
 
-The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview (at most 200 photos at once; on other platforms they report that opening isn't supported). HEIC/HEIF photos are decoded through ImageMagick, and inline copies carry no location or camera metadata. The dotnet tool (and Homebrew) bundles ImageMagick for Apple silicon macOS, Linux x64 and arm64, and Windows x64; the standalone executables and Docker images bundle it for their own platform. Elsewhere the `view_*` tools report HEIC photos as unsupported. Photos over 200 megapixels aren't rendered.
+The `view_*` tools return [MCP image content blocks](https://modelcontextprotocol.io/), which Claude Desktop and claude.ai render directly in the conversation. Images are resized to a max long edge (`maxDimension`, default 1280px, max 2048px) and re-encoded as JPEG (quality 80) so each one stays around 100–200 KB in the response. The `open_*` tools remain for opening full-resolution originals locally in macOS Preview (at most 200 photos at once; on other platforms they report that opening isn't supported). HEIC/HEIF photos are decoded through ImageMagick, and inline copies carry no location or camera metadata. The dotnet tool (and Homebrew) bundles ImageMagick for Apple silicon macOS, Linux x64 and arm64, and Windows x64; the standalone executables and Docker images bundle it for their own platform. Elsewhere the `view_*` tools report HEIC photos as unsupported. On 32-bit systems the dotnet tool can't render any photo, and the `view_*` tools report every photo as unsupported. Photos over 200 megapixels aren't rendered.
 
 Every tool checks its arguments: a date that isn't ISO 8601, a latitude or longitude out of range, or a radius that isn't positive returns an error instead of a broader query. `search_photos` and `find_near_location` return at most 500 results, and the `list_photos_*` tools list at most 500 photos in date order, saying when more matched. The list, view and open tools read only the photos they return from the database, not every photo that matches.
 
@@ -891,7 +893,7 @@ photo-cli help mcp
 
 | Argument                 | Short | Description                                                                                             |
 |--------------------------|-------|---------------------------------------------------------------------------------------------------------|
-| `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to current directory. |
+| `--input`                | `-i`  | Archive folder path containing the photo-cli database to expose via MCP. Defaults to the `ArchivePath` setting, then to the current directory. |
 | `--custom-database-path` | `-j`  | Custom file system path directly to the SQLite database file, bypassing the default location within the archive folder. |
 
 The server opens the database read-only: it never creates, migrates or changes it. It doesn't start, and writes why to standard error, when the database file doesn't exist (exit code `NoArchiveDatabaseFound`), when the database isn't one this version can read (`ArchiveDatabaseIncompatible`: run `photo-cli archive` with the current version to upgrade an older archive), when another program such as a running `photo-cli archive` keeps it locked (`ArchiveDatabaseLocked`: try again when it ends), or when the settings are invalid (`AppSettingsInvalidFile`). The `open_*` tools use the viewer command of your settings (`MacOsCommand`, `MacOsArgumentPrefix`).
@@ -945,7 +947,7 @@ photo-cli archive --input [relative|full folder path] --output [relative|full fo
 #### Opening Photos By Some Metadata Filter on Preview App
 
 ```
-photo-cli list --input [relative|full existing archive path] --type PhotosByDate --year 2008 --month 10
+photo-cli list --input [relative|full existing archive path] --type PhotosByExactDate --year 2008 --month 10
 ```
 
 
@@ -1066,12 +1068,14 @@ Most cameras and cell phones have a [GPS](https://en.wikipedia.org/wiki/Global_P
 
 ## Supported Photo Types
 
-With the default settings, `jpg`, `jpeg`, `heic`, and `png` photo files are supported. Since this tool internally uses the [MetadataExtractor](https://www.nuget.org/packages/MetadataExtractor/) package to extract image EXIF data, you can extend the supported formats to include any [MetadataExtractor supported files](https://github.com/drewnoakes/metadata-extractor-dotnet?tab=readme-ov-file#features) by using the [settings verb's set action](#setting-a-single-value).
+With the default settings, `jpg`, `jpeg`, `heic`, `png`, and `hif` photo files are supported. Since this tool internally uses the [MetadataExtractor](https://www.nuget.org/packages/MetadataExtractor/) package to extract image EXIF data, you can extend the supported formats to include any [MetadataExtractor supported files](https://github.com/drewnoakes/metadata-extractor-dotnet?tab=readme-ov-file#features) by using the [settings verb's set action](#setting-a-single-value).
 
 #### Setting Supported Extensions Example
 ```
-settings -k SupportedExtensions -v jpg,ext1,ext2,ext3
+photo-cli settings -k SupportedExtensions -v jpg,jpeg,heic,png,hif,ext1,ext2,ext3
 ```
+
+The value replaces the whole list, so keep the default extensions you still need.
 
 ## Processing Companion Files
 
@@ -1081,7 +1085,7 @@ You can extend this companion extension by using [settings verb's set action](#s
 
 #### Setting Companion Extensions Example
 ```
-settings -k CompanionExtensions -v mov,ext1,ext2,ext3
+photo-cli settings -k CompanionExtensions -v mov,ext1,ext2,ext3
 ```
 
 ## Address Building & Reverse Geocoding
@@ -1134,10 +1138,10 @@ There are two ways to understand the reverse geocoding response.
 
 `photo-cli` has a feature to extract and list the response of each reverse geocode provider. If you are using a reverse geocode provider that needs an API key, first you need to get it from the provider and [set API key](#2-setting-api-key).
 
-Listing Reverse Geocode Response. Ref: [reverse geocode provider command line arguments](#reverse-geocode-provider---e---reverse-geocode-)
+Listing Reverse Geocode Response. Ref: [reverse geocode provider command line arguments](#reverse-geocode-provider---e---reverse-geocode--optional)
 
 ```
-photo-cli address --input [input-file.jpg] --reverse-geocode [selected-reverse-geocode-provider]`
+photo-cli address --input [input-file.jpg] --reverse-geocode [selected-reverse-geocode-provider]
 ```
 
 For example, a photo was taken on Anıtkabir(place), Çankaya(town), Ankara(city), Turkey(country) with coordinate as `39.925054` and longitude
@@ -1193,20 +1197,6 @@ postal_code: 06570
 street_number: 108
 ```
 
-##### Map Quest
-
-```
-photo-cli address -i DSC_7082.jpg -e 4
-```
-
-```
-CountryCode: tr
-Country: Türkiye
-City: Ankara
-Postcode: 06580
-Suburb: Mebusevleri Mahallesi
-```
-
 ##### Location Iq
 
 ```
@@ -1235,7 +1225,7 @@ of the administrative level you want to build an address for each photograph.
 
 To trigger HTTP files you may use [Visual Studio Code](https://code.visualstudio.com/) with the extension [REST Client](https://marketplace.visualstudio.com/items?itemName=humao.rest-client) or any IntelliJ IDEs.
 
-You may replace `{{ApiKey}}` in the address with your API key or you can use the IntelliJ environment variable file.
+You may replace `{{BigDataCloud-ApiKey}}`, `{{GoogleMaps-ApiKey}}` or `{{LocationIq-ApiKey}}` in the address with your API key or you can use the IntelliJ environment variable file.
 
 | Reverse Geocode Provider                                                                         | HTTP File                                                              |
 |--------------------------------------------------------------------------------------------------|------------------------------------------------------------------------|
@@ -1385,7 +1375,7 @@ Since coordinates that are close together yield very similar reverse geocode res
 
 For example, the original coordinate `39.92501234567890, 32.83471234567890` will be interpreted as `39.9250, 32.8347` internally before sending the request.
 
-If you need more precise results in your reverse geocode responses, you can increase this value on [settings](#settings) with a key of `CoordinatePrecision`.
+If you need more precise results in your reverse geocode responses, you can increase this value (up to `15`) on [settings](#settings) with a key of `CoordinatePrecision`.
 
 ## Usages
 
@@ -1609,12 +1599,12 @@ photo-cli copy --process-type SubFoldersPreserveFolderHierarchy --folder-append 
 │   ├── Italia-Arezzo-2008.10.22-19.jpg
 │   └── Italia-Firenze-Quartiere 1-2005.12.14.jpg
 ├── 2015.04.10-2015.04.10-Spain Journey
-│   ├── España-Madrid-2015.04.10-1.jpg
-│   ├── España-Madrid-2015.04.10-2.jpg
+│   ├── España-Madrid-Moncloa-Aravaca-2015.04.10-1.jpg
+│   ├── España-Madrid-Moncloa-Aravaca-2015.04.10-2.jpg
 │   └── IMG_5397.jpg
-├── Kenya-2005.08.13.jpg
+├── Kenya-Barut ward-2005.08.13.jpg
 ├── photo-cli-report.csv
-└── United Kingdom-Ascot-Sunninghill and Ascot-2012.06.22.jpg
+└── United Kingdom-Sunninghill and Ascot-2012.06.22.jpg
 
 2 directories, 18 files
 </pre>
@@ -1682,14 +1672,14 @@ photo-cli copy --process-type SubFoldersPreserveFolderHierarchy --naming-style A
 │   ├── Italia-Firenze-Quartiere 1-2005.12.14_14.39.47.jpg
 │   └── no-address
 │       └── IMG_2371.jpg
-├── Kenya-2005.08.13_09.47.23.jpg
+├── Kenya-Barut ward-2005.08.13_09.47.23.jpg
 ├── photo-cli-report.csv
 ├── Spain Journey
-│   ├── España-Madrid-2015.04.10_20.12.23-1.jpg
-│   ├── España-Madrid-2015.04.10_20.12.23-2.jpg
+│   ├── España-Madrid-Moncloa-Aravaca-2015.04.10_20.12.23-1.jpg
+│   ├── España-Madrid-Moncloa-Aravaca-2015.04.10_20.12.23-2.jpg
 │   └── no-address-and-no-photo-taken-date
 │       └── IMG_5397.jpg
-└── United Kingdom-Ascot-Sunninghill and Ascot-2012.06.22_19.52.31.jpg
+└── United Kingdom-Sunninghill and Ascot-2012.06.22_19.52.31.jpg
 
 4 directories, 18 files
 </pre>
@@ -1745,8 +1735,9 @@ photo-cli copy --process-type FlattenAllSubFolders --group-by AddressHierarchy -
 <pre>
 ├── España
 │   └── Madrid
-│       ├── 2015.04.10-España-Madrid-1.jpg
-│       └── 2015.04.10-España-Madrid-2.jpg
+│       └── Moncloa-Aravaca
+│           ├── 2015.04.10-España-Madrid-Moncloa-Aravaca-1.jpg
+│           └── 2015.04.10-España-Madrid-Moncloa-Aravaca-2.jpg
 ├── Italia
 │   ├── Arezzo
 │   │   ├── 2008.10.22-Italia-Arezzo-10.jpg
@@ -1763,17 +1754,17 @@ photo-cli copy --process-type FlattenAllSubFolders --group-by AddressHierarchy -
 │       └── Quartiere 1
 │           └── 2005.12.14-Italia-Firenze-Quartiere 1.jpg
 ├── Kenya
-│   └── 2005.08.13-Kenya.jpg
+│   └── Barut ward
+│       └── 2005.08.13-Kenya-Barut ward.jpg
 ├── no-address
 │   ├── IMG_2371.jpg
 │   └── IMG_5397.jpg
 ├── photo-cli-report.csv
 └── United Kingdom
-    └── Ascot
-        └── Sunninghill and Ascot
-            └── 2012.06.22-United Kingdom-Ascot-Sunninghill and Ascot.jpg
+    └── Sunninghill and Ascot
+        └── 2012.06.22-United Kingdom-Sunninghill and Ascot.jpg
 
-11 directories, 18 files
+12 directories, 18 files
 </pre>
 </td>
 </tr>
@@ -1806,7 +1797,7 @@ photo-cli help archive
   <summary>Click to expand</summary>
 
 ```
-  -o, --output                        (Required) File system path to create new organized folder.
+  -o, --output                        (Required, unless the `ArchivePath` setting is saved) File system path to create new organized folder.
 
                                       A new folder hierarchy will be created on that location with new file names.
 
@@ -1814,19 +1805,19 @@ photo-cli help archive
 
   -i, --input                         File system path to read & copy photos from.
 
-                                      There will be no modification on the input path.
+                                      There will be no modification on the input path, unless `photo-cli archive` is used with `--delete-on-source`.
 
                                       If not given, default value would be the current executing folder.
 
-  -d, --dry-run                       (Optional) Simulate the same process without writing to the output folder. (no extra parameter needed)
+  -d, --dry-run                       (Optional) Simulate the same process without copying any photo. (no extra parameter needed)
 
   -x, --invalid-format                (Optional) Action to do when a photo format is invalid.
 
                                       Continue: 0 [default]
-                                      Processes and creates output all files including those with invalid or unrecognized formats without any special handling or filtering.
+                                      Processes and archives all files including those with invalid or unrecognized formats without any special handling or filtering.
 
                                       PreventProcess: 1
-                                      Stops the entire info operation if any files with invalid photo format are found, returning an error exit code.
+                                      Stops the entire archive operation if any files with invalid photo format are found, returning an error exit code.
 
   -t, --no-taken-date                 (Optional) Action to do when a photo with a no taken date.
 
@@ -1852,7 +1843,8 @@ photo-cli help archive
                                       Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.
 
                                       DateRange: 2
-                                      Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information.
+                                      Links photos to an album using the date range derived from the photos' taken dates. Photos without a taken date are linked individually; at
+                                      least one photo needs a taken date.
 
 
   -a, --album-name                    (Optional) Album name to create a new one for currently archiving photos.
@@ -1870,9 +1862,11 @@ photo-cli help archive
                                       For example if you use reverse geocode properties are country, city each archive operation, you could have albums for each country and
                                       city variants.
 
-  -f, --delete-on-source              (Optional) [Dangerous parameter] Deleting the source folder on successful archive operation.
+  -f, --delete-on-source              (Optional) [Dangerous parameter] Deletes the source files of the photos archived by this run with their companion files, and the folders that
+                                      held them when they are left empty, after a successful archive operation. Duplicates, photos that were already in the archive and other files
+                                      stay.
 
-  -e, --reverse-geocode               (Optional) Third-party provider to resolve photo taken address by photo's coordinates.
+  -e, --reverse-geocode               (Optional, required for `photo-cli address`) Third-party provider to resolve photo taken address by photo's coordinates.
                                       Disabled: 0 [default]
                                       Not using any reverse geocode provider.
 
@@ -1914,8 +1908,7 @@ photo-cli help archive
 
   -r, --openstreetmap-properties      (Optional) OpenStreetMap properties separated with space.
 
-                                      To see which level correspond to which address level, you may use `photo-cli address` to see the full response returned from OpenStreetMap
-                                      provider.
+                                      To see the property names you can use, run `photo-cli address` with `--type AllAvailableProperties`.
 
   -q, --locationiq-key                (Optional) API key needed to use LocationIq.
 
@@ -1941,6 +1934,9 @@ photo-cli help archive
 
                                       PreventProcess: 1
                                       Stops the process if any photo is missing reverse geocode data.
+
+
+  -j, --custom-database-path          (Optional) Custom file system path directly to the SQLite database file, bypassing the default database location within the archive folder.
 ```
 </details>
 
@@ -2037,8 +2033,8 @@ photo-cli help copy
                                     Processes only photos directly within the
                                     specified folder without scanning any
                                     subfolders; all files must be located in the
-                                    source path root, and folder append/grouping
-                                    options cannot be used.
+                                    source path root, and folder append options
+                                    cannot be used.
 
                                     SubFoldersPreserveFolderHierarchy: 2
                                     Processes the folder and all its subfolders
@@ -2159,14 +2155,15 @@ photo-cli help copy
   -i, --input                       File system path to read & copy photos from.
 
                                     There will be no modification on the input
-                                    path.
+                                    path, unless `photo-cli archive` is used
+                                    with `--delete-on-source`.
 
                                     If not given, default value would be the
                                     current executing folder.
 
   -d, --dry-run                     (Optional) Simulate the same process without
-                                    writing to the output folder. (no extra
-                                    parameter needed)
+                                    copying any photo. (no extra parameter
+                                    needed)
 
   -g, --group-by                    (Optional) Grouping photos by hierarchical
                                     directories in file system by EXIF data.
@@ -2269,8 +2266,9 @@ photo-cli help copy
                                     prevent processing if it's exceeding the
                                     range.
 
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2339,10 +2337,9 @@ photo-cli help copy
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2395,57 +2392,67 @@ photo-cli help list
   <summary>Click to expand</summary>
 
 ```
-  -t, --type          (Optional) Listing type for archive folder
+  -t, --type                    (Optional) Listing type for archive folder
 
-                      Summary: 0 [default] - Shows total counts of albums,
-                      photos, and reverse geocode cache entries
+                                Summary: 0 [default] - Shows total counts of
+                                albums, photos, and reverse geocode cache
+                                entries
 
-                      Albums: 1 - Lists all albums with their id, name, type,
-                      creation date, and configuration
+                                Albums: 1 - Lists all albums with their id,
+                                name, type, creation date, and configuration
 
-                      PhotosByAlbumId: 2 - Lists or opens photos belonging to a
-                      specific album by the ID (requires `--id`)
+                                PhotosByAlbumId: 2 - Lists or opens photos
+                                belonging to a specific album by the ID
+                                (requires `--id`)
 
-                      PhotosByAlbumName: 3 - Lists or opens photos belonging to
-                      a specific album by album name (requires `--name`)
+                                PhotosByAlbumName: 3 - Lists or opens photos
+                                belonging to a specific album by album name
+                                (requires `--name`)
 
-                      PhotosByExactDate: 4 - Lists or opens photos filtered by
-                      date (optionally filtered by `--year`, `--month`, `--day`)
+                                PhotosByExactDate: 4 - Lists or opens photos
+                                filtered by date (optionally filtered by
+                                `--year`, `--month`, `--day`)
 
-                      PhotosByDateRange: 5 - Lists or opens photos within a date
-                      range (requires `--start-date` and `--end-date`)
+                                PhotosByDateRange: 5 - Lists or opens photos
+                                within a date range (requires `--start-date`
+                                and/or `--end-date`)
 
-  -i, --input         Archive path to list & open photos from.
-                      Default current executing folder)
+  -i, --input                   Archive path to list & open photos from.
+                                Default: the `ArchivePath` setting, then the
+                                current executing folder.
 
-  -n, --id            (Optional) Album ID to be used while using the list type
-                      of `PhotosByAlbumId`
+  -n, --id                      (Optional) Album ID to be used while using the
+                                list type of `PhotosByAlbumId`
 
-  -a, --name          (Optional) Album name to be used while using the list type
-                      of `PhotosByAlbumName`
+  -a, --name                    (Optional) Album name to be used while using the
+                                list type of `PhotosByAlbumName`
 
-  -y, --year          (Optional) Year as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -y, --year                    (Optional) Year as number to be used while using
+                                the list type of `PhotosByExactDate`
 
-  -m, --month         (Optional) Month as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -m, --month                   (Optional) Month as number to be used while
+                                using the list type of `PhotosByExactDate`
 
-  -d, --day           (Optional) Day as number to be used while using the list
-                      type of `PhotosByExactDate`
+  -d, --day                     (Optional) Day as number to be used while using
+                                the list type of `PhotosByExactDate`
 
-  -s, --start-date    (Optional) Start date (inclusive) to be used while using
-                      the list type of `PhotosByDateRange`
+  -s, --start-date              (Optional) Start date (inclusive) to be used
+                                while using the list type of `PhotosByDateRange`
 
-  -e, --end-date      (Optional) End date (inclusive) to be used while using the
-                      list type of `PhotosByDateRange`
+  -e, --end-date                (Optional) End date (inclusive) to be used while
+                                using the list type of `PhotosByDateRange`
 
-  -r, --raw           (Optional) Listing photo paths each on new line instead of
-                      trying to open the default OS app while using the list
-                      type of `PhotosByAlbum` or `PhotosByExactDate`.
+  -r, --raw                     (Optional) Listing photo paths each on new line
+                                instead of trying to open the default OS app
+                                while using one of the `PhotosBy...` list types.
 
-  --help              Display this help screen.
+  -j, --custom-database-path    (Optional) Custom file system path directly to
+                                the SQLite database file, bypassing the default
+                                database location within the archive folder.
 
-  --version           Display version information.
+  --help                        Display this help screen.
+
+  --version                     Display version information.
 
 NOTES:
 - Instead of option names (for ex: DateTimeWithMinutes), you may use options
@@ -2540,7 +2547,8 @@ photo-cli help info
   -i, --input                       File system path to read & copy photos from.
 
                                     There will be no modification on the input
-                                    path.
+                                    path, unless `photo-cli archive` is used
+                                    with `--delete-on-source`.
 
                                     If not given, default value would be the
                                     current executing folder.
@@ -2588,8 +2596,9 @@ photo-cli help info
                                     photos without a coordinate are found,
                                     returning an error exit code.
 
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2658,10 +2667,9 @@ photo-cli help info
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2714,16 +2722,12 @@ photo-cli help address
   <summary>Click to expand</summary>
 
 ```
-  -i, --input                       File system path to read & copy photos from.
+  -i, --input                       (Required) File path of the photo to get the
+                                    address of (`jpg`, `jpeg`, `heic` or `hif`).
 
-                                    There will be no modification on the input
-                                    path.
-
-                                    If not given, default value would be the
-                                    current executing folder.
-
-  -e, --reverse-geocode             (Optional) Third-party provider to resolve
-                                    photo taken address by photo's coordinates.
+  -e, --reverse-geocode             (Optional, required for `photo-cli address`)
+                                    Third-party provider to resolve photo taken
+                                    address by photo's coordinates.
                                     Disabled: 0 [default]
                                     Not using any reverse geocode provider.
 
@@ -2754,9 +2758,9 @@ photo-cli help address
                                     both free and paid tiers.
                                     https://locationiq.com/
 
-  -t, --type                        (Required) Response list detail level.
+  -t, --type                        (Optional) Response list detail level.
 
-                                    AllAvailableProperties: 0
+                                    AllAvailableProperties: 0 [default]
                                     Lists all structured address properties
                                     available from the reverse geocode provider
                                     response (e.g., country, region, city,
@@ -2815,10 +2819,9 @@ photo-cli help address
   -r, --openstreetmap-properties    (Optional) OpenStreetMap properties
                                     separated with space.
 
-                                    To see which level correspond to which
-                                    address level, you may use `photo-cli
-                                    address` to see the full response returned
-                                    from OpenStreetMap provider.
+                                    To see the property names you can use, run
+                                    `photo-cli address` with `--type
+                                    AllAvailableProperties`.
 
   -q, --locationiq-key              (Optional) API key needed to use LocationIq.
 
@@ -2875,9 +2878,9 @@ photo-cli help settings
 
 Used in: `archive`, `copy`, `info`, `address` verbs.
 
-File system path to read & copy photos from. (there will be no modification on the input path)
+File system path to read & copy photos from. (there will be no modification on the input path, unless `archive` is used with `--delete-on-source`)
 
-Default: working directory
+Default: working directory. For `address` it is required, and is the path of one photo (`jpg`, `jpeg`, `heic` or `hif`).
 
 #### Output Path ( -o, --output ) [required]
 
@@ -2886,6 +2889,8 @@ Used in: `archive`, `copy`, `info` verbs.
 ##### For `archive` & `copy` verbs
 File system path to create a new organized folder. A new folder hierarchy will be created on that location with new file names. (will create folder if not exist)
 
+`archive` can leave it out when the `ArchivePath` [setting](#settings-1) is saved.
+
 ##### For `info` verb
 File system path to write a report (CSV) file.
 
@@ -2893,13 +2898,13 @@ File system path to write a report (CSV) file.
 
 Used in: `archive`, `copy` verbs.
 
-Simulate the same process without writing to the output folder. (no extra parameter needed)
+Simulate the same process without copying any photo. (no extra parameter needed) `copy` writes its report as `photo-cli-dry-run.csv` into the working directory. `archive` with an album option or a reverse geocode provider creates `photo-cli.sqlite3` in the output folder when there is none: no photo or album is added to it, but the reverse geocode responses are kept there for the next run.
 
 #### Reverse Geocode Provider ( -e, --reverse-geocode ) [optional]
 
 Used in: `archive`, `copy`, `info`, `address` verbs.
 
-Third-party provider to resolve photo taken address by photo's coordinates.
+Third-party provider to resolve photo taken address by photo's coordinates. Required for `address`.
 
 | Option                  | Value | Description                                                                                                                   |
 |-------------------------|-------|-------------------------------------------------------------------------------------------------------------------------------|
@@ -2943,7 +2948,7 @@ Must be used when `BigDataCloud` is selected as reverse geocode provider. Big Da
 
 #### OpenStreetMap Properties ( -r, --openstreetmap-properties ) [optional]
 
-Must be used when any of `OpenStreetMapFoundation`, `LocationIq` is selected as reverse geocode provider. OpenStreetMap properties separated with space. ( To see which level correspond to which address level, you may use `photo-cli address` to see the full response returned from OpenStreetMap provider. )
+Must be used when any of `OpenStreetMapFoundation`, `LocationIq` is selected as reverse geocode provider. OpenStreetMap properties separated with space. ( To see the property names you can use, run `photo-cli address` with `--type AllAvailableProperties`. )
 
 #### Google Maps Address Types ( -m, --googlemaps-types ) [optional]
 
@@ -2952,6 +2957,25 @@ Must be used when `GoogleMaps` selected as reverse geocode provider. Google Maps
 #### Has Paid License ( -h, --has-paid-license ) [optional]
 
 Bypass the free rate limit if you have paid license. (For `LocationIq` reverse geocode provider)
+
+#### Language ( -l, --language ) [optional]
+
+Used in: `archive`, `copy`, `info`, `address` verbs.
+
+Language/culture value to get localized address result, for the [BigDataCloud](https://www.bigdatacloud.com/supported-languages/) and [GoogleMaps](https://developers.google.com/maps/faq#languagesupport) reverse geocode providers.
+
+#### Invalid Format Action ( -x, --invalid-format ) [optional]
+
+Used in: `archive`, `copy`, `info` verbs.
+
+Action to take when a photo format is invalid.
+
+| Option             | Value       | Description                                                                                                        |
+|--------------------|-------------|--------------------------------------------------------------------------------------------------------------------|
+| Continue (default) | 0 (default) | Processes all files including those with invalid or unrecognized formats without any special handling or filtering. |
+| PreventProcess     | 1           | Stops the entire operation if any files with invalid photo format are found, returning an error exit code.         |
+| DontCopyToOutput   | 2           | Only for `copy`. Excludes files with invalid photo format from the output.                                         |
+| InSubFolder        | 3           | Only for `copy`. Groups files with invalid photo format into a separate subfolder.                                 |
 
 ### Archive Verb Arguments
 
@@ -2962,15 +2986,15 @@ Whether you want to link photos as album by picking the album type. Photos are a
 | Option     | Value | Description                                                                                                                             |
 |------------|-------|-----------------------------------------------------------------------------------------------------------------------------------------|
 | Individual | 1     | Links each photo individually to an album. Each photo is associated with the album regardless of when it was taken.                     |
-| DateRange  | 2     | Links photos to an album using the date range derived from the photos' taken dates. Requires all photos to have valid date information. |
+| DateRange  | 2     | Links photos to an album using the date range derived from the photos' taken dates. Photos without a taken date are linked individually; at least one photo needs a taken date. |
 
 #### New Album Name to Link Photos ( -a, --album-name ) [optional]
 
-Album name to create a new one for currently archiving photos. Can use with [Album Type](#--y---album-type-) by values of `Individual` & `DateRange`.
+Album name to create a new one for currently archiving photos. Can use with [Album Type](#album-type---y---album-type--optional) by values of `Individual` & `DateRange`.
 
 #### Update/Append/Link Photos to Album by ID ( -p, --update-album ) [optional]
 
-Existing Album ID number value to link currently archiving photos. Can use with [AlbumType](#--y---album-type-) by values of `Individual` or `DateRange`. Album IDs can be listed by `photo-cli list --type Albums`.
+Existing Album ID number value to link currently archiving photos. Can use with [AlbumType](#album-type---y---album-type--optional) by values of `Individual` or `DateRange`. Album IDs can be listed by `photo-cli list --type Albums`.
 
 #### Auto Reverse Geocode Album on Each Property ( -s, --auto-reverse-geocode-album ) [optional]
 
@@ -2978,7 +3002,7 @@ Automatically linking photos to an album (creating or using existing) for each r
 
 #### Delete Input/Source Photos  ( -f, --delete-on-source ) [optional]
 
-Dangerous parameter, deleting the source folder on successful archive operation.
+Dangerous parameter, deletes the source files of the photos archived by this run with their companion files, and the folders that held them when they are left empty, after a successful archive operation. Duplicates, photos that were already in the archive and other files stay.
 
 #### No Photograph Taken Date Action [for `archive` command ] ( -t, --no-taken-date ) [optional]
 
@@ -3008,7 +3032,7 @@ Custom file system path directly to the SQLite database file, bypassing the defa
 
 Strategy for reading photos from the input folder. You can read only a single folder (not reading any subfolders), keep your input folder hierarchy on the output, or flatten all subfolders into a single folder.
 
-You must select folder process behavior to whether to use the original folder hierarchy or flatten into single folder/grouped folder by [Group By Folder](#group-by-folder---g---group-by-).
+You must select folder process behavior to whether to use the original folder hierarchy or flatten into single folder/grouped folder by [Group By Folder](#group-by-folder---g---group-by--optional).
 
 | Option                            | Value | Description                                                                                                                                    |
 |-----------------------------------|-------|------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -3036,7 +3060,7 @@ While copying to a new-organized folder, you must select one of these file namin
 
 #### Folder Append Type ( -a, --folder-append )
 
-Optional use for `copy` verb. While copying to a new organized folder (you should select [Folder Process Type](#folder-process-type---f---process-type-) as `SubFoldersPreserveFolderHierarchy`), you may select one of these folder naming strategies. Must be used with [Folder Append Location Type](#folder-append-location-type---p---folder-append-location-)
+Optional use for `copy` verb. While copying to a new organized folder (you should select [Folder Process Type](#folder-process-type---f---process-type--required) as `SubFoldersPreserveFolderHierarchy`), you may select one of these folder naming strategies. Must be used with [Folder Append Location Type](#folder-append-location-type---p---folder-append-location--optional)
 
 | Option                 | Value | Description                                                                                                         |
 |------------------------|-------|---------------------------------------------------------------------------------------------------------------------|
@@ -3048,7 +3072,7 @@ Optional use for `copy` verb. While copying to a new organized folder (you shoul
 
 #### Folder Append Location Type ( -p, --folder-append-location ) [optional]
 
-While copying to a new organized folder (you should select [Folder Process Type](#folder-process-type---f---process-type-) as `SubFoldersPreserveFolderHierarchy`), you may select one of these folder naming strategies. Must be used with [Folder Append Location](#folder-append-type---a---folder-append-)
+While copying to a new organized folder (you should select [Folder Process Type](#folder-process-type---f---process-type--required) as `SubFoldersPreserveFolderHierarchy`), you may select one of these folder naming strategies. Must be used with [Folder Append Location](#folder-append-type---a---folder-append-)
 
 | Option | Value | Description                                                 |
 |--------|-------|-------------------------------------------------------------|
@@ -3067,9 +3091,11 @@ Groups photos into directories in the file system by EXIF data.
 | AddressFlat      | 4     | Groups photos into a single flat directory named after the formatted reverse geocode address.              |
 | AddressHierarchy | 5     | Groups photos into a hierarchical directory structure with one folder level per reverse geocode component. |
 
+`AddressFlat` and `AddressHierarchy` need a [reverse geocode provider](#reverse-geocode-provider---e---reverse-geocode--optional).
+
 #### Number Naming Text Style ( -n, --number-style ) [required]
 
-Number naming strategy must be selected when using [Naming Style](#naming-style---s---naming-style-) as `Numeric` or when numbering photos that would otherwise share the same name.
+Number naming strategy must be selected when using [Naming Style](#naming-style---s---naming-style--required) as `Numeric` or when numbering photos that would otherwise share the same name.
 
 | Option                | Value | Description                                                                                                                                                                                                      |
 |-----------------------|-------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
@@ -3107,7 +3133,13 @@ Optional action to take when a photo has no coordinate.
 
 ### List Verb Arguments
 
-#### List Type ( -t, --type ) [required]
+#### Archive Path ( -i, --input ) [optional]
+
+Archive path to list & open photos from.
+
+Default: the `ArchivePath` [setting](#settings-1), then the working directory.
+
+#### List Type ( -t, --type ) [optional]
 
 Optional listing type that determines what data to display from the archive.
 
@@ -3118,7 +3150,7 @@ Optional listing type that determines what data to display from the archive.
 | PhotosByAlbumId    | 2           | Lists or opens photos belonging to a specific album by the ID (requires `--id`).                                   |
 | PhotosByAlbumName  | 3           | Lists or opens photos belonging to a specific album by album name (requires `--name`).                             |
 | PhotosByExactDate  | 4           | Lists or opens photos filtered by date (optionally filtered by `--year`, `--month`, `--day`).                      |
-| PhotosByDateRange  | 5           | Lists or opens photos within a date range (requires `--start-date` and `--end-date`).                              |
+| PhotosByDateRange  | 5           | Lists or opens photos within a date range (requires `--start-date` and/or `--end-date`).                           |
 
 #### Album Id ( -n, --id ) [optional]
 
@@ -3150,7 +3182,7 @@ End date (inclusive) to filter photos when using list type `PhotosByDateRange`.
 
 #### Raw Output ( -r, --raw ) [optional]
 
-Lists photo paths each on a new line instead of trying to open the default OS app. Applicable when using list type `PhotosByAlbumId`, `PhotosByAlbumName`, or `PhotosByExactDate`. (no extra parameter needed)
+Lists photo paths each on a new line instead of trying to open the default OS app. Applicable when using list type `PhotosByAlbumId`, `PhotosByAlbumName`, `PhotosByExactDate`, or `PhotosByDateRange`. (no extra parameter needed)
 
 #### Custom Database Path ( -j, --custom-database-path ) [optional]
 
@@ -3180,6 +3212,18 @@ Optional action to take when a photo has no coordinate.
 | Continue         | 0     | Processes and creates output including those without a coordinate date without any special handling or filtering. |
 | PreventProcess   | 1     | Stops the entire info operation if any photos without a coordinate are found, returning an error exit code.       |
 
+### Address Verb Arguments
+
+#### Response List Type ( -t, --type ) [optional]
+
+Response list detail level.
+
+| Option                           | Value       | Description                                                                                                                                                      |
+|----------------------------------|-------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| AllAvailableProperties (default) | 0 (default) | Lists all structured address properties available from the reverse geocode provider response, without raw response data.                                         |
+| SelectedProperties               | 1           | Lists only the address properties selected with `--bigdatacloud-levels`, `--openstreetmap-properties` or `--googlemaps-types`.                                    |
+| FullResponse                     | 2           | Displays the complete raw response returned by the reverse geocode provider, useful for exploring available data before configuring selected properties.          |
+
 ## Settings
 
 User can customize & set these options via `settings` command.
@@ -3191,6 +3235,7 @@ User can customize & set these options via `settings` command.
 - `No Address Action` folder name.
 - Third-party reverse geocode API keys.
 - Change [maximum concurrent connection limit](https://docs.microsoft.com/en-us/dotnet/api/System.Net.ServicePointManager.DefaultConnectionLimit?view=net-6.0) to connect third-party reverse geocode provider.
+- Archive folder (`ArchivePath`) and database file (`ArchiveDatabasePath`) that `archive`, `list` and `mcp` use when they aren't given as arguments.
 
 Saved settings are kept in your user folder, so they survive upgrades:
 
@@ -3235,6 +3280,8 @@ ConnectionLimit=4
 BigDataCloudApiKey=
 GoogleMapsApiKey=
 LocationIqApiKey=
+ArchivePath=
+ArchiveDatabasePath=
 CoordinatePrecision=4
 ArchivePhotoTakenDateHashSeparator=-
 SupportedExtensions=jpg,jpeg,heic,png,hif
@@ -3257,12 +3304,14 @@ YearFormat=yyyy
 ### Setting a Single Value
 
 ```
-photo-cli settings --key YearFormat --value y
+photo-cli settings --key YearFormat --value yy
 ```
 
 ```
 Settings have been saved to /Users/you/.config/photo-cli/appsettings.json
 ```
+
+A value that isn't valid for the setting isn't saved, and the command ends with the exit code `InvalidSettingsValue`. For example, `ConnectionLimit` must be greater than `0`, and `CoordinatePrecision` between `0` and `15`.
 
 ### Resetting All Values To Defaults
 
@@ -3274,6 +3323,8 @@ photo-cli settings --reset
 Settings have been reset
 ```
 
+This also works when the settings file is invalid, which stops the other commands with the exit code `AppSettingsInvalidFile`. The reset also deletes saved API keys. To keep them, follow the message: when the file has some invalid settings, save a valid value for each with `photo-cli settings --key (name) --value (value)`; when the file can't be read, correct it in a text editor.
+
 ## Exit Codes
 
 Process exit codes listed below;
@@ -3282,7 +3333,7 @@ Process exit codes listed below;
 |-------------------------------------------------|-------|-------------------------------------------------------------------------------------------------|
 | Success                                         | 0     | Command completed successfully.                                                                 |
 | ParseArgsFailed                                 | 1     | Command-line arguments could not be parsed.                                                     |
-| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) failed validation.                                       |
+| AppSettingsInvalidFile                          | 2     | The settings file (`appsettings.json`) can't be read or failed validation.                      |
 | UnexpectedError                                 | 3     | An unhandled exception occurred during execution.                                               |
 | ApiKeyStoreValidationFailed                     | 10    | The reverse geocoding API key store configuration is invalid.                                   |
 | AddressOptionsValidationFailed                  | 11    | The options provided to the `address` command failed validation.                                |
@@ -3310,7 +3361,7 @@ Process exit codes listed below;
 | PhotosWithMissingReverseGeocodeInfoAsRequested  | 34    | Processing was stopped because reverse geocoding could not be completed for all photos.         |
 | PhotosWithUnexpectedDateRangePreventedProcess   | 35    | Processing was stopped because the photo date range exceeded the configured threshold.          |
 | PropertyNotFound                                | 40    | The specified settings property key does not exist.                                             |
-| InvalidSettingsValue                            | 41    | The new settings value failed validation checks.                                                |
+| InvalidSettingsValue                            | 41    | The new settings value has the wrong type or failed validation checks.                          |
 | InvalidSettingsLogLevelChange                   | 42    | The log level value is not in the required `Namespace=LogLevel` format.                         |
 | AlbumExist                                      | 50    | An album with the specified name already exists.                                                |
 | InconsistencyOnSavingPhotosToDatabase           | 51    | Saving archived photos to the database failed due to a data inconsistency.                      |
@@ -3323,7 +3374,7 @@ Process exit codes listed below;
 | NoArchiveDatabaseFound                          | 60    | The archive database file was not found at the expected location.                               |
 | NoPhotoFoundToList                              | 61    | No photos matched the specified query filters.                                                  |
 | AlbumNotFoundByName                             | 62    | No album with the specified name was found in the database.                                     |
-| ArchiveDatabaseIncompatible                     | 63    | The `mcp` server can't read the archive database: it isn't a photo-cli archive, or a newer or older version wrote it. |
+| ArchiveDatabaseIncompatible                     | 63    | The `mcp` server can't read the archive database: it isn't a photo-cli archive, a newer or older version wrote it, or the file is damaged. |
 | ArchiveDatabaseLocked                           | 64    | The `mcp` server can't read the archive database now: another program, such as a running `archive`, keeps it locked. |
 
 ## Contributing
@@ -3346,10 +3397,15 @@ Many thanks to these open source libraries. This work can not be done without th
 - [CommandLineParser](https://github.com/commandlineparser/commandline/)
 - [coverlet](https://github.com/coverlet-coverage/coverlet/)
 - [CsvHelper](https://github.com/JoshClose/CsvHelper/)
+- [Entity Framework Core](https://github.com/dotnet/efcore/)
 - [FluentValidation](https://github.com/FluentValidation/FluentValidation/)
+- [Magick.NET](https://github.com/dlemstra/Magick.NET/)
+- [MCP C# SDK](https://github.com/modelcontextprotocol/csharp-sdk/)
 - [MetadataExtractor](https://github.com/drewnoakes/metadata-extractor-dotnet/)
 - [Moq](https://github.com/moq/moq4/)
 - [Polly](https://github.com/App-vNext/Polly/)
+- [SkiaSharp](https://github.com/mono/SkiaSharp/)
+- [Spectre.Console](https://github.com/spectreconsole/spectre.console/)
 - [System.IO.Abstractions](https://github.com/TestableIO/System.IO.Abstractions/)
 - [xunit](https://github.com/xunit/xunit/)
 

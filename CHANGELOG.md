@@ -1,6 +1,13 @@
 # 0.5.0 (unreleased)
 - `archive`, `copy`, `info` and `address` no longer stop with "Sequence contains more than one element" on a photo that holds its EXIF or GPS data twice (written by some editing apps and phones): the first block that has the taken date or the coordinate is read
 - `archive` copies the companion file (`mov`) of a photo that is in the archive already, instead of failing with the exit code `FileVerifyErrors`: the video of a photo archived without it, or one that an interrupted run didn't copy
+- `archive` copies a photo whose file is missing in the archive folder again without adding a second record of it, which listed the photo twice
+- `archive` adds the photos that an interrupted run copied into the archive folder without saving them to the database
+- `archive --dry-run` no longer deletes the source photos with `--delete-on-source`, no longer changes or creates albums, and works with `--album-type Individual`
+- `copy` ends with the new exit code 29 (`FileCopyErrors`) when some photos couldn't be copied, instead of reporting success; the other photos and the report are still written
+- `copy --group-by AddressHierarchy` requires a reverse geocode provider like `AddressFlat`, instead of copying every photo into the output folder itself
+- `LocationIq` and `OpenStreetMapFoundation` no longer share cached addresses, responses without an address are no longer cached, and `archive` no longer fails on a coordinate that is cached more than once (for example in two languages)
+- photos without write permission (a locked memory card, a read-only mount) can be read
 - `hif` photos are found without a `SupportedExtensions` setting too (the built-in default lacked the extension the shipped settings file has)
 - the shipped settings file names the separator between the taken date and the hash of an archived file `ArchivePhotoTakenDateHashSeparator`, the name the setting is read by; it was misspelled there and ignored (the default `-` applied either way)
 - `help archive`, `archive --help` and the `photocli` agent skill no longer offer `--album-type NoAlbumLinking`, which the verb refuses: leave the option out to archive without an album
@@ -8,6 +15,9 @@
 - applications that reference the archive library name folders and files by the Gregorian taken date and send coordinates with a decimal point whatever the language of the computer is, like the `archive` verb always did
 - applications that reference the archive library can change the `LogLevel` of a `ToolOptions` without changing the defaults of the next one
 - settings are saved to `~/.config/photo-cli/appsettings.json` (`%APPDATA%\photo-cli` on Windows, or `PHOTO_CLI_SETTINGS_FILE`) instead of the installation folder, so they survive upgrades and work on read-only installs; settings saved by earlier versions inside a Homebrew or dotnet tool installation don't carry over, save them again
+- `settings --reset` works with an invalid settings file too, as the message about invalid settings says: it stopped with the same error (exit code 2). A settings file that isn't valid JSON, or has a text for a number, ends every other verb with exit code 2 and one line that says what to correct, instead of a crash
+- `settings --key ... --value ...` corrects a refused value in the settings file, instead of stopping because of it (exit code 2)
+- `settings` refuses a value of the wrong type (`InvalidSettingsValue`, exit code 41) instead of ending with an unexpected error, a `ConnectionLimit` of 0, which made every later command except `mcp` crash, and a `CoordinatePrecision` over 15
 - MCP `view_*` tools return photos as inline images in the chat (Claude Desktop / claude.ai), downscaled and JPEG-encoded server-side; `open_*` tools still open full-resolution originals in macOS Preview
 - MCP `view_*` tools render HEIC/HEIF photos (through ImageMagick), apply the EXIF orientation and strip location and camera metadata from the inline copies; the dotnet tool bundles ImageMagick for Apple silicon macOS, Linux x64/arm64 and Windows x64 only, standalone executables and Docker images for their own platform
 - MCP `view_*` tools render JPEG, PNG, WebP, GIF and BMP photos with SkiaSharp (MIT license) instead of SixLabors.ImageSharp 3.1.12, which has known high severity vulnerabilities and whose fixed versions need a license key to build; photos with a color profile (Display P3, Adobe RGB) are converted to sRGB; the dotnet tool bundles SkiaSharp for macOS, Linux x64/arm64 (glibc and musl) and Windows x64/arm64, on 32-bit systems the view tools report photos as unsupported
@@ -22,12 +32,18 @@
 - `mcp` server reports a damaged or truncated archive database (exit code 63) and a database another program keeps locked (new exit code 64, `ArchiveDatabaseLocked`) in one line instead of crashing, and opens an archive database on a network share that SQLite can't lock immutable, as it does in a read-only folder; `ArchiveSchema.Check` returns the new `Unreadable` status for a damaged database, and still throws the SQLite errors that may pass on a retry, such as a database locked by a writer (SQLITE_BUSY)
 - MCP tools split into read-only query tools and the `open_*` tools that start the local viewer, photo paths are resolved inside the archive folder only
 - MCP `view_*` and `open_*` tools find the photos of an archive created on Windows (paths stored with backslashes) when they run on macOS or Linux, the `list` verb prints their paths with the separators of the platform, and `get_photo` and `view_photo` find a photo whether its path is written with slashes or backslashes
+- albums with more than 32766 photo ids can be listed and viewed (`list` verb, MCP album tools) instead of failing with "too many SQL variables"
+- invalid `list` options end with the new exit code 18 (`ListOptionsValidationFailed`) instead of 14
+- photos with spaces in their paths open in the viewer, and a viewer that fails is reported
+- `photo-cli --version` ends with exit code 0 instead of 1, and in the container image it reports the released version instead of 1.0.0; `photo-cli help` names the `archive` and `list` verbs too
+- help texts of `archive`, `address`, `copy`, `info`, `list` and `mcp` corrected: which options are required, what `--dry-run` writes and `--delete-on-source` deletes, which photos a `DateRange` album takes, and examples whose description didn't match their command
+- the free tier warning of LocationIq shows the rate limit
 - `list` verb prints each photo path on one line, whatever its length: with `--raw` (or on Linux) long paths were broken at the console width, 80 columns when the output goes to a file or a pipe; it no longer shows a progress spinner, which wrote a `-` line into redirected output
 - `find_near_location` no longer fails when a photo lies exactly on the opposite side of the globe from the searched location
 - upgrade to MCP C# SDK 2.4 (MCP protocol revision 2026-07-28, still compatible with older clients)
 - `skill` verb writes a `photocli` agent skill into `.claude/skills/photocli` of the current folder (or `~/.claude` with `--global`), so AI agents can guide you through options, verify the command with you, run it and summarize the statistics
 
-# 0.4.1 (2026-08-07)
+# 0.4.1 (2026-09-06)
 - custom database path option on archive, list and mcp verbs to point directly at a SQLite database file instead of the default location inside the archive folder
 - archive folder path and database path can be saved as settings, so list and mcp verbs work without passing them each time
 
@@ -67,7 +83,7 @@
 - Verify file hash
 - Invalid photo format prevention, error handling
 
-# 0.0.1 (2023-02-23)
+# 0.0.1 (2023-02-13)
 
 - Getting address without giving reverse geocoding specific properties
 - Reverse geocode provider MapQuest removed, service deprecated

@@ -1,6 +1,6 @@
 Important note: This application is a command line tool that doesn't have any user interface. To use this application, basic knowledge of how to run and pass arguments to CLI applications is required.
 
-This application can run locally on macOS, Windows & Linux for Arm64, x64, and x86 architectures, and also in a container (Docker, Podman) environment. Executable types vary depending on the OS.
+This application can run locally on macOS, Windows & Linux, and also in a container (Docker, Podman) environment. The installation types below differ in the platforms they support.
 
 # Installation Types
 
@@ -11,11 +11,14 @@ This application can run locally on macOS, Windows & Linux for Arm64, x64, and x
 
 ## 1. Running as Self Contained Executable
 
-Easiest way to run the application without installing any dependency (contains the .NET runtime also in a single file) [downloadable directly from releases page as assets](https://github.com/photo-cli/photo-cli/releases) differs by OS and architecture.
+Easiest way to run the application without installing any dependency (contains the .NET runtime also in a single file). Executables for Windows and Linux, on x64 and Arm64, are [downloadable directly from releases page as assets](https://github.com/photo-cli/photo-cli/releases). On macOS, use Homebrew, the .NET tool or a container.
 
 ## 2. Homebrew (macOS & Linux)
 
 Automated way to always use the updated version of this tool on macOS & Linux using [Homebrew](https://brew.sh/) package manager.
+
+### Dependency
+.NET SDK (10 or later) required for application to run and `dotnet` command should be available on your path variable. Homebrew doesn't install it for you.
 
 Homebrew installation command:
 ```shell
@@ -54,12 +57,24 @@ photo-cli [command]
 photo-cli help [command]
 ```
 
+## Upgrading to 0.5.0
+
+Settings saved by 0.4.1 or an earlier version, including API keys, are kept inside the installation folder of Homebrew or the .NET tool and don't carry over to 0.5.0. List them with `photo-cli settings` before you upgrade, then save them again. From 0.5.0 on, settings are kept in your user folder and survive upgrades.
+
 ## Uninstallation
 
-## For .NET Tool
+### For .NET Tool
 ```
 dotnet tool uninstall -g photo-cli
 ```
+
+### For Homebrew
+```
+brew uninstall photo-cli
+```
+
+### Saved Settings
+Settings you saved, including API keys, stay in `~/.config/photo-cli` (`%APPDATA%\photo-cli` on Windows). Delete the folder to remove them.
 
 ## MCP Server Setup
 

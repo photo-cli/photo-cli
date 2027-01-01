@@ -222,6 +222,37 @@ public class FileService : IFileService
 		_fileSystem.Directory.CreateDirectory(outputFolder);
 	}
 
+	public bool SourceCanBeTarget(Photo photo)
+	{
+		if (photo.PhotoFile.TargetFullPath == null)
+		{
+			throw new PhotoCliException($"{nameof(PhotoFile.TargetFullPath)} is required on {photo.PhotoFile.SourceFullPath}");
+		}
+
+		var targetPaths = new[] { photo.PhotoFile }.Concat(photo.CompanionFiles ?? []).Select(file => file.TargetFullPath).OfType<string>();
+		if (targetPaths.Any(targetPath => _fileSystem.FileInfo.New(targetPath).LinkTarget != null))
+		{
+			return true;
+		}
+
+		var sourceFolder = _fileSystem.Path.GetDirectoryName(photo.PhotoFile.SourceFullPath)!;
+		var targetFolder = _fileSystem.Path.GetDirectoryName(photo.PhotoFile.TargetFullPath)!;
+		var probeFileName = $".photo-cli-{Guid.NewGuid():N}.tmp";
+		var probePath = _fileSystem.Path.Combine(targetFolder, probeFileName);
+		try
+		{
+			_fileSystem.File.WriteAllText(probePath, string.Empty);
+			var isSameFolder = _fileSystem.File.Exists(_fileSystem.Path.Combine(sourceFolder, probeFileName));
+			_fileSystem.File.Delete(probePath);
+			return isSameFolder;
+		}
+		catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+		{
+			_logger.LogWarning(e, "Can't tell whether {SourceFolder} is the folder {TargetFolder}, assuming that it is", sourceFolder, targetFolder);
+			return true;
+		}
+	}
+
 	public void DeletePhotoSources(IReadOnlyCollection<Photo> photos, bool isDryRun = false)
 	{
 		// A dry run copies nothing, so the sources are the only copy of the photos.

@@ -1,3 +1,5 @@
+using System.IO.Abstractions;
+
 namespace PhotoCli.Tests.UnitTests.Services.FileServiceTests;
 
 public class FileServiceFileSystemsUnitTests : FileServiceUnitTestsBase
@@ -27,6 +29,66 @@ public class FileServiceFileSystemsUnitTests : FileServiceUnitTestsBase
 		sut.CreateOutputFolderIfNotExists(outputFolder);
 
 		mockFileSystem.Directory.Exists(outputFolder).Should().BeTrue();
+	}
+
+	#endregion
+
+	#region SourceCanBeTarget
+
+	[Theory]
+	[InlineData("archive", true)]
+	[InlineData("source", false)]
+	public void SourceCanBeTarget_ShouldBeWhetherTheFoldersAreTheSame(string sourceFolder, bool expected)
+	{
+		var mockFileSystem = new MockFileSystem();
+		mockFileSystem.AddDirectory("archive");
+		var photo = PhotoIn(mockFileSystem, sourceFolder);
+
+		var actual = SourceCanBeTarget(mockFileSystem, photo);
+
+		using (new AssertionScope())
+		{
+			actual.Should().Be(expected);
+			mockFileSystem.AllFiles.Should().ContainSingle();
+		}
+	}
+
+	[Fact]
+	public void SourceCanBeTarget_GivenAnArchivedFileThatIsALink_ShouldBeTrue()
+	{
+		var mockFileSystem = new MockFileSystem();
+		mockFileSystem.AddDirectory("archive");
+		var photo = PhotoIn(mockFileSystem, "source");
+		mockFileSystem.File.CreateSymbolicLink(photo.PhotoFile.TargetFullPath!, photo.PhotoFile.SourceFullPath);
+
+		SourceCanBeTarget(mockFileSystem, photo).Should().BeTrue();
+	}
+
+	/// <summary>True keeps the source, so nothing is lost.</summary>
+	[Fact]
+	public void SourceCanBeTarget_GivenATargetFolderItCannotWrite_ShouldBeTrue()
+	{
+		var mockFileSystem = new MockFileSystem();
+		var photo = PhotoIn(mockFileSystem, "source");
+		var file = new Mock<IFile>();
+		file.Setup(s => s.WriteAllText(It.IsAny<string>(), It.IsAny<string>())).Throws(new UnauthorizedAccessException());
+
+		SourceCanBeTarget(Mock.Of<IFileSystem>(s => s.File == file.Object && s.FileInfo == mockFileSystem.FileInfo && s.Path == mockFileSystem.Path), photo).Should().BeTrue();
+	}
+
+	private static bool SourceCanBeTarget(IFileSystem fileSystem, Photo photo)
+	{
+		return new FileService(fileSystem, NullLogger<FileService>.Instance, new Statistics(), ConsoleWriterFakes.Valid()).SourceCanBeTarget(photo);
+	}
+
+	private static Photo PhotoIn(MockFileSystem mockFileSystem, string sourceFolder)
+	{
+		var sourcePath = mockFileSystem.Path.Combine(sourceFolder, "photo.jpg");
+		mockFileSystem.AddFile(sourcePath, new MockFileData("photo"));
+		var photo = new Photo(mockFileSystem.FileInfo.New(sourcePath));
+		photo.SetTargetRelativePath(string.Empty);
+		photo.SetTarget("archive");
+		return photo;
 	}
 
 	#endregion

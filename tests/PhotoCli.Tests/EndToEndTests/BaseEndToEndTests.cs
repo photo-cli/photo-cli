@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Diagnostics;
 using System.Reflection;
 using Spectre.Console.Testing;
 using Match = System.Text.RegularExpressions.Match;
@@ -396,6 +397,29 @@ public abstract partial class BaseEndToEndTests : IClassFixture<SetEnvironmentVa
 	{
 		var lines = await RunMainLines(args, expectedExitCode);
 		return string.Join(Environment.NewLine, lines);
+	}
+
+	/// <summary>Runs the CLI as a process of its own, to check what it writes to the standard streams, which the tests of this process share.</summary>
+	protected static async Task<(ExitCode ExitCode, string StandardOutput, string StandardError)> RunProcess(IEnumerable<string> args)
+	{
+		var startInfo = new ProcessStartInfo
+		{
+			FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet",
+			WorkingDirectory = AppContext.BaseDirectory,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		startInfo.ArgumentList.Add(typeof(Program).Assembly.Location);
+		foreach (var arg in args)
+		{
+			startInfo.ArgumentList.Add(arg);
+		}
+
+		using var process = Process.Start(startInfo)!;
+		var output = process.StandardOutput.ReadToEndAsync();
+		var error = process.StandardError.ReadToEndAsync();
+		await process.WaitForExitAsync();
+		return ((ExitCode)process.ExitCode, await output, await error);
 	}
 
 	protected void StringsShouldMatchDiscardingLineEndings(string actual, string expected)

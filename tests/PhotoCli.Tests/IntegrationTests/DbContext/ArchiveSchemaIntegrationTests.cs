@@ -334,7 +334,7 @@ public class ArchiveSchemaIntegrationTests : IDisposable
 	[Fact]
 	public async Task Check_GivenWalArchiveInReadOnlyFolder_ShouldOnlyOpenImmutable()
 	{
-		if (OperatingSystem.IsWindows())
+		if (OperatingSystem.IsWindows() || Environment.UserName == "root")
 			return;
 		var readOnlyFolder = Path.Combine(_folder, "read only folder #1");
 		Directory.CreateDirectory(readOnlyFolder);

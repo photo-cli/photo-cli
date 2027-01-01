@@ -85,6 +85,18 @@ public class AlbumLookupIntegrationTests : DbServiceIntegrationTestsBase
 		Ids(photos).Should().Equal(3, 1, 2);
 	}
 
+	/// <summary>SQLite takes at most 32766 parameters, fewer than the photos an album can have.</summary>
+	[Fact]
+	public async Task GetAlbumPhotosById_GivenMorePhotoIdsThanSqliteTakesParameters_ShouldReturnThePhotos()
+	{
+		var photo = PhotoEntityFakes.WithPhotoTakenDateAndId(new DateTime(2020, 6, 15), 39_999);
+		var sut = await DbServiceSetupWithPhotosAndAlbums([photo], [AlbumEntityFakes.WithPhotoIdsAndId(1, Enumerable.Range(1, 40_000).Select(s => (long)s).ToList())]);
+
+		var (_, photos) = await sut.GetAlbumPhotosById(1);
+
+		Ids(photos).Should().Equal(39_999);
+	}
+
 	[Fact]
 	public async Task GetAlbumPhotosByName_GivenDeletedPhoto_ShouldLeaveItOut()
 	{

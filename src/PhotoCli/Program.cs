@@ -53,11 +53,25 @@ public static class Program
 		return Main(args, AnsiConsole.Console);
 	}
 
-	public static Task<int> Main(IReadOnlyList<string> args, IAnsiConsole ansiConsole)
+	public static async Task<int> Main(IReadOnlyList<string> args, IAnsiConsole ansiConsole)
 	{
 		if (!ParseArgs(args, out var baseOptions, out var exitCode, ansiConsole))
-			return ReturnExitCode(exitCode);
+			return (int)exitCode;
 
+		try
+		{
+			return await RunVerb(baseOptions, ansiConsole);
+		}
+		catch (UnreadableSettingsFileException e)
+		{
+			// Standard error, as standard output is the channel of the MCP server.
+			await Console.Error.WriteLineAsync(e.Message);
+			return (int)ExitCode.AppSettingsInvalidFile;
+		}
+	}
+
+	private static Task<int> RunVerb(object baseOptions, IAnsiConsole ansiConsole)
+	{
 		IHost host;
 		switch (baseOptions)
 		{
@@ -115,7 +129,8 @@ public static class Program
 						WriteErrorOutputValidationErrors(validationResultSettings);
 						return ReturnExitCode(ExitCode.SettingsOptionsValidationFailed);
 					}
-					host = BuildHost<SettingsRunner, SettingsOptions>(settingsOptions, ansiConsole);
+					// The reset is the way out of a settings file with invalid values or invalid JSON, so it doesn't read the file.
+					host = BuildHost<SettingsRunner, SettingsOptions>(settingsOptions, ansiConsole, useSettingsFile: !settingsOptions.Reset);
 					break;
 				}
 			case ListOptions listOptions:
@@ -173,16 +188,23 @@ public static class Program
 		var toolOptionsValidator = serviceProvider.GetRequiredService<IValidator<ToolOptions>>();
 
 		var toolOptionsValidationResult = toolOptionsValidator.Validate(toolOptions);
-		if (!toolOptionsValidationResult.IsValid)
+		// Saving a setting is a way to correct one that is refused: the settings verb validates it before it saves.
+		var savesASetting = serviceProvider.GetService<SettingsOptions>() is { Key: not null, Value: not null };
+		if (!toolOptionsValidationResult.IsValid && !savesASetting)
 		{
 			var settingsFilePath = AppSettingsLocation.SettingsFilePath(serviceProvider.GetRequiredService<IFileSystem>());
-			consoleWriter.WriteError($"{settingsFilePath} has some invalid settings. Undo or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
+			consoleWriter.WriteError($"{settingsFilePath} has some invalid settings. "
+				+ $"Correct them via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.KeyOptionNameLong} (name) --{OptionNames.ValueOptionNameLong} (value)`, "
+				+ $"or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`");
 			foreach (var validationResultError in toolOptionsValidationResult.Errors)
 				consoleWriter.WriteError(validationResultError.ToString());
 			return (int)ExitCode.AppSettingsInvalidFile;
 		}
 
-		ServicePointManager.DefaultConnectionLimit = toolOptions.ConnectionLimit;
+		if (toolOptionsValidationResult.IsValid)
+		{
+			ServicePointManager.DefaultConnectionLimit = toolOptions.ConnectionLimit;
+		}
 
 		var validationRuntimeExitCode = ValidateRuntimeValidations(serviceProvider, consoleWriter);
 		if (validationRuntimeExitCode.HasValue)
@@ -229,14 +251,14 @@ public static class Program
 	}
 
 	public static IHost BuildHost<TConsoleRunner, TOptions>(TOptions options, IAnsiConsole ansiConsole,
-		Func<ToolOptionsRaw, ArchiveDatabaseOptions?>? archiveDatabaseOptionsFactory = null)
+		Func<ToolOptionsRaw, ArchiveDatabaseOptions?>? archiveDatabaseOptionsFactory = null, bool useSettingsFile = true)
 		where TOptions : class where TConsoleRunner : IConsoleRunner
 	{
 		return BuildHostCore<TConsoleRunner>((services, _) =>
 		{
 			services.AddSingleton(options);
 			services.AddSingleton(new ApiKeyStore());
-		}, ansiConsole, archiveDatabaseOptionsFactory);
+		}, ansiConsole, archiveDatabaseOptionsFactory, useSettingsFile);
 	}
 
 	public static IHost BuildHostWithReverseGeocode<TConsoleRunner, TOptions>(TOptions options, bool useDbReverseGeocodeCache, IAnsiConsole ansiConsole,
@@ -258,17 +280,16 @@ public static class Program
 	}
 
 	private static IHost BuildHostCore<TConsoleRunner>(Action<IServiceCollection, IConfigurationRoot>? additionalConfigureServices, IAnsiConsole ansiConsole,
-		Func<ToolOptionsRaw, ArchiveDatabaseOptions?>? archiveDatabaseOptionsFactory = null) where TConsoleRunner : IConsoleRunner
+		Func<ToolOptionsRaw, ArchiveDatabaseOptions?>? archiveDatabaseOptionsFactory = null, bool useSettingsFile = true) where TConsoleRunner : IConsoleRunner
 	{
 		Thread.CurrentThread.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
 
 		var builder = new HostBuilder().ConfigureServices(services =>
 		{
-			var configuration = AppSettingsLocation.BuildConfiguration(new FileSystem());
+			var (configuration, toolOptionsRaw) = useSettingsFile ? ReadSettings(new FileSystem()) : (new ConfigurationBuilder().Build(), new ToolOptionsRaw());
 
 			services.Configure<ToolOptionsRaw>(configuration);
 
-			var toolOptionsRaw = configuration.Get<ToolOptionsRaw>() ?? new ToolOptionsRaw();
 			var toolOptions = new ToolOptions(toolOptionsRaw);
 
 			services.AddTransient(typeof(IConsoleRunner), typeof(TConsoleRunner));
@@ -304,6 +325,23 @@ public static class Program
 		return builder.UseConsoleLifetime().Build();
 	}
 
+	private static (IConfigurationRoot Configuration, ToolOptionsRaw ToolOptionsRaw) ReadSettings(IFileSystem fileSystem)
+	{
+		try
+		{
+			var configuration = AppSettingsLocation.BuildConfiguration(fileSystem);
+			return (configuration, configuration.Get<ToolOptionsRaw>() ?? new ToolOptionsRaw());
+		}
+		// Not JSON, a value of another type than the setting (a text for a number), or no permission to read the file.
+		catch (Exception e) when (e is InvalidDataException or InvalidOperationException or IOException or UnauthorizedAccessException)
+		{
+			// The innermost message says where the JSON is wrong, but for a wrong type only the outer one names the setting.
+			var reason = e is InvalidOperationException ? e.Message : e.GetBaseException().Message;
+			throw new UnreadableSettingsFileException($"{AppSettingsLocation.SettingsFilePath(fileSystem)} can't be read: {reason} "
+				+ $"Correct the file, or reset all settings via `{OptionNames.ApplicationAlias} {OptionNames.SettingsVerb} --{OptionNames.ResetOptionNameLong}`", e);
+		}
+	}
+
 	private static bool ParseArgs(IReadOnlyList<string> args, out object parsedObject, out ExitCode exitCode, IAnsiConsole ansiConsole)
 	{
 		var commandLineArgsParsed = Parser.Default.ParseArguments<CopyOptions, InfoOptions, ArchiveOptions, AddressOptions, SettingsOptions, ListOptions, McpOptions, SkillOptions>(args);
@@ -324,6 +362,10 @@ public static class Program
 						break;
 				}
 
+				exitCode = ExitCode.Success;
+			}
+			else if (notParsedResult.Errors.IsVersion())
+			{
 				exitCode = ExitCode.Success;
 			}
 			else
@@ -349,8 +391,7 @@ public static class Program
 	private static async Task<int> RunMcpServer(McpOptions options)
 	{
 		var fileSystem = new FileSystem();
-		var config = AppSettingsLocation.BuildConfiguration(fileSystem);
-		var toolOptionsRaw = config.Get<ToolOptionsRaw>() ?? new ToolOptionsRaw();
+		var (_, toolOptionsRaw) = ReadSettings(fileSystem);
 		var toolOptions = new ToolOptions(toolOptionsRaw);
 
 		// Standard output is the MCP channel: startup errors go to standard error.

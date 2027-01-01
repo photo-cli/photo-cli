@@ -6,7 +6,7 @@ public class CopyOptionsFluentValidationTests : BaseFluentValidationTests<CopyOp
 	private const string FolderAppendLocationTypeInfo = "FolderAppendLocationType ( --folder-append-location or -p )";
 	private const string ReverseGeocodeInfo = "ReverseGeocodeProvider ( --reverse-geocode or -e )";
 	private const string FolderAppendTypeWithMatchingMinimumAddressInfo = "FolderAppendType ( --folder-append or -a ) with value MatchingMinimumAddress";
-	private const string GroupByFolderTypeWithAddressFlatInfo = "GroupByFolderType ( --group-by or -g ) with value AddressFlat";
+	private const string GroupByFolderTypeInfo = "GroupByFolderType ( --group-by or -g )";
 
 	#region Valid
 
@@ -207,11 +207,13 @@ public class CopyOptionsFluentValidationTests : BaseFluentValidationTests<CopyOp
 		CheckPropertyNull(options, nameof(CopyOptions.FolderAppendLocationType), CantUseMessage(nameof(FolderAppendLocationType), nameof(GroupByFolderType)));
 	}
 
-	[Fact]
-	public void When_Using_GroupByFolderType_Address_NotUsing_ReverseGeocodeProvider_Should_Give_PredicateValidator_And_Verify_Error_Message()
+	[Theory]
+	[InlineData(GroupByFolderType.AddressFlat)]
+	[InlineData(GroupByFolderType.AddressHierarchy)]
+	public void When_Using_GroupByFolderType_Address_NotUsing_ReverseGeocodeProvider_Should_Give_PredicateValidator_And_Verify_Error_Message(GroupByFolderType groupByFolderType)
 	{
-		var options = CopyOptionsFakes.Create(groupByFolderTypeOptional: GroupByFolderType.AddressFlat);
-		CheckPropertyInvalidValue(options, nameof(CopyOptions.ReverseGeocodeProvider), MustUseMessage(ReverseGeocodeInfo, GroupByFolderTypeWithAddressFlatInfo));
+		var options = CopyOptionsFakes.Create(groupByFolderTypeOptional: groupByFolderType);
+		CheckPropertyInvalidValue(options, nameof(CopyOptions.ReverseGeocodeProvider), MustUseMessage(ReverseGeocodeInfo, $"{GroupByFolderTypeInfo} with value {groupByFolderType}"));
 	}
 
 	[Theory]

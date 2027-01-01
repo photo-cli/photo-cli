@@ -2,7 +2,7 @@ namespace PhotoCli.Tests.EndToEndTests;
 
 public class HelpVerbEndToEndTests : BaseEndToEndTests
 {
-	private const string DefaultHelpText = "Type `photo-cli help (copy|info|address|settings|mcp|skill)` for detailed option list and example usages";
+	private const string DefaultHelpText = "Type `photo-cli help (archive|copy|info|address|list|settings|mcp|skill)` for detailed option list and example usages";
 
 	[Fact]
 	public async Task Running_Without_Arguments_Should_Output_Custom_Help_Text()
@@ -58,7 +58,7 @@ photo-cli copy --no-coordinate InSubFolder --reverse-geocode OpenStreetMapFounda
 Example with short argument names;
 photo-cli copy -c InSubFolder -e OpenStreetMapFoundation -f SubFoldersPreserveFolderHierarchy -i (input-folder) -n AllNamesAreSameLength -o (output-folder) -r country city town suburb -s AddressDateTimeWithSeconds -t InSubFolder -x PreventProcess
 
-- Groups photos by photo-taken year, month, and day, then copies them into a year/month/day directory structure with filenames as the photo-taken date, while photos without coordinates are copied into a relative subfolder.
+- Groups photos into address folders, one folder level for each address part, with filenames as the photo-taken date and address, while photos without coordinates are copied into a relative subfolder.
 
 Example with long argument names;
 photo-cli copy --no-coordinate InSubFolder --reverse-geocode BigDataCloud --process-type FlattenAllSubFolders --group-by AddressHierarchy --input (input-folder) --number-style OnlySequentialNumbers --output (output-folder) --naming-style DayAddress --bigdatacloud-levels 2 4 6 8 --invalid-format PreventProcess
@@ -77,7 +77,7 @@ photo-cli copy -c InSubFolder -e BigDataCloud -f FlattenAllSubFolders -g Address
 - You can use relative folder paths. If you use the input folder as the working directory, you don't need to use the input argument.
 
 EXAMPLE USAGES:
-- Photos located on all subfolders will be processed and their photograph's taken date and address information will be saved on CSV file using BigDataCloud reverse geocode provider.
+- Photos located on all subfolders will be processed and their photograph's taken date and address information will be saved on CSV file using OpenStreetMapFoundation reverse geocode provider.
 
 Example with long argument names;
 photo-cli info --all-folders --reverse-geocode OpenStreetMapFoundation --input (input-folder) --output (output-file).csv --openstreetmap-properties country city town suburb
@@ -179,7 +179,7 @@ photo-cli settings -r";
 - You can use relative folder paths. If you use the input folder as the working directory, you don't need to use the input argument.
 
 EXAMPLE USAGES:
-- Archive all photos in current folder (and it's subfolders recursively) into output folder by (year)/(month)/(day) hierarchy with a file name photo taken date with seconds prefixed by file hash. Saves all photo taken information into local SQLite database.
+- Archive all photos in current folder (and it's subfolders recursively) into output folder by (year)/(month)/(day) hierarchy with a file name photo taken date with seconds followed by file hash. Saves all photo taken information into local SQLite database.
 
 Example with long argument names;
 photo-cli archive --output (output-folder)
@@ -187,7 +187,7 @@ photo-cli archive --output (output-folder)
 Example with short argument names;
 photo-cli archive -o (output-folder)
 
-- Archive all photos in the input folder and its subfolders recursively by fetching each photo's reverse geocode information, copying them into the output folder organized by year/month/day hierarchy with filenames consisting of the photo-taken date with seconds prefixed by file hash, and saving all photo metadata and addresses into a local SQLite database.
+- Archive all photos in the input folder and its subfolders recursively by fetching each photo's reverse geocode information, copying them into the output folder organized by year/month/day hierarchy with filenames consisting of the photo-taken date with seconds followed by file hash, and saving all photo metadata and addresses into a local SQLite database.
 
 Example with long argument names;
 photo-cli archive --no-coordinate PreventProcess --reverse-geocode OpenStreetMapFoundation --input (input-folder) --output (output-folder) --openstreetmap-properties country city town suburb --no-taken-date PreventProcess --invalid-format PreventProcess
@@ -195,7 +195,7 @@ photo-cli archive --no-coordinate PreventProcess --reverse-geocode OpenStreetMap
 Example with short argument names;
 photo-cli archive -c PreventProcess -e OpenStreetMapFoundation -i (input-folder) -o (output-folder) -r country city town suburb -t PreventProcess -x PreventProcess
 
-- Archive all photos in the input folder (and its subfolders recursively) by creating a date range album named 'album 1', fetching each photo's reverse geocode information using Google Maps with properties administrative area level 1 and 2 to create location-based albums, and copying them into the output folder with a (year)/(month)/(day) hierarchy using filenames formatted as photo-taken-date-with-seconds prefixed by file hash but the process won't start if any photo has an invalid format, missing photo-taken date or coordinates, or if the photo-taken date span exceeds 30 days and upon successful operation, it would delete the input source folder.
+- Archive all photos in the input folder (and its subfolders recursively) by creating a date range album named 'album 1', fetching each photo's reverse geocode information using Google Maps with properties administrative area level 1 and 2 to create location-based albums, and copying them into the output folder with a (year)/(month)/(day) hierarchy using filenames formatted as photo-taken-date-with-seconds followed by file hash but the process won't start if any photo has an invalid format, missing photo-taken date or coordinates, or if the photo-taken date span exceeds 30 days and upon successful operation, it would delete the source files of the archived photos.
 
 Example with long argument names;
 photo-cli archive --album-name ""album 1"" --no-coordinate PreventProcess --reverse-geocode GoogleMaps --delete-on-source --input (input-folder) --googlemaps-types administrative_area_level_1 administrative_area_level_2 --output (output-folder) --auto-reverse-geocode-album --no-taken-date PreventProcess --expected-day-range 30 --invalid-format PreventProcess --album-type DateRange --missing-reverse-geocode PreventProcess

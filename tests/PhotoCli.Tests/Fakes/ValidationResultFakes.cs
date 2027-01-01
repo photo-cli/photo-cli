@@ -14,11 +14,11 @@ public static class ValidationResultFakes
 		return new ValidationResult();
 	}
 
-	public static ValidationResult HasErrors(string errorMessage = "error-message")
+	public static ValidationResult HasErrors(string errorMessage = "error-message", string propertyName = "invalid-property")
 	{
 		return new ValidationResult(new[]
 		{
-			new ValidationFailure("invalid-property", errorMessage)
+			new ValidationFailure(propertyName, errorMessage)
 		});
 	}
 }

@@ -1,6 +1,6 @@
 # photo-cli options reference
 
-Enum options accept the name or the number (e.g. `--naming-style DateTimeWithSeconds` or `-s 4`). Paths can be relative. `--input` defaults to the current folder.
+Enum options accept the name or the number (e.g. `--naming-style DateTimeWithSeconds` or `-s 4`). Paths can be relative. `--input` defaults to the current folder (`list` uses the saved `ArchivePath` setting first, `address` requires it).
 
 ## copy
 
@@ -43,7 +43,7 @@ Everything is optional. `--output` is required unless `ArchivePath` is saved in 
 | `-a --album-name` | new album name |
 | `-p --update-album` | existing album id (`photo-cli list -t Albums`) |
 | `-s --auto-reverse-geocode-album` | flag: one album per address part (requires `--reverse-geocode`) |
-| `-f --delete-on-source` | flag: **deletes source files** after success |
+| `-f --delete-on-source` | flag: after success, **deletes the source files** of the photos this run archived, with their companion files, and the folders that held them when they are left empty; duplicates, photos that were already in the archive and other files stay |
 | `-j --custom-database-path` | path to a SQLite file |
 
 Rules: `--album-type` needs exactly one of `--album-name` / `--update-album`, and each of those needs `--album-type`.
@@ -54,7 +54,7 @@ Required: `--output <file>.csv`. Options: `-a --all-folders` (include subfolders
 
 ## address
 
-Required: `--input <photo>`, `--reverse-geocode`, `--type`: `AllAvailableProperties` (0) · `SelectedProperties` (1) · `FullResponse` (2). Use `FullResponse` to discover which property names or levels to pass to the other verbs.
+Required: `--input <photo>` (`.jpg`, `.jpeg`, `.heic` or `.hif`), `--reverse-geocode`. Optional: `-t --type`: `AllAvailableProperties` (0, default) · `SelectedProperties` (1) · `FullResponse` (2, raw JSON). Use the default to discover which property names or levels to pass to the other verbs.
 
 ## list
 
@@ -87,7 +87,7 @@ Keys include `YearFormat`, `DateTimeFormatWithSeconds`, `AddressSeparator`, `Arc
 | `GoogleMaps` (3) | `-m --googlemaps-types administrative_area_level_1 administrative_area_level_2` | `PHOTO_CLI_GOOGLE_MAPS_API_KEY` or `-k` |
 | `LocationIq` (5) | `-r --openstreetmap-properties …` | `PHOTO_CLI_LOCATIONIQ_API_KEY` or `-q`; `-h` for a paid license |
 
-Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Continue` (0) / `PreventProcess` (1), which requires a provider.
+Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` (not for `address`) `Continue` (0) / `PreventProcess` (1), which requires a provider.
 
 ## Exit codes
 
@@ -95,17 +95,17 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 |---|---|---|
 | 0 | Success | |
 | 1 | Arguments not parsed | check spelling, see `photo-cli help <verb>` |
-| 2 | Invalid `appsettings.json` | `photo-cli settings --reset` |
+| 2 | Invalid `appsettings.json` | When the message says the file has some invalid settings: save a valid value for each with `photo-cli settings -k <name> -v <value>`. When it says the file can't be read: correct the file itself, the message gives its path and the reason. Last resort: `photo-cli settings --reset`, which also deletes saved API keys |
 | 3 | Unexpected error | rerun with more logging |
 | 10 | API key missing or invalid | set the env var or pass the key |
 | 11–18 | Option validation failed (address, info, copy, settings, archive, mcp, skill, list) | read the printed message, fix the combination |
 | 20 | Input folder doesn't exist | |
 | 21 | No photos found | wrong folder, or `--all-folders` / a different process type needed |
 | 22 | Output folder is not empty | pick a new or empty folder |
-| 23 | Output file already exists | |
+| 23 | Output file already exists | `info`: use another file name; `copy --dry-run`: remove the earlier `photo-cli-dry-run.csv` |
 | 24/25 | No write or create permission on output | |
 | 26 | Input file doesn't exist | |
-| 27 | Hash verification failed | |
+| 27 | Hash verification failed | The message names the file. With `archive`, it is often a file that was copied only in part and is still in the archive folder: ask the user before deleting it there, then run again |
 | 28 | User home folder not found (`skill --global`) | set `CLAUDE_CONFIG_DIR` |
 | 29 | Some photos couldn't be copied (`copy`) | see the printed file IO errors, fix them and copy into a new folder |
 | 30–32 | Stopped: photos without date and/or coordinate | use `Continue` / `InSubFolder` instead of `PreventProcess` |
@@ -117,4 +117,5 @@ Other options: `-l --language <culture>`; `-z --missing-reverse-geocode` `Contin
 | 60 | No archive database found | wrong `--input` for list or mcp |
 | 61 | No photos to list | widen the filter |
 | 62 | Album not found by name | |
-| 63 | Archive database incompatible (mcp) | not a photo-cli archive, or written by another version: run `archive` with the current version to upgrade an older one |
+| 63 | Archive database incompatible (mcp) | not a photo-cli archive, damaged, or written by another version: run `archive` with the current version to upgrade an older one |
+| 64 | Archive database locked by another program (mcp) | try again when the running `archive` ends |

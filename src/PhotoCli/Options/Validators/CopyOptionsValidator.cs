@@ -14,6 +14,7 @@ public class CopyOptionsValidator : BaseValidator<CopyOptions>
 		var folderAppendLocationTypeInfo = GetOptionFormat(e => e.FolderAppendLocationType);
 		var folderAppendTypeInfo = GetOptionFormat(e => e.FolderAppendType);
 		var groupByFolderTypeWithAddressFlatInfo = GetOptionFormatWithValue(e => e.GroupByFolderType, nameof(GroupByFolderType.AddressFlat));
+		var groupByFolderTypeWithAddressHierarchyInfo = GetOptionFormatWithValue(e => e.GroupByFolderType, nameof(GroupByFolderType.AddressHierarchy));
 		var namingStyleWithAddressInfo = GetOptionFormatWithValue(e => e.NamingStyle, nameof(NamingStyle.Address));
 		var folderAppendTypeWithMatchingMinimumAddressInfo = GetOptionFormatWithValue(e => e.FolderAppendType, nameof(FolderAppendType.MatchingMinimumAddress));
 		var reverseGeocodeProviderInfo = GetOptionFormat(e => e.ReverseGeocodeProvider);
@@ -67,6 +68,11 @@ public class CopyOptionsValidator : BaseValidator<CopyOptions>
 		When(w => w.GroupByFolderType is GroupByFolderType.AddressFlat, () =>
 			{
 				ReverseGeocodeProviderAndCoordinateAction(groupByFolderTypeWithAddressFlatInfo, reverseGeocodeProviderInfo, noCoordinateActionInfo);
+			});
+
+		When(w => w.GroupByFolderType is GroupByFolderType.AddressHierarchy, () =>
+			{
+				ReverseGeocodeProviderAndCoordinateAction(groupByFolderTypeWithAddressHierarchyInfo, reverseGeocodeProviderInfo, noCoordinateActionInfo);
 			});
 
 		When(w => w.NamingStyle is NamingStyle.Address or NamingStyle.DayAddress or NamingStyle.AddressDay or NamingStyle.DateTimeWithMinutesAddress or NamingStyle.DateTimeWithSecondsAddress or

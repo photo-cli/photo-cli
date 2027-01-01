@@ -207,7 +207,7 @@ public class SettingsRunnerUnitTests
 		var validatorMock = new Mock<IValidator<ToolOptions>>();
 		var consoleWriterMock = new Mock<IConsoleWriter>();
 		const string errorMessage = "Validation error message";
-		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(() => ValidationResultFakes.HasErrors(errorMessage));
+		validatorMock.Setup(s => s.Validate(It.IsAny<ToolOptions>())).Returns(() => ValidationResultFakes.HasErrors(errorMessage, SettingsOptionsFakes.Set().Key!));
 		var settingsRunner = new SettingsRunner(SettingsOptionsFakes.Set(), ToolOptions.Default(), Mock.Of<IFileSystem>(), validatorMock.Object, consoleWriterMock.Object);
 		var actualExitCode = await settingsRunner.Execute();
 		actualExitCode.Should().Be(ExitCode.InvalidSettingsValue);
@@ -215,6 +215,22 @@ public class SettingsRunnerUnitTests
 		consoleWriterMock.VerifyNoOtherCalls();
 	}
 
+	[Theory]
+	[InlineData(nameof(ToolOptions.ConnectionLimit), "abc")]
+	[InlineData(nameof(ToolOptions.ConnectionLimit), "256")]
+	[InlineData(nameof(ToolOptions.LogCategoryNameOutput), "maybe")]
+	public async Task Setting_A_Value_Of_Another_Type_Should_Write_The_Error_And_Return_With_ExitCode_InvalidSettingsValue(string key, string value)
+	{
+		var fileSystem = new MockFileSystem();
+		var consoleWriterMock = new Mock<IConsoleWriter>();
+		var settingsRunner = new SettingsRunner(new SettingsOptions(key, value), ToolOptions.Default(), fileSystem, Mock.Of<IValidator<ToolOptions>>(), consoleWriterMock.Object);
+
+		var actualExitCode = await settingsRunner.Execute();
+
+		actualExitCode.Should().Be(ExitCode.InvalidSettingsValue);
+		consoleWriterMock.Verify(v => v.WriteError($"{value} is not a valid value for {key}"));
+		fileSystem.File.Exists(AppSettingsLocation.UserSettingsFilePath).Should().BeFalse();
+	}
 
 	[Fact]
 	public async Task Getting_A_Invalid_Property_Should_Return_With_ExitCode_PropertyNotFound()

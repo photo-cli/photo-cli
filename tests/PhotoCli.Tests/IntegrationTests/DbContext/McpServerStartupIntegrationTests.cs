@@ -98,7 +98,7 @@ public class McpServerStartupIntegrationTests : IDisposable
 	[Fact]
 	public async Task CheckArchiveDatabase_GivenArchiveInReadOnlyFolder_ShouldOpenItImmutable()
 	{
-		if (OperatingSystem.IsWindows())
+		if (OperatingSystem.IsWindows() || Environment.UserName == "root")
 		{
 			return;
 		}

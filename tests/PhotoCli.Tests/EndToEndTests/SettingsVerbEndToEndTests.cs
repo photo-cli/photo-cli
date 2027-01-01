@@ -166,6 +166,104 @@ MacOsArgumentPrefix=-a Preview"
 
 	#endregion
 
+	#region Invalid Settings File
+
+	public static TheoryData<string> InvalidSettingsFiles =
+	[
+		// A value the validation refuses.
+		"""{ "CsvReportFileName": "report.txt" }""",
+		"""{ "ConnectionLimit": 0 }""",
+		// A text for a number.
+		"""{ "CoordinatePrecision": "four" }""",
+		// Not JSON.
+		"{ not json",
+	];
+
+	[Theory]
+	[MemberData(nameof(InvalidSettingsFiles))]
+	public async Task Running_With_An_Invalid_Settings_File_Should_Exit_With_AppSettingsInvalidFile_Until_Reset(string settingsFileContent)
+	{
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
+		await File.WriteAllTextAsync(AppSettingsJsonFileName, settingsFileContent);
+
+		await RunMainRaw(["settings"], ExitCode.AppSettingsInvalidFile);
+		await RunMainRaw(["mcp"], ExitCode.AppSettingsInvalidFile);
+		var resetOutput = await RunMainRaw(["settings", "--reset"]);
+		var yearFormatOutput = await RunMainRaw(CommandLineArgumentsFakes.SettingsBuildCommandLineOptions("YearFormat"));
+
+		using (new AssertionScope())
+		{
+			resetOutput.Should().Be("Settings have been reset");
+			File.Exists(AppSettingsJsonFileName).Should().BeFalse();
+			yearFormatOutput.Should().Be("YearFormat=yyyy");
+		}
+	}
+
+	/// <summary>The reset also deletes the saved API keys, so a refused value can be corrected on its own.</summary>
+	[Fact]
+	public async Task Saving_A_Setting_Should_Correct_A_Refused_Value_And_Keep_The_Others()
+	{
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
+		await File.WriteAllTextAsync(AppSettingsJsonFileName, """{ "CoordinatePrecision": 20, "ConnectionLimit": 0, "YearFormat": "yy" }""");
+
+		await RunMainRaw(["settings", "--key", "CoordinatePrecision", "--value", "16"], ExitCode.InvalidSettingsValue);
+		await RunMainRaw(["settings", "--key", "CoordinatePrecision", "--value", "4"]);
+		await RunMainRaw(["settings", "--key", "CoordinatePrecision"], ExitCode.AppSettingsInvalidFile);
+		await RunMainRaw(["settings", "--key", "ConnectionLimit", "--value", "2"]);
+
+		(await RunMainRaw(["settings", "--key", "CoordinatePrecision"])).Should().Be("CoordinatePrecision=4");
+		(await RunMainRaw(["settings", "--key", "YearFormat"])).Should().Be("YearFormat=yy");
+	}
+
+	[Fact]
+	public async Task Saving_A_LogLevel_Should_Correct_One_Refused_Level_At_A_Time_Whatever_Its_Case()
+	{
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
+		await File.WriteAllTextAsync(AppSettingsJsonFileName, """{ "LogLevel": { "Default": "Loud", "Microsoft": "Silent" } }""");
+
+		await RunMainRaw(["settings", "--key", "LogLevel", "--value", "Default=Louder"], ExitCode.InvalidSettingsValue);
+		await RunMainRaw(["settings", "--key", "LogLevel", "--value", "default=Error"]);
+		await RunMainRaw(["settings", "--key", "LogLevel"], ExitCode.AppSettingsInvalidFile);
+		await RunMainRaw(["settings", "--key", "LogLevel", "--value", "Microsoft=Warning"]);
+
+		(await RunMainLines(["settings", "--key", "LogLevel"])).Should().BeEquivalentTo("Default=Error", "Microsoft=Warning");
+	}
+
+	[Theory]
+	[InlineData("""{ "CoordinatePrecision": "four" }""", "'CoordinatePrecision'")]
+	[InlineData("{\n  not json\n}", "LineNumber: 1")]
+	public async Task Running_With_An_Unreadable_Settings_File_Should_Say_What_To_Correct(string settingsFileContent, string expectedInMessage)
+	{
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
+		await File.WriteAllTextAsync(AppSettingsJsonFileName, settingsFileContent);
+
+		(await ErrorOfRunning("settings")).Should().Contain(AppSettingsJsonFileName).And.Contain(expectedInMessage);
+	}
+
+	[Fact]
+	public async Task Running_Without_Permission_To_Read_The_Settings_File_Should_Exit_With_AppSettingsInvalidFile()
+	{
+		// File modes don't keep root out.
+		if (OperatingSystem.IsWindows() || Environment.UserName == "root")
+		{
+			return;
+		}
+		Directory.CreateDirectory(Path.GetDirectoryName(AppSettingsJsonFileName)!);
+		await File.WriteAllTextAsync(AppSettingsJsonFileName, "{}");
+		File.SetUnixFileMode(AppSettingsJsonFileName, UnixFileMode.None);
+
+		(await ErrorOfRunning("settings")).Should().Contain(AppSettingsJsonFileName);
+	}
+
+	private static async Task<string> ErrorOfRunning(string verb)
+	{
+		var (exitCode, _, error) = await RunProcess([verb]);
+		exitCode.Should().Be(ExitCode.AppSettingsInvalidFile);
+		return error;
+	}
+
+	#endregion
+
 	#region Shared
 
 	private Dictionary<string, string> ActualAppSettingsJson()
