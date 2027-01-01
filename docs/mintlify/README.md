@@ -38,7 +38,7 @@ The scenes are HTML pages in `source/`. You need Node.js 22 and `ffmpeg`. If `ff
 
 ```bash
 cd docs/mintlify/source
-npm install
+npm ci
 npx playwright install chromium
 npm run render
 ```
