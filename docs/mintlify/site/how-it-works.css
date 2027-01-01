@@ -1,0 +1,437 @@
+/* Styles of the interactive elements on the "How it works" page. Every rule is scoped to .pcli. */
+.pcli {
+  --ink: #2a1311;
+  --muted: #755956;
+  --line: #ecdad7;
+  --surface: #ffffff;
+  --field: #fdf1ef;
+  --accent: #d32f2f;
+  --on-accent: #ffffff;
+  --when: #c62828;
+  --when-bg: #fde4e2;
+  --where: #0b6b62;
+  --where-bg: #d8f1ed;
+  --hash: #2f4fb5;
+  --hash-bg: #e1e8fc;
+  --shadow: 0 1px 2px rgb(60 15 10 / 0.18), 0 4px 10px rgb(60 15 10 / 0.1);
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+  color: var(--ink);
+  margin: 24px 0 32px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.dark .pcli {
+  --ink: #f8eae7;
+  --muted: #bda5a1;
+  --line: #46302d;
+  --surface: #1a1211;
+  --field: #261816;
+  --accent: #ff8280;
+  --on-accent: #2a0d0b;
+  --when: #ff9c97;
+  --when-bg: #4c211f;
+  --where: #7fdccf;
+  --where-bg: #123d39;
+  --hash: #aebffc;
+  --hash-bg: #26325c;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 12px rgb(0 0 0 / 0.35);
+}
+.pcli *,
+.pcli *::before {
+  box-sizing: border-box;
+  min-width: 0;
+}
+.pcli p,
+.pcli ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pcli img {
+  display: block;
+  margin: 0;
+  max-width: none;
+}
+.pcli button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: start;
+}
+.pcli button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.pcli code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+
+.pcli-box {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.pcli-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+}
+.pcli-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--field);
+}
+.pcli .pcli-switch button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--muted);
+  transition: background 0.2s, color 0.2s;
+}
+.pcli .pcli-switch button:hover {
+  color: var(--ink);
+}
+.pcli .pcli-switch button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pcli-note {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Sorter */
+.pcli-stage {
+  background: var(--field);
+  padding: 20px 16px 16px;
+}
+.pcli-canvas {
+  position: relative;
+}
+.pcli .pcli-print {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pcli .pcli-moving .pcli-print {
+  transition: transform 0.9s cubic-bezier(0.3, 0.9, 0.25, 1), width 0.9s cubic-bezier(0.3, 0.9, 0.25, 1), opacity 0.5s;
+}
+.pcli-print img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: var(--shadow);
+}
+.pcli-print[aria-pressed='true'] img {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+}
+.pcli-print span {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcli-moving .pcli-print span {
+  transition: opacity 0.3s;
+}
+.pcli-group {
+  position: absolute;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.pcli-moving .pcli-group {
+  transition: opacity 0.4s 0.35s;
+}
+.pcli-group b {
+  display: block;
+  font-weight: 700;
+  font-size: 14px;
+}
+.pcli-group small {
+  font-size: 13px;
+  color: var(--muted);
+}
+.pcli-foot {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px 16px;
+}
+.pcli-trace {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.pcli-trace b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Journey */
+.pcli-picks {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+  background: var(--field);
+}
+.pcli .pcli-picks button {
+  border-radius: 10px;
+  padding: 6px 6px 8px;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 600;
+  text-align: center;
+}
+.pcli-picks img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-bottom: 6px;
+}
+.pcli .pcli-picks button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pcli-trip {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 20px;
+  padding: 16px;
+}
+.pcli-shot img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+.pcli-shot code {
+  display: block;
+  margin-top: 8px;
+  font-size: 13px;
+}
+.pcli-steps li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+  padding: 7px 8px;
+  border-radius: 8px;
+  transition: opacity 0.35s, background 0.2s;
+}
+.pcli-steps li::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  margin-top: 4px;
+  border-radius: 50%;
+  border: 2px solid var(--muted);
+}
+.pcli-steps li[data-k='when']::before {
+  background: var(--when);
+  border-color: var(--when);
+}
+.pcli-steps li[data-k='where']::before {
+  background: var(--where);
+  border-color: var(--where);
+}
+.pcli-steps li[data-k='hash']::before {
+  background: var(--hash);
+  border-color: var(--hash);
+}
+.pcli-steps li[data-off='true'] {
+  opacity: 0.12;
+}
+.pcli-steps small {
+  display: block;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pcli-steps b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pcli-dest {
+  border-top: 1px solid var(--line);
+  padding: 16px;
+  display: grid;
+  gap: 8px;
+}
+.pcli-path {
+  min-height: 3.4em;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.pcli-path span {
+  border-radius: 4px;
+  padding: 2px 0;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: opacity 0.35s;
+}
+.pcli-path span[data-off='true'] {
+  opacity: 0.08;
+}
+.pcli-path [data-k='when'] {
+  color: var(--when);
+  background: var(--when-bg);
+}
+.pcli-path [data-k='where'] {
+  color: var(--where);
+  background: var(--where-bg);
+}
+.pcli-path [data-k='hash'] {
+  color: var(--hash);
+  background: var(--hash-bg);
+}
+
+/* Ask */
+.pcli-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.pcli-asks {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  background: var(--field);
+}
+.pcli .pcli-asks button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-weight: 600;
+  line-height: 1.35;
+}
+.pcli .pcli-asks button[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.pcli-chat {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  padding: 16px;
+  min-height: 400px;
+}
+.pcli-chat > * {
+  transition: opacity 0.35s;
+}
+.pcli-chat > [data-off='true'] {
+  opacity: 0;
+}
+.pcli .pcli-said {
+  justify-self: end;
+  max-width: 88%;
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--field);
+}
+.pcli-call {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--where-bg);
+  color: var(--where);
+  font-size: 14px;
+}
+.pcli-call small {
+  display: block;
+  font-size: 13px;
+}
+.pcli-shots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pcli-shots img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.pcli-shots figure {
+  margin: 0;
+}
+.pcli-shots figcaption {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.pcli-years {
+  display: grid;
+  gap: 8px;
+}
+.pcli-years div {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 12px;
+}
+.pcli-years i {
+  height: 18px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+@media (max-width: 640px) {
+  .pcli-bar {
+    padding: 12px;
+  }
+  .pcli-switch {
+    display: flex;
+    width: 100%;
+  }
+  .pcli .pcli-switch button {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .pcli-picks {
+    grid-template-columns: repeat(5, 104px);
+    overflow-x: auto;
+    padding: 12px;
+  }
+  .pcli-trip,
+  .pcli-ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pcli-chat {
+    min-height: 380px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pcli *,
+  .pcli .pcli-moving .pcli-print {
+    transition: none !important;
+  }
+}

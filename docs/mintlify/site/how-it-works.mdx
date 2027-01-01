@@ -1,0 +1,94 @@
+---
+title: 'How photo-cli Works: an Interactive Overview'
+description: 'See how photo-cli turns a folder of camera files into an archive sorted by date and place. Sort the sample photos, follow one photo step by step, and ask the archive a question.'
+sidebarTitle: 'How It Works'
+---
+
+import { PhotoSorter } from '/snippets/how-it-works/photo-sorter.jsx';
+import { PhotoJourney } from '/snippets/how-it-works/photo-journey.jsx';
+import { AskArchive } from '/snippets/how-it-works/ask-archive.jsx';
+
+photo-cli reads when and where each photo was taken, then files a copy of it under a name that says so. This page shows the whole process with the 18 sample photos from the [photo-cli repository](https://github.com/photo-cli/photo-cli/tree/main/docs/test-photographs).
+
+<Frame caption='From a mixed folder to an archive you can ask questions about, in 39 seconds. The video has no sound.'>
+  <video
+    controls
+    muted
+    playsInline
+    preload='none'
+    className='w-full aspect-video'
+    poster='/images/how-it-works/video-poster.webp'
+    src='/videos/how-it-works.mp4'
+    aria-label='photo-cli archives 18 sample photos by date, groups them into albums by place, and answers a question about them'
+  ></video>
+</Frame>
+
+<Accordion title='Read what the video shows'>
+  1. 18 photos lie in no order, with names such as `DSC_1770.JPG` and `IMG_1979.HEIC`.
+  2. `photo-cli archive` runs. It finds 18 photos, looks up their addresses, skips one duplicate, and verifies every copy.
+  3. `DSC_1770.JPG` was taken on 22 October 2008 at 17:00:07 in Arezzo, Italy. Its new name holds that date and a hash of its content.
+  4. The photos move into folders by year, then into albums by city.
+  5. An AI assistant gets the question "Which Italian cities have I photographed?" It calls the `search_photos` tool of photo-cli and answers with Arezzo, Firenze, and Venezia.
+</Accordion>
+
+## Sort a folder of photos
+
+Switch between the folder before photo-cli, the archive by date, and the albums by place. Select a photo to see where it ends up.
+
+<PhotoSorter />
+
+## Follow one photo
+
+The new name of a photo comes from the photo itself. Choose a photo to see what photo-cli finds in it, and how the result differs between [`archive`](/commands/archive) and [`copy`](/commands/copy). The colors show which step each part of the new path comes from.
+
+<PhotoJourney />
+
+## Ask your archive
+
+`photo-cli mcp` connects your archive to an AI assistant such as Claude or VS Code. You ask in plain language, and the assistant picks a [photo-cli tool](/commands/mcp#mcp-tools-exposed) to find the answer.
+
+<AskArchive />
+
+## What stays on your computer
+
+Your photos and the database stay on your disk. photo-cli needs no account.
+
+<Frame>
+  <img
+    className='block dark:hidden'
+    src='/images/how-it-works/overview-light.webp'
+    alt='photo-cli archive reads your photos, sends coordinates to an optional map service and gets addresses back, then writes date folders and a photo-cli.sqlite3 database to your own disk'
+  />
+  <img
+    className='hidden dark:block'
+    src='/images/how-it-works/overview-dark.webp'
+    alt='photo-cli archive reads your photos, sends coordinates to an optional map service and gets addresses back, then writes date folders and a photo-cli.sqlite3 database to your own disk'
+  />
+</Frame>
+
+Data leaves your computer in two cases, and you choose both:
+
+- **Address lookup.** photo-cli sends the coordinates of your photos to the [reverse geocode provider](/reverse-geocoding/providers) you select. Without a provider, it sends no coordinates.
+- **AI assistant.** Your assistant receives the results of the tools it calls, such as dates, places, and the photos you ask it to show.
+
+## Try it on your photos
+
+The `copy` and `archive` commands leave your originals in place. Only `archive` with `--delete-on-source` removes them, after it verifies the copies.
+
+```bash
+photo-cli archive \
+  --input /path/to/photos \
+  --output /path/to/archive \
+  --reverse-geocode OpenStreetMapFoundation \
+  --openstreetmap-properties country city \
+  --auto-reverse-geocode-album
+```
+
+<CardGroup cols={2}>
+  <Card title='Install photo-cli' icon='download' href='/installation'>
+    Set it up on macOS, Windows, or Linux, or run it in a container.
+  </Card>
+  <Card title='Quick start' icon='rocket' href='/quickstart'>
+    Run your first archive command and check the result.
+  </Card>
+</CardGroup>

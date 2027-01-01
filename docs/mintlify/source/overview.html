@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How photo-cli works, overview diagram</title>
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/node_modules/@fontsource-variable/jetbrains-mono/index.css">
+<style>
+:root { --bg: #fdf1ef; --ink: #2a1311; --muted: #755956; --card: #fff; --line: #c9a7a2; --core: #d32f2f; --on-core: #fff; --shadow: rgb(60 15 10 / 0.22); }
+.dark { --bg: #261816; --ink: #f8eae7; --muted: #c9b0ac; --card: #120a09; --line: #80605b; --core: #ff8280; --on-core: #2a0d0b; --shadow: rgb(0 0 0 / 0.5); }
+* { box-sizing: border-box; margin: 0; }
+body { position: relative; width: 1200px; height: 640px; overflow: hidden; background: var(--bg); color: var(--ink); font: 24px/1.35 'Inter Variable', Inter, sans-serif; }
+body > * { position: absolute; }
+h2 { font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; }
+p { color: var(--muted); }
+code { font-family: 'JetBrains Mono Variable', monospace; }
+img { position: absolute; width: 150px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; box-shadow: 0 3px 10px var(--shadow); }
+.core { left: 404px; top: 206px; width: 360px; height: 384px; padding: 28px 30px; border-radius: 20px; background: var(--core); color: var(--on-core); }
+.core li { margin-top: 20px; font-size: 25px; font-weight: 600; }
+.core ul { list-style: none; padding: 0; margin-top: 22px; }
+.card { border-radius: 16px; background: var(--card); padding: 16px 20px; }
+.folder { position: relative; height: 84px; }
+.folder b { position: absolute; left: 0; top: 24px; font-size: 25px; }
+.folder img { width: 104px; top: 0; }
+svg { left: 0; top: 0; }
+path { fill: none; stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<svg width="1200" height="640">
+  <path d="M336 398h50m-14-12 14 12-14 12" />
+  <path d="M782 398h50m-14-12 14 12-14 12" />
+  <path d="M552 190v-58m-12 14 12-14 12 14" />
+  <path d="M616 132v58m-12-14 12 14 12-14" />
+</svg>
+<div style="left: 48px; top: 206px"><h2>Your photos</h2><p>Any names and folders</p></div>
+<div id="pile" style="left: 40px; top: 300px"></div>
+<div class="card" style="left: 404px; top: 44px; width: 360px; text-align: center"><h2 style="font-size: 26px">Map service (optional)</h2></div>
+<p style="left: 372px; top: 142px; width: 164px; text-align: right">coordinates</p>
+<p style="left: 636px; top: 142px">address</p>
+<div class="core"><h2 style="font-size: 27px"><code>photo-cli archive</code></h2>
+  <ul><li>Read the date and GPS</li><li>Look up the address</li><li>Skip duplicates by hash</li><li>Copy and verify</li><li>Save dates and places</li></ul></div>
+<div style="left: 850px; top: 44px; width: 310px"><h2>Your archive</h2><p>On your own disk</p></div>
+<div id="folders" style="left: 850px; top: 132px; width: 320px"></div>
+<div class="card" style="left: 850px; top: 416px; width: 310px"><code style="font-size: 23px; font-weight: 700">photo-cli.sqlite3</code><p style="font-size: 22px">Dates, places, albums</p></div>
+<p style="left: 850px; top: 530px; width: 330px; color: var(--ink)">List, open, or ask an AI assistant about them</p>
+<script type="module">
+document.documentElement.className = location.hash.slice(1);
+const IMAGES = '/site/images/how-it-works/photos/';
+document.getElementById('pile').innerHTML = [['img-5397', 4, 22, -8], ['dsc-1807', 138, 4, 7], ['gopr6742', 20, 128, 5], ['img-1979', 134, 112, -5], ['dsc-1770', 76, 64, 3]]
+  .map(([name, x, y, turn]) => `<img src="${IMAGES}${name}.webp" style="left: ${x}px; top: ${y}px; rotate: ${turn}deg">`).join('');
+document.getElementById('folders').innerHTML = [['2008/10/22', ['dsc-1770', 'dji-01732']], ['2015/04/10', ['dsc-1807']], ['2025/06/03', ['img-1979']]]
+  .map(([name, images]) => `<div class="folder" style="height: 92px"><b><code style="font-size: 23px">${name}</code></b>${images.map((image, i) => `<img src="${IMAGES}${image}.webp" style="left: ${166 + i * 40}px; z-index: ${-i}">`).join('')}</div>`).join('');
+await Promise.all([...document.images].map((image) => image.decode()));
+await document.fonts.ready;
+window.READY = true;
+</script>
+</body>
+</html>

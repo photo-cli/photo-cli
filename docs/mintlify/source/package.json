@@ -1,0 +1,14 @@
+{
+  "name": "photo-cli-how-it-works-media",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/google-sans": "^6.0.0",
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "playwright": "^1.63.0"
+  }
+}
